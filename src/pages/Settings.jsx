@@ -39,6 +39,7 @@ import {
   subscribeGoogleCalendar,
 } from '../lib/googleCalendar'
 import { t } from '../lib/i18n'
+import IconButton, { PencilIcon, TrashIcon } from '../components/IconButton'
 
 // Returns a copy of `list` with the item matching `isTarget` swapped with
 // its neighbour in `direction` (-1 up, +1 down); unchanged at the ends.
@@ -497,12 +498,8 @@ function EventsSection({ teamId }) {
       header: '',
       cell: (event) => (
         <div className="row-actions">
-          <button type="button" className="link-btn" onClick={() => startEdit(event)}>
-            {t('Edit')}
-          </button>
-          <button type="button" className="link-btn danger" onClick={() => handleDelete(event)}>
-            {t('Delete')}
-          </button>
+          <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => startEdit(event)} />
+          <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => handleDelete(event)} danger />
         </div>
       ),
     },
@@ -1326,12 +1323,8 @@ function ProductTypesSection({ team }) {
             header: '',
             cell: (tx, { index }) => (
               <div className="row-actions">
-                <button type="button" className="link-btn" onClick={() => startEdit(index)}>
-                  {t('Edit')}
-                </button>
-                <button type="button" className="link-btn danger" onClick={() => handleDelete(index)}>
-                  {t('Delete')}
-                </button>
+                <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => startEdit(index)} />
+                <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => handleDelete(index)} danger />
               </div>
             ),
           },
