@@ -4,6 +4,9 @@
 // category that has subcategories (team.subcategories, set in Settings)
 // adds a second row of chips narrowing it further - counted within that
 // category only.
+
+import { t } from '../lib/i18n'
+
 export default function ProductFilters({
   products,
   categories,
