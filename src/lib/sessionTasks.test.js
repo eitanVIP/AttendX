@@ -81,7 +81,8 @@ describe('meeting titles', () => {
   })
 
   it('can say General in another language', () => {
-    expect(sessionTitle({ name: 'x' }, 'כללי')).toBe('כללי: x')
+    const he = (text) => ({ General: 'כללי' })[text] ?? text
+    expect(sessionTitle({ name: 'x' }, he)).toBe('כללי: x')
   })
 })
 

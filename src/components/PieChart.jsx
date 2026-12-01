@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 // A plain conic-gradient pie chart plus its legend - `slices` is
 // [{ label, percent, color, displayPercent? }], with `percent` values that
 // should sum to <=100 (that's what actually sizes the wedge). Anything left
@@ -33,7 +34,7 @@ export default function PieChart({ slices, size = 160 }) {
             {s.label} <span className="muted">{(s.displayPercent ?? s.percent).toFixed(0)}%</span>
           </li>
         ))}
-        {shown.length === 0 && <li className="muted">No data yet.</li>}
+        {shown.length === 0 && <li className="muted">{t('No data yet.')}</li>}
       </ul>
     </div>
   )

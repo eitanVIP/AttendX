@@ -52,8 +52,13 @@ export function t(text, vars) {
 // For toLocaleDateString / Intl: the browser locale that matches the language.
 export const dateLocale = () => (current === 'he' ? 'he-IL' : 'en')
 
-// Hebrew is only offered on the student pages for now; every other page
-// (the admin side) always stays English and left to right, whatever language
-// was chosen. Add a path here when its page has been translated.
-const TRANSLATED_PATHS = ['/student-login', '/log-hours', '/request-order', '/my-systems', '/my-tasks', '/help', '/my-profile', '/streaks']
+// Every page can be shown in Hebrew: the student pages and the admin pages.
+// A page only needs listing here once its text has been translated, so a new
+// page can be added to the app first and listed when it is ready.
+const TRANSLATED_PATHS = [
+  // Student side
+  '/student-login', '/log-hours', '/request-order', '/my-systems', '/my-tasks', '/help', '/my-profile', '/streaks',
+  // Admin side
+  '/', '/login', '/teams', '/students', '/trainings', '/certifications', '/community', '/sessions', '/tasks', '/inventory', '/borrowing', '/orders', '/systems', '/guide', '/settings', '/quota-exceeded',
+]
 export const isTranslatedPath = (pathname) => TRANSLATED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))

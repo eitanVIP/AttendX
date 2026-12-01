@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { statusOf } from '../lib/tasks'
+import { t } from '../lib/i18n'
 
 const COLORS = ['#2563eb', '#16a34a', '#dc2626', '#9333ea', '#ea580c', '#0891b2', '#ca8a04', '#db2777']
 const PIECES = Array.from({ length: 40 }, (_, i) => ({
@@ -19,11 +20,11 @@ export default function CompletionCelebration({ tasks, statuses }) {
   const [shown, setShown] = useState(null)
 
   useEffect(() => {
-    const now = new Map(tasks.map((t) => [t.id, !!statusOf(t, statuses).done]))
+    const now = new Map(tasks.map((tx) => [tx.id, !!statusOf(tx, statuses).done]))
     const before = doneBefore.current
     doneBefore.current = now
     if (!before) return
-    const finished = tasks.find((t) => now.get(t.id) && before.get(t.id) === false)
+    const finished = tasks.find((tx) => now.get(tx.id) && before.get(tx.id) === false)
     if (!finished) return
     setShown({ key: Date.now(), title: finished.title })
     const timer = setTimeout(() => setShown(null), 2800)
@@ -42,7 +43,7 @@ export default function CompletionCelebration({ tasks, statuses }) {
             style={{ left: `${p.left}%`, background: p.color, animationDelay: `${p.delay}s`, animationDuration: `${p.duration}s`, '--spin': `${p.spin}deg` }}
           />
         ))}
-      <div className="celebration-note">🎉 Task done: {shown.title}</div>
+      <div className="celebration-note">{t('🎉 Task done:')} {shown.title}</div>
     </div>
   )
 }

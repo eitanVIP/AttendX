@@ -46,6 +46,7 @@ import {
   trainingCompletionByGrade,
 } from '../lib/calc'
 import { DEFAULT_CURRENCY_RATES } from '../lib/currency'
+import { t } from '../lib/i18n'
 
 // Cycled by each category's position in the team's own category order, so
 // a given category keeps the same colour across both pie charts (and across
@@ -104,7 +105,7 @@ export default function Dashboard() {
       return i === -1 ? divisions.length : i
     }
     const byDivision = new Map()
-    for (const cert of trainings.filter((t) => t.category === 'professional')) {
+    for (const cert of trainings.filter((tx) => tx.category === 'professional')) {
       const key = cert.scopeDivision || ''
       if (!byDivision.has(key)) byDivision.set(key, [])
       const progress = certProgress(cert, students, trainings)
@@ -118,7 +119,7 @@ export default function Dashboard() {
       .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
       .map(([division, rows]) => ({
         key: division || 'general',
-        title: division || 'General',
+        title: division || t('General'),
         rows,
         overdueCount: rows.filter((r) => r.overdue).length,
       }))
@@ -258,12 +259,12 @@ export default function Dashboard() {
     const denominator = Math.max(budget, projectedSpent)
     if (denominator <= 0) return []
     const slices = categoryTableRows.map((r) => ({
-      label: r.category || 'Uncategorized',
+      label: r.category || t('Uncategorized'),
       percent: (r.planned / denominator) * 100,
       color: r.isShipping ? UNCATEGORIZED_COLOR : categoryColor(r.category),
     }))
     if (budget > projectedSpent) {
-      slices.push({ label: 'Unallocated', percent: ((budget - projectedSpent) / denominator) * 100, color: 'var(--border)' })
+      slices.push({ label: t('Unallocated'), percent: ((budget - projectedSpent) / denominator) * 100, color: 'var(--border)' })
     }
     return slices
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -276,7 +277,7 @@ export default function Dashboard() {
       .filter(([, amount]) => amount > 0)
       .sort((a, b) => b[1] - a[1])
       .map(([category, amount]) => ({
-        label: category || 'Uncategorized',
+        label: category || t('Uncategorized'),
         percent: (amount / total) * 100,
         color: categoryColor(category),
       }))
@@ -299,12 +300,12 @@ export default function Dashboard() {
 
   const loading =
     studentsLoading || trainingsLoading || attLoading || logsLoading || settingsLoading || productsLoading || purchasesLoading
-  if (loading) return <div className="page-loading">Loading dashboard…</div>
+  if (loading) return <div className="page-loading">{t('Loading dashboard…')}</div>
 
   return (
     <div className="page dashboard-page">
       <div className="page-header">
-        <h1>Dashboard</h1>
+        <h1>{t('Dashboard')}</h1>
       </div>
 
       <NoDivisionsNotice team={team} />
@@ -312,10 +313,10 @@ export default function Dashboard() {
 
       <EventCountdowns events={events} />
 
-      <h2>Students</h2>
+      <h2>{t('Students')}</h2>
       <div className="stat-cards">
         <div className="card stat-card">
-          <span className="stat-label">Active students</span>
+          <span className="stat-label">{t('Active students')}</span>
           <span className="stat-value">
             {activeStudents.length}
             <span className="stat-value-sub">
@@ -324,29 +325,29 @@ export default function Dashboard() {
             </span>
           </span>
           <span className="muted">
-            of {students.length} total · {students.length - activeStudents.length} inactive
+            {t('of {total} total · {inactive} inactive', { total: students.length, inactive: students.length - activeStudents.length })}
           </span>
         </div>
         <Link to="/community" className="card stat-card stat-card-link">
-          <span className="stat-label">Community hours</span>
+          <span className="stat-label">{t('Community hours')}</span>
           <span className="stat-value">{totalCommunityHours}</span>
           <span className="muted">
             {communitySettings.hoursTarget > 0
-              ? `${studentsMetHours}/${activeStudents.length} met the ${communitySettings.hoursTarget} hr target`
-              : 'hours logged'}{' '}
-            · details →
+              ? t('{studentsMetHours}/{length} met the {hoursTarget} hr target', { studentsMetHours, length: activeStudents.length, hoursTarget: communitySettings.hoursTarget })
+              : t('hours logged')}{' '}
+            {t('· details →')}
           </span>
         </Link>
       </div>
 
-      <h3>By division</h3>
+      <h3>{t('By division')}</h3>
       <DataTable cards
         columns={[
-          { key: 'division', header: 'Division', cell: (d) => d.division },
-          { key: 'count', header: 'Students', cell: (d) => d.count },
+          { key: 'division', header: t('Division'), cell: (d) => d.division },
+          { key: 'count', header: t('Students'), cell: (d) => d.count },
           {
             key: 'avg',
-            header: 'Avg. attendance',
+            header: t('Avg. attendance'),
             // The bar takes whatever width Division/Students leave over.
             spread: true,
             cell: (d) =>
@@ -364,19 +365,19 @@ export default function Dashboard() {
         ]}
         rows={divisionStats}
         getRowId={(d) => d.division}
-        emptyMessage="No divisions set up."
+        emptyMessage={t('No divisions set up.')}
       />
 
       {attendanceFlags.length > 0 && (
         <>
-          <h3>Attendance to talk about</h3>
+          <h3>{t('Attendance to talk about')}</h3>
           <div className="card" style={{ marginBottom: 16 }}>
             <ul style={{ margin: 0, paddingInlineStart: 18 }}>
               {attendanceFlags.map((s) => (
                 <li key={s.id}>
                   <Link to={`/students/${s.id}`}>{s.fullName}</Link>{' '}
                   <span className={`badge ${s.planInfo.flag.type === 'short' ? 'badge-warn' : 'badge-ok'}`}>
-                    {s.planInfo.flag.type === 'short' ? 'Talk' : 'Move up?'}
+                    {s.planInfo.flag.type === 'short' ? t('Talk') : t('Move up?')}
                   </span>{' '}
                   <span className="muted">{s.planInfo.flag.message}</span>
                 </li>
@@ -389,7 +390,7 @@ export default function Dashboard() {
       <div className="dashboard-columns">
         <div className="dashboard-col">
           <div className="dashboard-col-head">
-            <h3>Attendance by student</h3>
+            <h3>{t('Attendance by student')}</h3>
             <div className="filter-row dashboard-chips">
               <button
                 className={attendanceMetric === 'percent' ? 'chip active' : 'chip'}
@@ -401,7 +402,7 @@ export default function Dashboard() {
                 className={attendanceMetric === 'count' ? 'chip active' : 'chip'}
                 onClick={() => setAttendanceMetric('count')}
               >
-                Times attended
+                {t('Times attended')}
               </button>
             </div>
           </div>
@@ -411,7 +412,7 @@ export default function Dashboard() {
                 to={`/students/${student.id}`}
                 key={student.id}
                 className={`bar-row ${student.active ? '' : 'row-inactive'}`}
-                title={student.active ? undefined : 'Inactive'}
+                title={student.active ? undefined : t('Inactive')}
               >
                 <span className="bar-row-name">{student.fullName}</span>
                 <span className="bar-row-track">
@@ -430,13 +431,13 @@ export default function Dashboard() {
                 </span>
               </Link>
             ))}
-            {attendanceBars.length === 0 && <p className="muted">No students yet.</p>}
+            {attendanceBars.length === 0 && <p className="muted">{t('No students yet.')}</p>}
           </div>
         </div>
 
         <div className="dashboard-col">
           <div className="dashboard-col-head">
-            <h3>Training completion by grade</h3>
+            <h3>{t('Training completion by grade')}</h3>
           </div>
           <div className="card bar-chart grade-chart">
             {completionByGrade.map(({ division, rows }) => (
@@ -446,7 +447,7 @@ export default function Dashboard() {
                   <div
                     key={row.grade}
                     className="bar-row"
-                    title={`${row.completed} of ${row.total} trainings completed across ${row.students} student${row.students === 1 ? '' : 's'}`}
+                    title={row.students === 1 ? t('{completed} of {total} trainings completed across 1 student', { completed: row.completed, total: row.total }) : t('{completed} of {total} trainings completed across {students} students', { completed: row.completed, total: row.total, students: row.students })}
                   >
                     <span className="bar-row-name">{row.grade}</span>
                     <span className="bar-row-track">
@@ -457,14 +458,14 @@ export default function Dashboard() {
                 ))}
               </div>
             ))}
-            {completionByGrade.length === 0 && <p className="muted">No trainings apply to any active student yet.</p>}
+            {completionByGrade.length === 0 && <p className="muted">{t('No trainings apply to any active student yet.')}</p>}
           </div>
         </div>
       </div>
 
-      <h2>Certifications</h2>
+      <h2>{t('Certifications')}</h2>
       {certsByDivision.length === 0 ? (
-        <p className="muted">No certifications tracked yet.</p>
+        <p className="muted">{t('No certifications tracked yet.')}</p>
       ) : (
         <div className="dashboard-columns">
           {certsByDivision.map((group) => (
@@ -474,8 +475,8 @@ export default function Dashboard() {
                 {group.overdueCount > 0 && (
                   <span
                     className="cert-warn-dot"
-                    title={`${group.overdueCount} target${group.overdueCount === 1 ? '' : 's'} past due and still unmet`}
-                    aria-label={`${group.overdueCount} target${group.overdueCount === 1 ? '' : 's'} past due and still unmet`}
+                    title={group.overdueCount === 1 ? t('1 target past due and still unmet') : t('{overdueCount} targets past due and still unmet', { overdueCount: group.overdueCount })}
+                    aria-label={group.overdueCount === 1 ? t('1 target past due and still unmet') : t('{overdueCount} targets past due and still unmet', { overdueCount: group.overdueCount })}
                   >
                     !
                   </span>
@@ -486,20 +487,20 @@ export default function Dashboard() {
                   with a long list would otherwise stretch that whole row. */}
               <DataTable cards
                 columns={[
-                  { key: 'name', header: 'Certification', cell: ({ cert }) => cert.name },
+                  { key: 'name', header: t('Certification'), cell: ({ cert }) => cert.name },
                   {
                     key: 'targetDate',
-                    header: 'Target date',
+                    header: t('Target date'),
                     cellClassName: 'muted due-cell',
                     cell: ({ cert, overdue }) => (
-                      <span title={overdue ? 'Past due with the target still unmet' : undefined}>
+                      <span title={overdue ? t('Past due with the target still unmet') : undefined}>
                         {formatDate(cert.targetDate)}
                       </span>
                     ),
                   },
                   {
                     key: 'certified',
-                    header: 'Certified',
+                    header: t('Certified'),
                     cell: ({ progress }) => (
                       <span className={progress.onTarget ? 'badge badge-ok' : 'badge badge-warn'}>
                         {progress.completed}/{progress.target}
@@ -517,10 +518,10 @@ export default function Dashboard() {
         </div>
       )}
 
-      <h2>Top streaks</h2>
+      <h2>{t('Top streaks')}</h2>
       <StreakTabs kind={streakKind} onChange={setStreakKind} kinds={LEADERBOARD_STREAK_KINDS} />
       {topStreaks.length === 0 ? (
-        <p className="muted">No active streaks yet.</p>
+        <p className="muted">{t('No active streaks yet.')}</p>
       ) : (
         <ol className="streak-board">
           {topStreaks.map(({ student, streak }, i) => (
@@ -535,29 +536,29 @@ export default function Dashboard() {
         </ol>
       )}
 
-      <h2>Budget</h2>
+      <h2>{t('Budget')}</h2>
       <div className="stat-cards">
         <div className="card stat-card">
-          <span className="stat-label">Total budget</span>
+          <span className="stat-label">{t('Total budget')}</span>
           <span className="stat-value">
-            {budget > 0 ? `${budget.toFixed(0)} ${preferred}` : 'Not set'}
+            {budget > 0 ? `${budget.toFixed(0)} ${preferred}` : t('Not set')}
           </span>
           <span className="muted">
-            {budget > 0 ? 'The most the team plans to spend' : 'Set it in Settings → Products'}
+            {budget > 0 ? t('The most the team plans to spend') : t('Set it in Settings → Products')}
           </span>
         </div>
         <div className="card stat-card">
-          <span className="stat-label">Total spent</span>
+          <span className="stat-label">{t('Total spent')}</span>
           <span className="stat-value">
             {spent.toFixed(0)}
             {budget > 0 && (
               <span className="stat-value-sub"> / {budget.toFixed(0)} {preferred}</span>
             )}
           </span>
-          <span className="muted">{spentPercentOfBudget === null ? 'No budget set yet' : `${spentPercentOfBudget}% of budget`}</span>
+          <span className="muted">{spentPercentOfBudget === null ? t('No budget set yet') : t('{spentPercentOfBudget}% of budget', { spentPercentOfBudget })}</span>
         </div>
         <div className="card stat-card">
-          <span className="stat-label">Projected spent</span>
+          <span className="stat-label">{t('Projected spent')}</span>
           <span className="stat-value" style={overBudgetBy > 0 ? { color: 'var(--danger, #dc2626)' } : undefined}>
             {projectedSpent.toFixed(0)}
             {budget > 0 && (
@@ -566,49 +567,49 @@ export default function Dashboard() {
           </span>
           <span className="muted">
             {budget <= 0
-              ? 'No budget set yet'
+              ? t('No budget set yet')
               : overBudgetBy > 0
-                ? `Over budget by ${overBudgetBy.toFixed(0)} ${preferred} (${projectedPercentOfBudget}%)`
-                : `${(budget - projectedSpent).toFixed(0)} ${preferred} left after everything on Orders (${projectedPercentOfBudget}%)`}
+                ? t('Over budget by {v1} {preferred} ({projectedPercentOfBudget}%)', { v1: overBudgetBy.toFixed(0), preferred, projectedPercentOfBudget })
+                : t('{v1} {preferred} left after everything on Orders ({projectedPercentOfBudget}%)', { v1: (budget - projectedSpent).toFixed(0), preferred, projectedPercentOfBudget })}
           </span>
           <span className="muted">
-            {spent.toFixed(0)} spent + {toBuyCost.toFixed(0)} still to buy
-            {expectedShipping > 0 && ` + ${expectedShipping.toFixed(0)} expected shipping`}
+            {t('{spent} spent + {toBuy} still to buy', { spent: spent.toFixed(0), toBuy: toBuyCost.toFixed(0) })}
+            {expectedShipping > 0 && ` ${t('+ {amount} expected shipping', { amount: expectedShipping.toFixed(0) })}`}
           </span>
         </div>
       </div>
 
       <div className="dashboard-columns">
         <div className="dashboard-col">
-          <h3>Where the budget is going</h3>
+          <h3>{t('Where the budget is going')}</h3>
           <PieChart slices={plannedSlices} />
         </div>
         <div className="dashboard-col">
-          <h3>Spent by category</h3>
+          <h3>{t('Spent by category')}</h3>
           <PieChart slices={spentSlices} />
         </div>
       </div>
 
-      <h3>Budget by category</h3>
+      <h3>{t('Budget by category')}</h3>
       <DataTable cards
         columns={[
-          { key: 'category', header: 'Category', cell: (r) => r.category || 'Uncategorized', footerCell: () => <strong>Total</strong> },
-          { key: 'spent', header: 'Spent', cell: (r) => `${r.spent.toFixed(0)} ${preferred}`, footerCell: () => `${spent.toFixed(0)} ${preferred}` },
+          { key: 'category', header: t('Category'), cell: (r) => (r.isShipping ? t('Expected shipping') : r.category || t('Uncategorized')), footerCell: () => <strong>{t('Total')}</strong> },
+          { key: 'spent', header: t('Spent'), cell: (r) => `${r.spent.toFixed(0)} ${preferred}`, footerCell: () => `${spent.toFixed(0)} ${preferred}` },
           {
             key: 'toBuy',
-            header: 'Still to buy',
+            header: t('Still to buy'),
             cell: (r) => `${r.toBuy.toFixed(0)} ${preferred}`,
             footerCell: () => `${(toBuyCost + expectedShipping).toFixed(0)} ${preferred}`,
           },
           {
             key: 'planned',
-            header: 'Planned',
+            header: t('Planned'),
             cell: (r) => `${r.planned.toFixed(0)} ${preferred}`,
             footerCell: () => <strong>{projectedSpent.toFixed(0)} {preferred}</strong>,
           },
           {
             key: 'share',
-            header: '% of budget',
+            header: t('% of budget'),
             cell: (r) => (budget > 0 ? `${Math.round((r.planned / budget) * 100)}%` : '—'),
             footerCell: () => (projectedPercentOfBudget === null ? '—' : `${projectedPercentOfBudget}%`),
           },
@@ -616,40 +617,40 @@ export default function Dashboard() {
         rows={categoryTableRows}
         getRowId={(r) => (r.isShipping ? 'expected-shipping' : r.category || 'uncategorized')}
         footer
-        emptyMessage="Nothing bought or on the Orders list yet."
+        emptyMessage={t('Nothing bought or on the Orders list yet.')}
       />
 
-      <h3>Spending by supplier</h3>
+      <h3>{t('Spending by supplier')}</h3>
       <DataTable cards
         columns={[
-          { key: 'supplier', header: 'Supplier', cell: (r) => r.supplier || 'No supplier', footerCell: () => <strong>Total</strong> },
+          { key: 'supplier', header: t('Supplier'), cell: (r) => r.supplier || t('No supplier'), footerCell: () => <strong>{t('Total')}</strong> },
           {
             key: 'spent',
-            header: 'Spent',
+            header: t('Spent'),
             cell: (r) => `${r.spent.toFixed(0)} ${preferred}`,
             footerCell: () => `${spent.toFixed(0)} ${preferred}`,
           },
           {
             key: 'toBuy',
-            header: 'Still to buy',
+            header: t('Still to buy'),
             cell: (r) => `${r.toBuy.toFixed(0)} ${preferred}`,
             footerCell: () => `${toBuyCost.toFixed(0)} ${preferred}`,
           },
           {
             key: 'shipping',
-            header: 'Expected shipping',
+            header: t('Expected shipping'),
             cell: (r) => (r.expectedShipping > 0 ? `${r.expectedShipping.toFixed(0)} ${preferred}` : '—'),
             footerCell: () => `${expectedShipping.toFixed(0)} ${preferred}`,
           },
           {
             key: 'projected',
-            header: 'Projected',
+            header: t('Projected'),
             cell: (r) => `${r.projected.toFixed(0)} ${preferred}`,
             footerCell: () => <strong>{projectedSpent.toFixed(0)} {preferred}</strong>,
           },
           ...(suppliers.some((s) => s.orderMin || s.orderMax) ? [{
             key: 'range',
-            header: 'Order range',
+            header: t('Order range'),
             cell: (r) => {
               const status = orderRangeStatus(r.supplier, r.toBuy, suppliers, rates, preferred)
               if (!status) return '—'
@@ -669,7 +670,7 @@ export default function Dashboard() {
         rows={supplierRows}
         getRowId={(r) => r.supplier || 'no-supplier'}
         footer
-        emptyMessage="Nothing bought or on the Orders list yet."
+        emptyMessage={t('Nothing bought or on the Orders list yet.')}
       />
     </div>
   )
@@ -703,15 +704,15 @@ function EventCard({ event, hero }) {
   const time = `${pad(countdown.hours)}:${pad(countdown.minutes)}:${pad(countdown.seconds)}`
   return (
     <div className={`card event-card ${hero ? 'event-hero' : ''}`}>
-      <span className="stat-label">{hero ? 'Next event' : 'Upcoming'}</span>
+      <span className="stat-label">{hero ? t('Next event') : t('Upcoming')}</span>
       <span className="event-name">{event.name}</span>
       <span className="event-countdown">
         {countdown.today ? (
-          'Today'
+          t('Today')
         ) : (
           <>
             {countdown.days}
-            <span className="event-unit">d</span> {time}
+            <span className="event-unit">{t('d')}</span> {time}
           </>
         )}
       </span>

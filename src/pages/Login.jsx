@@ -3,17 +3,18 @@ import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Logo from '../components/Logo'
 import PasswordInput from '../components/PasswordInput'
+import { t } from '../lib/i18n'
 
 function friendlyError(err) {
   switch (err.code) {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Email or password is incorrect.'
+      return t('Email or password is incorrect.')
     case 'auth/email-already-in-use':
-      return 'An account already exists for that email - sign in instead.'
+      return t('An account already exists for that email - sign in instead.')
     case 'auth/weak-password':
-      return 'Password must be at least 6 characters.'
+      return t('Password must be at least 6 characters.')
     default:
       return err.message
   }
@@ -35,15 +36,15 @@ export default function Login() {
         <Logo className="auth-logo" />
         <div className="login-tabs">
           <button className={mode === 'signin' ? 'chip active' : 'chip'} onClick={() => setMode('signin')}>
-            Sign in
+            {t('Sign in')}
           </button>
           <button className={mode === 'signup' ? 'chip active' : 'chip'} onClick={() => setMode('signup')}>
-            Create account
+            {t('Create account')}
           </button>
         </div>
         {mode === 'signin' ? <SignInForm /> : <SignUpForm />}
         <p className="muted" style={{ textAlign: 'center' }}>
-          <Link to="/student-login">Log in as a student</Link>
+          <Link to="/student-login">{t('Log in as a student')}</Link>
         </p>
       </div>
     </div>
@@ -76,12 +77,12 @@ function SignInForm() {
     setError('')
     setInfo('')
     if (!email) {
-      setError('Enter your email above first, then click "Forgot password?".')
+      setError(t('Enter your email above first, then click "Forgot password?".'))
       return
     }
     try {
       await resetPassword(email)
-      setInfo(`Reset link sent to ${email} - check your inbox.`)
+      setInfo(t('Reset link sent to {email} - check your inbox.', { email }))
     } catch (err) {
       setError(friendlyError(err))
     }
@@ -89,13 +90,13 @@ function SignInForm() {
 
   return (
     <form onSubmit={handleSubmit}>
-      <p className="login-sub">Sign in with your email and password</p>
+      <p className="login-sub">{t('Sign in with your email and password')}</p>
       <label>
-        Email
+        {t('Email')}
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
       </label>
       <label>
-        Password
+        {t('Password')}
         <PasswordInput
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -106,10 +107,10 @@ function SignInForm() {
       {error && <p className="form-error">{error}</p>}
       {info && <p className="muted">{info}</p>}
       <button type="submit" disabled={submitting}>
-        {submitting ? 'Signing in…' : 'Sign in'}
+        {submitting ? t('Signing in…') : t('Sign in')}
       </button>
       <button type="button" className="link-btn" onClick={handleReset} style={{ alignSelf: 'center' }}>
-        Forgot password?
+        {t('Forgot password?')}
       </button>
     </form>
   )
@@ -137,13 +138,13 @@ function SignUpForm() {
 
   return (
     <form onSubmit={handleSubmit}>
-      <p className="login-sub">Create your account - you'll join or create a team next</p>
+      <p className="login-sub">{t('Create your account - you\'ll join or create a team next')}</p>
       <label>
-        Email
+        {t('Email')}
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
       </label>
       <label>
-        Password
+        {t('Password')}
         <PasswordInput
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -154,7 +155,7 @@ function SignUpForm() {
       </label>
       {error && <p className="form-error">{error}</p>}
       <button type="submit" disabled={submitting}>
-        {submitting ? 'Creating account…' : 'Create account'}
+        {submitting ? t('Creating account…') : t('Create account')}
       </button>
     </form>
   )

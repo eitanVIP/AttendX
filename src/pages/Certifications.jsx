@@ -15,6 +15,7 @@ import {
 } from '../lib/calc'
 import { addTraining, deleteTraining, reorderDocs, updateTraining } from '../lib/actions'
 import { rememberForm, withLastValues } from '../lib/formMemory'
+import { t } from '../lib/i18n'
 
 // The trainings offered in the required-trainings picker: every training
 // that actually matches the given scope, PLUS whichever of `selectedIds`
@@ -25,10 +26,10 @@ import { rememberForm, withLastValues } from '../lib/formMemory'
 // saved all along - this keeps them visible (and their checkbox checked)
 // until an admin actually unchecks them.
 function requirableTrainingsFor(all, scopeDivision, scopeSubdivision, selectedIds) {
-  const eligible = all.filter((t) => trainingAppliesToScope(t, scopeDivision || null, scopeSubdivision || null))
-  const eligibleIds = new Set(eligible.map((t) => t.id))
-  const stillSelected = all.filter((t) => selectedIds.includes(t.id) && !eligibleIds.has(t.id))
-  return [...eligible.map((t) => ({ ...t, outOfScope: false })), ...stillSelected.map((t) => ({ ...t, outOfScope: true }))]
+  const eligible = all.filter((tx) => trainingAppliesToScope(tx, scopeDivision || null, scopeSubdivision || null))
+  const eligibleIds = new Set(eligible.map((tx) => tx.id))
+  const stillSelected = all.filter((tx) => selectedIds.includes(tx.id) && !eligibleIds.has(tx.id))
+  return [...eligible.map((tx) => ({ ...tx, outOfScope: false })), ...stillSelected.map((tx) => ({ ...tx, outOfScope: true }))]
 }
 
 const emptyForm = {
@@ -55,7 +56,7 @@ export default function Certifications() {
   // Same order the ↑/↓ (here ←/→) arrows control - see the useTrainings hook,
   // which already sorts the whole collection (trainings and certifications
   // alike) by `order`.
-  const certifications = useMemo(() => allTrainings.filter((t) => t.category === 'professional'), [allTrainings])
+  const certifications = useMemo(() => allTrainings.filter((tx) => tx.category === 'professional'), [allTrainings])
   // A cert's required trainings can only come from trainings every student
   // who'd hold it would actually see - a Mechanical cert has no business
   // requiring a Controls training a Mechanical student would never even
@@ -82,7 +83,7 @@ export default function Certifications() {
     const knownDivisions = divisionFilter ? [divisionFilter] : divisions
     return groupByScope(visible, knownDivisions, subdivisionsByDivision).map(({ key, division: d, subdivision: s, items }) => ({
       key,
-      title: d ? (s ? `${d} / ${s}` : d) : 'General',
+      title: d ? (s ? `${d} / ${s}` : d) : t('General'),
       certs: items,
     }))
   }, [visible, divisions, subdivisionsByDivision, divisionFilter])
@@ -115,26 +116,26 @@ export default function Certifications() {
     setShowForm(false)
   }
 
-  if (loading) return <div className="page-loading">Loading certifications…</div>
+  if (loading) return <div className="page-loading">{t('Loading certifications…')}</div>
 
   return (
     <div className="page">
       <div className="page-toolbar">
         <div className="page-header">
-          <h1>Certifications</h1>
+          <h1>{t('Certifications')}</h1>
           <button
             onClick={() => {
               setForm(withLastValues('certifications', emptyForm))
               setShowForm(true)
             }}
           >
-            + Add certification
+            {t('+ Add certification')}
           </button>
         </div>
         {divisions.length > 0 && (
           <div className="filter-row">
             <button className={!divisionFilter ? 'chip active' : 'chip'} onClick={() => setDivisionFilter('')}>
-              All ({certifications.length})
+              {t('All ({n})', { n: certifications.length })}
             </button>
             {divisions.map((d) => (
               <button
@@ -150,19 +151,19 @@ export default function Certifications() {
       </div>
 
       <FormPanel open={showForm} onClose={() => setShowForm(false)} onSubmit={handleSubmit}>
-        <h2>New certification</h2>
+        <h2>{t('New certification')}</h2>
         <div className="form-grid">
           <label className="span-2">
-            Name
+            {t('Name')}
             <input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. CNC Router"
+              placeholder={t('e.g. CNC Router')}
               required
             />
           </label>
           <label>
-            Target headcount
+            {t('Target headcount')}
             <input
               type="number"
               min="1"
@@ -172,7 +173,7 @@ export default function Certifications() {
             />
           </label>
           <label>
-            Target date (optional)
+            {t('Target date (optional)')}
             <input
               type="date"
               value={form.targetDate}
@@ -180,12 +181,12 @@ export default function Certifications() {
             />
           </label>
           <label>
-            Division (optional)
+            {t('Division (optional)')}
             <select
               value={form.scopeDivision}
               onChange={(e) => setForm({ ...form, scopeDivision: e.target.value, scopeSubdivision: '' })}
             >
-              <option value="">General (no division)</option>
+              <option value="">{t('General (no division)')}</option>
               {divisions.map((d) => (
                 <option key={d} value={d}>
                   {d}
@@ -194,13 +195,13 @@ export default function Certifications() {
             </select>
           </label>
           <label>
-            Subdivision (optional)
+            {t('Subdivision (optional)')}
             <select
               value={form.scopeSubdivision}
               onChange={(e) => setForm({ ...form, scopeSubdivision: e.target.value })}
               disabled={!form.scopeDivision}
             >
-              <option value="">Any</option>
+              <option value="">{t('Any')}</option>
               {formSubdivisions.map((sd) => (
                 <option key={sd} value={sd}>
                   {sd}
@@ -218,9 +219,9 @@ export default function Certifications() {
         />
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">Add</button>
+          <button type="submit">{t('Add')}</button>
         </div>
       </FormPanel>
 
@@ -247,9 +248,9 @@ export default function Certifications() {
           </div>
         </div>
       ))}
-      {certifications.length === 0 && <p className="muted">No certifications tracked yet.</p>}
+      {certifications.length === 0 && <p className="muted">{t('No certifications tracked yet.')}</p>}
       {certifications.length > 0 && groups.length === 0 && (
-        <p className="muted">No certifications match this filter.</p>
+        <p className="muted">{t('No certifications match this filter.')}</p>
       )}
     </div>
   )
@@ -265,7 +266,7 @@ function RequiredTrainingsPicker({ trainings, divisions, subdivisionsByDivision,
     () =>
       groupByScope(trainings, divisions, subdivisionsByDivision).map((g) => ({
         ...g,
-        title: g.division ? (g.subdivision ? `${g.division} / ${g.subdivision}` : g.division) : 'General',
+        title: g.division ? (g.subdivision ? `${g.division} / ${g.subdivision}` : g.division) : t('General'),
       })),
     [trainings, divisions, subdivisionsByDivision]
   )
@@ -276,20 +277,20 @@ function RequiredTrainingsPicker({ trainings, divisions, subdivisionsByDivision,
 
   return (
     <div style={{ marginTop: 10 }}>
-      <label style={{ marginBottom: 6 }}>Required trainings (student needs all of these)</label>
+      <label style={{ marginBottom: 6 }}>{t('Required trainings (student needs all of these)')}</label>
       {trainings.length === 0 ? (
-        <p className="muted">No trainings exist yet - add some under Trainings first.</p>
+        <p className="muted">{t('No trainings exist yet - add some under Trainings first.')}</p>
       ) : (
         groups.map((group) => (
           <div key={group.key} className="required-trainings-group">
             <span className="required-trainings-group-title muted">{group.title}</span>
             <ul className="checklist">
-              {group.items.map((t) => (
-                <li key={t.id}>
+              {group.items.map((tx) => (
+                <li key={tx.id}>
                   <label>
-                    <input type="checkbox" checked={selected.includes(t.id)} onChange={() => toggle(t.id)} />
-                    {t.name}
-                    {t.outOfScope && <span className="muted"> (out of scope - won't be offered once unchecked)</span>}
+                    <input type="checkbox" checked={selected.includes(tx.id)} onChange={() => toggle(tx.id)} />
+                    {tx.name}
+                    {tx.outOfScope && <span className="muted"> {t('(out of scope - won\'t be offered once unchecked)')}</span>}
                   </label>
                 </li>
               ))}
@@ -321,7 +322,7 @@ function CertCard({
   const percent = Math.min(progress.percent ?? 0, 100)
   const holders = certHolders(cert, students, trainings)
   const requiredNames = (cert.requiredTrainingIds || [])
-    .map((id) => trainings.find((t) => t.id === id)?.name)
+    .map((id) => trainings.find((tx) => tx.id === id)?.name)
     .filter(Boolean)
   const editFormSubdivisions = editForm?.scopeDivision ? subdivisionsByDivision[editForm.scopeDivision] || [] : []
   const editFormRequirableTrainings = useMemo(
@@ -368,7 +369,7 @@ function CertCard({
   }
 
   async function handleDelete() {
-    if (!confirm('Delete this certification?')) return
+    if (!confirm(t('Delete this certification?'))) return
     await deleteTraining(teamId, cert)
   }
 
@@ -376,11 +377,11 @@ function CertCard({
     return (
       <form className="cert-card cert-edit-card" onSubmit={saveEdit}>
         <label>
-          Name
+          {t('Name')}
           <input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} required />
         </label>
         <label>
-          Target headcount
+          {t('Target headcount')}
           <input
             type="number"
             min="1"
@@ -389,7 +390,7 @@ function CertCard({
           />
         </label>
         <label>
-          Target date
+          {t('Target date')}
           <input
             type="date"
             value={editForm.targetDate}
@@ -397,12 +398,12 @@ function CertCard({
           />
         </label>
         <label>
-          Division
+          {t('Division')}
           <select
             value={editForm.scopeDivision}
             onChange={(e) => setEditForm({ ...editForm, scopeDivision: e.target.value, scopeSubdivision: '' })}
           >
-            <option value="">General (no division)</option>
+            <option value="">{t('General (no division)')}</option>
             {divisions.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -411,13 +412,13 @@ function CertCard({
           </select>
         </label>
         <label>
-          Subdivision
+          {t('Subdivision')}
           <select
             value={editForm.scopeSubdivision}
             onChange={(e) => setEditForm({ ...editForm, scopeSubdivision: e.target.value })}
             disabled={!editForm.scopeDivision}
           >
-            <option value="">Any</option>
+            <option value="">{t('Any')}</option>
             {editFormSubdivisions.map((sd) => (
               <option key={sd} value={sd}>
                 {sd}
@@ -434,9 +435,9 @@ function CertCard({
         />
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setMode('view')}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">Save</button>
+          <button type="submit">{t('Save')}</button>
         </div>
       </form>
     )
@@ -453,7 +454,7 @@ function CertCard({
         </svg>
         <div className="cert-title">
           <h3>{cert.name}</h3>
-          {cert.targetDate && <span className="muted">Target {formatDate(cert.targetDate)}</span>}
+          {cert.targetDate && <span className="muted">{t('Target')} {formatDate(cert.targetDate)}</span>}
         </div>
       </div>
 
@@ -467,27 +468,27 @@ function CertCard({
       </div>
 
       {progress.onTarget ? (
-        <span className="badge badge-ok cert-status">Target met</span>
+        <span className="badge badge-ok cert-status">{t('Target met')}</span>
       ) : (
-        <span className="badge badge-warn cert-status">{progress.missing} more to go</span>
+        <span className="badge badge-warn cert-status">{progress.missing} {t('more to go')}</span>
       )}
 
       <div className="cert-requirements">
-        <span className="muted">Requires: </span>
+        <span className="muted">{t('Requires:')} </span>
         {requiredNames.length === 0 ? (
-          <span className="muted">no trainings set yet</span>
+          <span className="muted">{t('no trainings set yet')}</span>
         ) : (
           requiredNames.join(', ')
         )}
       </div>
 
       <div className="cert-holders">
-        {holders.length === 0 && <span className="muted">Nobody certified yet</span>}
+        {holders.length === 0 && <span className="muted">{t('Nobody certified yet')}</span>}
         {holders.map((s) => (
           <span
             key={s.id}
             className={`badge ${s.active ? 'cert-holder-chip' : 'badge-muted'}`}
-            title={s.active ? undefined : 'Inactive - not counted toward the target'}
+            title={s.active ? undefined : t('Inactive - not counted toward the target')}
           >
             {s.fullName}
           </span>
@@ -508,10 +509,10 @@ function CertCard({
           spread
         >
           <button type="button" className="link-btn" onClick={startEdit}>
-            Edit
+            {t('Edit')}
           </button>
           <button type="button" className="link-btn danger" onClick={handleDelete}>
-            Delete
+            {t('Delete')}
           </button>
         </MoveButtons>
       </div>

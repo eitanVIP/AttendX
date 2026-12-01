@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import Tx from '../components/Tx'
 import { useAuth } from '../context/AuthContext'
 import FormPanel from '../components/FormPanel'
 import MoveButtons from '../components/MoveButtons'
@@ -37,6 +38,7 @@ import {
   isGoogleCalendarConnected,
   subscribeGoogleCalendar,
 } from '../lib/googleCalendar'
+import { t } from '../lib/i18n'
 
 // Returns a copy of `list` with the item matching `isTarget` swapped with
 // its neighbour in `direction` (-1 up, +1 down); unchanged at the ends.
@@ -76,7 +78,7 @@ const SETTINGS_TABS = [
 
 function tabFromHash() {
   const id = window.location.hash.slice(1)
-  return SETTINGS_TABS.some((t) => t.id === id) ? id : 'team'
+  return SETTINGS_TABS.some((tx) => tx.id === id) ? id : 'team'
 }
 
 export default function Settings() {
@@ -223,20 +225,20 @@ export default function Settings() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>Team settings</h1>
+        <h1>{t('Team settings')}</h1>
       </div>
 
       <div className="settings-tabs" role="tablist">
-        {SETTINGS_TABS.map((t) => (
+        {SETTINGS_TABS.map((tx) => (
           <button
-            key={t.id}
+            key={tx.id}
             type="button"
             role="tab"
-            aria-selected={tab === t.id}
-            className={tab === t.id ? 'settings-tab active' : 'settings-tab'}
-            onClick={() => selectTab(t.id)}
+            aria-selected={tab === tx.id}
+            className={tab === tx.id ? 'settings-tab active' : 'settings-tab'}
+            onClick={() => selectTab(tx.id)}
           >
-            {t.label}
+            {t(tx.label)}
           </button>
         ))}
       </div>
@@ -249,15 +251,15 @@ export default function Settings() {
           <form className="card form-card" onSubmit={handleSubmit} style={{ margin: 0 }}>
             <div className="form-grid">
               <label className="span-2">
-                Team name
+                {t('Team name')}
                 <input value={name} onChange={(e) => setName(e.target.value)} required />
               </label>
               <label>
-                Accent color
+                {t('Accent color')}
                 <input type="color" value={colorPrimary} onChange={(e) => setColorPrimary(e.target.value)} />
               </label>
               <label>
-                Minimum attendance to stay active (%)
+                {t('Minimum attendance to stay active (%)')}
                 <input
                   type="number"
                   min="0"
@@ -268,10 +270,10 @@ export default function Settings() {
                 />
               </label>
               <p className="muted span-2" style={{ margin: '-6px 0 0' }}>
-        Students below this attendance count as inactive until it recovers. 0 turns this off.
+        {t('Students below this attendance count as inactive until it recovers. 0 turns this off.')}
       </p>
               <label>
-                Training streak resets after (days)
+                {t('Training streak resets after (days)')}
                 <input
                   type="number"
                   min="1"
@@ -281,10 +283,10 @@ export default function Settings() {
                 />
               </label>
               <p className="muted span-2" style={{ margin: '-6px 0 0' }}>
-        A training streak resets to 0 after this many days without a training.
+        {t('A training streak resets to 0 after this many days without a training.')}
       </p>
               <label>
-                System log retention (days)
+                {t('System log retention (days)')}
                 <input
                   type="number"
                   min="1"
@@ -294,14 +296,13 @@ export default function Settings() {
                 />
               </label>
               <p className="muted span-2" style={{ margin: '-6px 0 0' }}>
-        Every change is logged - see the{' '}
-          <Link to="/settings/log">system log</Link>. Older entries are cleared automatically.
+        <Tx text="Every change is logged - see the {log}. Older entries are cleared automatically." parts={{ log: <Link to="/settings/log">{t('system log')}</Link> }} />
       </p>
             </div>
 
-            <h2 style={{ marginTop: 20 }}>Divisions</h2>
+            <h2 style={{ marginTop: 20 }}>{t('Divisions')}</h2>
             <p className="muted" style={{ marginBottom: 12 }}>
-        Divisions group your students; subdivisions are optional. Changes save when you click Save.
+        {t('Divisions group your students; subdivisions are optional. Changes save when you click Save.')}
       </p>
 
             {/* One list, not a nested pair of columns: a division row
@@ -330,25 +331,25 @@ export default function Settings() {
                   onMoveSubTo={(subKey, toIndex) => moveSubdivisionTo(row.key, subKey, toIndex)}
                 />
               ))}
-              {rows.length === 0 && <p className="muted">No divisions yet - everyone will be ungrouped.</p>}
+              {rows.length === 0 && <p className="muted">{t('No divisions yet - everyone will be ungrouped.')}</p>}
             </div>
             <button type="button" className="secondary" onClick={addDivision} style={{ marginTop: 10 }}>
-              + Add division
+              {t('+ Add division')}
             </button>
 
             <div className="form-actions" style={{ marginTop: 20 }}>
-              {saved && <span className="muted">Saved.</span>}
+              {saved && <span className="muted">{t('Saved.')}</span>}
               <button type="submit" disabled={saving}>
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? t('Saving…') : t('Save')}
               </button>
             </div>
           </form>
         </div>
 
         <div className="settings-section">
-          <h2>Team number</h2>
+          <h2>{t('Team number')}</h2>
           <p className="muted">
-        <code>{team?.id}</code> - what people enter to join the team or log hours. It can't be changed.
+        <Tx text="{id} - what people enter to join the team or log hours. It can't be changed." parts={{ id: <code>{team?.id}</code> }} />
       </p>
         </div>
 
@@ -398,23 +399,23 @@ function OfflineExportSection() {
   return (
     <div className="settings-section">
       <h2>
-        Offline export <span className="badge badge-warn">Beta</span>
+        {t('Offline export')} <span className="badge badge-warn">{t('Beta')}</span>
       </h2>
       <p className="muted">
-        Beta - a rough offline backup. Saves the main pages as HTML files you can open without internet; nothing on them stays live. Chrome/Edge asks for a folder, other browsers download them instead.
+        {t('Beta - a rough offline backup. Saves the main pages as HTML files you can open without internet; nothing on them stays live. Chrome/Edge asks for a folder, other browsers download them instead.')}
       </p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <button type="button" className="secondary" onClick={handleExport} disabled={status === 'running'}>
-          {status === 'running' ? 'Exporting…' : 'Export offline site'}
+          {status === 'running' ? t('Exporting…') : t('Export offline site')}
         </button>
         {status === 'running' && progress && (
           <span className="muted">
             {progress.label} ({progress.current}/{progress.total})
           </span>
         )}
-        {status === 'done' && failed.length === 0 && <span className="muted">Done.</span>}
+        {status === 'done' && failed.length === 0 && <span className="muted">{t('Done.')}</span>}
         {status === 'done' && failed.length > 0 && (
-          <span className="form-error">Done, but couldn't render: {failed.join(', ')}.</span>
+          <span className="form-error">{t('Done, but couldn\'t render:')} {failed.join(', ')}.</span>
         )}
       </div>
     </div>
@@ -437,18 +438,18 @@ function AccountSection() {
 
   return (
     <div className="settings-section">
-      <h2>Your account</h2>
+      <h2>{t('Your account')}</h2>
       <p className="muted">
-        Signed in as <code>{user?.email}</code>. Password changes go through an emailed reset link.
+        <Tx text="Signed in as {email}. Password changes go through an emailed reset link." parts={{ email: <code>{user?.email}</code> }} />
       </p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <button type="button" className="secondary" onClick={handleReset} disabled={status === 'sending'}>
-          {status === 'sending' ? 'Sending…' : 'Send password reset email'}
+          {status === 'sending' ? t('Sending…') : t('Send password reset email')}
         </button>
-        {status === 'sent' && <span className="muted">Sent - check your inbox.</span>}
-        {status === 'error' && <span className="form-error">Couldn't send the email - try again.</span>}
+        {status === 'sent' && <span className="muted">{t('Sent - check your inbox.')}</span>}
+        {status === 'error' && <span className="form-error">{t('Couldn\'t send the email - try again.')}</span>}
         <button type="button" className="secondary" onClick={logout}>
-          Log out
+          {t('Log out')}
         </button>
       </div>
     </div>
@@ -484,23 +485,23 @@ function EventsSection({ teamId }) {
   }
 
   async function handleDelete(event) {
-    if (!confirm(`Delete "${event.name}"?`)) return
+    if (!confirm(t('Delete "{name}"?', { name: event.name }))) return
     await deleteEvent(teamId, event)
   }
 
   const columns = [
-    { key: 'name', header: 'Event', spread: true, cell: (event) => event.name },
-    { key: 'date', header: 'Date', cellClassName: 'muted', cell: (event) => formatDate(event.date) },
+    { key: 'name', header: t('Event'), spread: true, cell: (event) => event.name },
+    { key: 'date', header: t('Date'), cellClassName: 'muted', cell: (event) => formatDate(event.date) },
     {
       key: 'actions',
       header: '',
       cell: (event) => (
         <div className="row-actions">
           <button type="button" className="link-btn" onClick={() => startEdit(event)}>
-            Edit
+            {t('Edit')}
           </button>
           <button type="button" className="link-btn danger" onClick={() => handleDelete(event)}>
-            Delete
+            {t('Delete')}
           </button>
         </div>
       ),
@@ -509,43 +510,43 @@ function EventsSection({ teamId }) {
 
   return (
     <div className="settings-section">
-      <h2>Events</h2>
+      <h2>{t('Events')}</h2>
       <p className="muted">
-        Upcoming events count down on the dashboard; past ones stay here until deleted.
+        {t('Upcoming events count down on the dashboard; past ones stay here until deleted.')}
       </p>
       <DataTable cards
         columns={columns}
         rows={events}
         rowClassName={(event) => (event.date < today ? 'row-inactive' : '')}
-        emptyMessage="No events yet."
+        emptyMessage={t('No events yet.')}
         style={{ maxWidth: 560 }}
       />
       <button type="button" className="secondary" onClick={startNew}>
-        + Add event
+        {t('+ Add event')}
       </button>
 
       <FormPanel open={showForm} onClose={() => setShowForm(false)} onSubmit={handleSubmit}>
-        <h2>{editingId ? 'Edit event' : 'New event'}</h2>
+        <h2>{editingId ? t('Edit event') : t('New event')}</h2>
         <div className="form-grid">
           <label className="span-2">
-            Name
+            {t('Name')}
             <input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. Kickoff"
+              placeholder={t('e.g. Kickoff')}
               required
             />
           </label>
           <label>
-            Date
+            {t('Date')}
             <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} required />
           </label>
         </div>
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">{editingId ? 'Save' : 'Add'}</button>
+          <button type="submit">{editingId ? t('Save') : t('Add')}</button>
         </div>
       </FormPanel>
     </div>
@@ -679,24 +680,25 @@ function CategoriesSection({ team }) {
 
   return (
     <div className="settings-section">
-      <h2>Product categories</h2>
+      <h2>{t('Product categories')}</h2>
       <p className="muted" style={{ marginBottom: 12 }}>
-        Categories offered when adding a product. Changes save when you click Save and apply to existing products. Subcategories are optional.
+        {t('Categories offered when adding a product. Changes save when you click Save and apply to existing products. Subcategories are optional.')}
       </p>
       {legacyConsumableCategories.length > 0 && (
         <p className="card form-card" style={{ maxWidth: 520, marginBottom: 12, fontSize: 13 }}>
-          Consumable was set per category: {legacyConsumableCategories.join(', ')} still{' '}
-          {legacyConsumableCategories.length === 1 ? 'is' : 'are'} flagged. Migrate once to copy it onto each product.
+          {legacyConsumableCategories.length === 1
+            ? t('Consumable was set per category: {categories} is still flagged. Migrate once to copy it onto each product.', { categories: legacyConsumableCategories.join(', ') })
+            : t('Consumable was set per category: {categories} are still flagged. Migrate once to copy it onto each product.', { categories: legacyConsumableCategories.join(', ') })}
           <span className="form-actions" style={{ marginTop: 8 }}>
             <button type="button" className="secondary" onClick={handleMigrateConsumable} disabled={migrating}>
-              {migrating ? 'Migrating…' : 'Migrate to per-product Consumable'}
+              {migrating ? t('Migrating…') : t('Migrate to per-product Consumable')}
             </button>
           </span>
         </p>
       )}
       <form className="card form-card" onSubmit={handleSubmit} style={{ maxWidth: 520 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {rows.length === 0 && <span className="muted">None yet</span>}
+          {rows.length === 0 && <span className="muted">{t('None yet')}</span>}
           {rows.map((r, i) => (
             <div key={r.key}>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -719,9 +721,9 @@ function CategoriesSection({ team }) {
                   type="button"
                   className="link-btn danger"
                   onClick={() => removeCategory(r.key)}
-                  aria-label={`Remove ${r.name}`}
+                  aria-label={t('Remove {name}', { name: r.name })}
                 >
-                  Remove
+                  {t('Remove')}
                 </button>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4, margin: '4px 0 4px 32px' }}>
@@ -731,16 +733,16 @@ function CategoriesSection({ team }) {
                     <input
                       value={s.name}
                       onChange={(e) => renameSubcategory(r.key, s.key, e.target.value)}
-                      aria-label={`Subcategory of ${r.name}`}
+                      aria-label={t('Subcategory of {name}', { name: r.name })}
                       style={{ fontSize: 12, padding: '4px 8px', flex: 1, minWidth: 0 }}
                     />
                     <button
                       type="button"
                       className="link-btn danger"
                       onClick={() => removeSubcategory(r.key, s.key)}
-                      aria-label={`Remove ${s.name}`}
+                      aria-label={t('Remove {name}', { name: s.name })}
                     >
-                      Remove
+                      {t('Remove')}
                     </button>
                   </div>
                 ))}
@@ -755,12 +757,12 @@ function CategoriesSection({ team }) {
                         addSubcategory(r.key)
                       }
                     }}
-                    placeholder="Add subcategory (optional)"
-                    aria-label={`New subcategory of ${r.name}`}
+                    placeholder={t('Add subcategory (optional)')}
+                    aria-label={t('New subcategory of {name}', { name: r.name })}
                     style={{ fontSize: 12, padding: '4px 8px', flex: 1, minWidth: 0 }}
                   />
                   <button type="button" className="link-btn" onClick={() => addSubcategory(r.key)}>
-                    Add
+                    {t('Add')}
                   </button>
                 </div>
               </div>
@@ -777,17 +779,17 @@ function CategoriesSection({ team }) {
                 addCategory()
               }
             }}
-            placeholder="e.g. Electrical"
+            placeholder={t('e.g. Electrical')}
             style={{ fontSize: 13, padding: '5px 8px' }}
           />
           <button type="button" className="secondary" onClick={addCategory} style={{ fontSize: 13, padding: '5px 10px' }}>
-            Add
+            {t('Add')}
           </button>
         </div>
         <div className="form-actions" style={{ marginTop: 10 }}>
-          {saved && <span className="muted">Saved.</span>}
+          {saved && <span className="muted">{t('Saved.')}</span>}
           <button type="submit" disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('Saving…') : t('Save')}
           </button>
         </div>
       </form>
@@ -822,26 +824,26 @@ function BudgetSection({ team }) {
 
   return (
     <div className="settings-section">
-      <h2>Budget</h2>
+      <h2>{t('Budget')}</h2>
       <p className="muted" style={{ marginBottom: 12 }}>
-        The most the team plans to spend, in {preferred}. The dashboard warns when what's bought plus what's still to buy goes over it.
+        {t("The most the team plans to spend, in {currency}. The dashboard warns when what's bought plus what's still to buy goes over it.", { currency: preferred })}
       </p>
       <form className="card form-card" onSubmit={handleSubmit} style={{ maxWidth: 520 }}>
         <label>
-          Total budget ({preferred})
+          {t('Total budget ({currency})', { currency: preferred })}
           <input
             type="number"
             min="0"
             step="any"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="No budget set"
+            placeholder={t('No budget set')}
           />
         </label>
         <div className="form-actions" style={{ marginTop: 10 }}>
-          {saved && <span className="muted">Saved.</span>}
+          {saved && <span className="muted">{t('Saved.')}</span>}
           <button type="submit" disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('Saving…') : t('Save')}
           </button>
         </div>
       </form>
@@ -920,7 +922,7 @@ function SuppliersSection({ team }) {
     e.preventDefault()
     const backwards = rows.find((r) => Number(r.orderMin) > 0 && Number(r.orderMax) > 0 && Number(r.orderMin) > Number(r.orderMax))
     if (backwards) {
-      setError(`${backwards.name}: the order range minimum is above its maximum.`)
+      setError(t('{name}: the order range minimum is above its maximum.', { name: backwards.name }))
       return
     }
     setError('')
@@ -960,20 +962,20 @@ function SuppliersSection({ team }) {
 
   return (
     <div className="settings-section">
-      <h2>Suppliers</h2>
+      <h2>{t('Suppliers')}</h2>
       <p className="muted" style={{ marginBottom: 12 }}>
-        Multiplier is what a supplier charges relative to the listed price (e.g. 1.6 for a reseller) - leave it at 1 for none. Shipping (in {team?.preferredCurrency || 'NIS'}) is added to the dashboard projection. Order range is the items-only total that suits the supplier, in any currency.
+        {t('Multiplier is what a supplier charges relative to the listed price (e.g. 1.6 for a reseller) - leave it at 1 for none. Shipping (in {currency}) is added to the dashboard projection. Order range is the items-only total that suits the supplier, in any currency.', { currency: team?.preferredCurrency || 'NIS' })}
       </p>
       <form className="card form-card" onSubmit={handleSubmit} style={{ maxWidth: 520 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {rows.length === 0 && <span className="muted">None yet</span>}
+          {rows.length === 0 && <span className="muted">{t('None yet')}</span>}
           {rows.map((r) => (
             <div key={r.key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <input
                 value={r.name}
                 onChange={(e) => updateRow(r.key, { name: e.target.value })}
-                aria-label="Supplier name"
+                aria-label={t('Supplier name')}
                 style={{ fontSize: 13, padding: '5px 8px', flex: 1, minWidth: 0 }}
               />
               <span className="muted">×</span>
@@ -983,8 +985,8 @@ function SuppliersSection({ team }) {
                 step="any"
                 value={r.multiplier}
                 onChange={(e) => updateRow(r.key, { multiplier: e.target.value })}
-                aria-label={`Price multiplier for ${r.name}`}
-                title="Price multiplier"
+                aria-label={t('Price multiplier for {name}', { name: r.name })}
+                title={t('Price multiplier')}
                 style={{ fontSize: 13, padding: '5px 8px', width: 80 }}
               />
               <input
@@ -993,18 +995,18 @@ function SuppliersSection({ team }) {
                 step="any"
                 value={r.shipping}
                 onChange={(e) => updateRow(r.key, { shipping: e.target.value })}
-                placeholder="Shipping"
-                aria-label={`Shipping per order for ${r.name}`}
-                title="Shipping per order (optional)"
+                placeholder={t('Shipping')}
+                aria-label={t('Shipping per order for {name}', { name: r.name })}
+                title={t('Shipping per order (optional)')}
                 style={{ fontSize: 13, padding: '5px 8px', width: 90 }}
               />
               <button
                 type="button"
                 className="link-btn danger"
                 onClick={() => setRows(rows.filter((x) => x.key !== r.key))}
-                aria-label={`Remove ${r.name}`}
+                aria-label={t('Remove {name}', { name: r.name })}
               >
-                Remove
+                {t('Remove')}
               </button>
             </div>
             <button
@@ -1014,7 +1016,7 @@ function SuppliersSection({ team }) {
               aria-expanded={!!r.showRange}
               onClick={() => updateRow(r.key, { showRange: !r.showRange })}
             >
-              <Chevron open={!!r.showRange} /> Order range
+              <Chevron open={!!r.showRange} /> {t('Order range')}
               {!r.showRange && (r.orderMin || r.orderMax) ? ` · ${r.orderMin || 0}-${r.orderMax || '∞'} ${r.orderCurrency}` : ''}
             </button>
             {r.showRange && (
@@ -1025,8 +1027,8 @@ function SuppliersSection({ team }) {
                 step="any"
                 value={r.orderMin}
                 onChange={(e) => updateRow(r.key, { orderMin: e.target.value })}
-                placeholder="Min"
-                aria-label={`Order minimum for ${r.name}`}
+                placeholder={t('Min')}
+                aria-label={t('Order minimum for {name}', { name: r.name })}
                 style={{ fontSize: 13, padding: '5px 8px', width: 80 }}
               />
               <span className="muted">-</span>
@@ -1036,14 +1038,14 @@ function SuppliersSection({ team }) {
                 step="any"
                 value={r.orderMax}
                 onChange={(e) => updateRow(r.key, { orderMax: e.target.value })}
-                placeholder="Max"
-                aria-label={`Order maximum for ${r.name}`}
+                placeholder={t('Max')}
+                aria-label={t('Order maximum for {name}', { name: r.name })}
                 style={{ fontSize: 13, padding: '5px 8px', width: 80 }}
               />
               <select
                 value={r.orderCurrency}
                 onChange={(e) => updateRow(r.key, { orderCurrency: e.target.value })}
-                aria-label={`Order range currency for ${r.name}`}
+                aria-label={t('Order range currency for {name}', { name: r.name })}
                 style={{ fontSize: 13, padding: '5px 8px', width: 80 }}
               >
                 {currencyCodes.map((c) => (
@@ -1067,26 +1069,26 @@ function SuppliersSection({ team }) {
                 addSupplier()
               }
             }}
-            placeholder="e.g. Saad Robot"
+            placeholder={t('e.g. Saad Robot')}
             style={{ fontSize: 13, padding: '5px 8px' }}
           />
           <button type="button" className="secondary" onClick={addSupplier} style={{ fontSize: 13, padding: '5px 10px' }}>
-            Add
+            {t('Add')}
           </button>
         </div>
         {unlistedSuppliers.length > 0 && (
           <p className="muted" style={{ margin: '8px 0 0', fontSize: 13 }}>
-            Products also use {unlistedSuppliers.join(', ')}.{' '}
+            {t('Products also use')} {unlistedSuppliers.join(', ')}.{' '}
             <button type="button" className="link-btn" onClick={addUnlistedSuppliers}>
-              Add {unlistedSuppliers.length === 1 ? 'it' : 'them'} to the list
+              {unlistedSuppliers.length === 1 ? t('Add it to the list') : t('Add them to the list')}
             </button>
           </p>
         )}
         <div className="form-actions" style={{ marginTop: 10 }}>
           {error && <span className="form-error">{error}</span>}
-          {saved && <span className="muted">Saved.</span>}
+          {saved && <span className="muted">{t('Saved.')}</span>}
           <button type="submit" disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('Saving…') : t('Save')}
           </button>
         </div>
       </form>
@@ -1151,7 +1153,7 @@ function ProductTypesSection({ team }) {
 
   async function handleFixOldPacks() {
     const units = oldPackFixes.reduce((sum, f) => sum + f.purchase.quantity * (f.packSize - 1), 0)
-    if (!confirm(`Add the missing ${units} units to stock across ${oldPackFixes.length} purchase(s)? Only do this once - check below that these are right.`)) return
+    if (!confirm(t('Add the missing {units} units to stock across {length} purchase(s)? Only do this once - check below that these are right.', { units, length: oldPackFixes.length }))) return
     setFixing(true)
     await fixOldPackPurchases(team.id, oldPackFixes)
     setFixing(false)
@@ -1186,11 +1188,11 @@ function ProductTypesSection({ team }) {
     const trimmed = fieldInput.trim()
     if (!trimmed || form.fields.some((r) => r.name === trimmed)) return
     if (isReservedFieldName(trimmed)) {
-      setError(`"${trimmed}" is reserved for the to-buy/total-price formulas below - pick another name.`)
+      setError(t('"{trimmed}" is reserved for the to-buy/total-price formulas below - pick another name.', { trimmed }))
       return
     }
     if (!isValidFieldName(trimmed)) {
-      setError(`"${trimmed}" isn't a valid field name - it can't start and end with "__", or contain "/".`)
+      setError(t('"{trimmed}" isn\'t a valid field name - it can\'t start and end with "__", or contain "/".', { trimmed }))
       return
     }
     setForm({ ...form, fields: [...form.fields, { key: `new-${Date.now()}`, original: null, name: trimmed }] })
@@ -1220,8 +1222,8 @@ function ProductTypesSection({ team }) {
     const cleanFields = form.fields.map((r) => ({ ...r, name: r.name.trim() })).filter((r) => r.name)
     const fields = cleanFields.map((r) => r.name)
     const others = types.filter((_, i) => i !== editingIndex)
-    if (others.some((t) => t.name === name)) {
-      setError('A product type with this name already exists.')
+    if (others.some((tx) => tx.name === name)) {
+      setError(t('A product type with this name already exists.'))
       return
     }
     // addField already blocks these on the way in, but a field can also be
@@ -1229,19 +1231,19 @@ function ProductTypesSection({ team }) {
     // anything reaches Firestore.
     const badField = fields.find((f) => isReservedFieldName(f) || !isValidFieldName(f))
     if (badField) {
-      setError(`"${badField}" isn't a usable field name - see the note above.`)
+      setError(t('"{badField}" isn\'t a usable field name - see the note above.', { badField }))
       return
     }
     const toBuyFormula = form.toBuyFormula.trim()
     const totalPriceFormula = form.totalPriceFormula.trim()
     const toBuyError = validateFormula(toBuyFormula)
     if (toBuyError) {
-      setError(`To buy formula: ${toBuyError}`)
+      setError(t('To buy formula: {toBuyError}', { toBuyError }))
       return
     }
     const totalError = validateFormula(totalPriceFormula)
     if (totalError) {
-      setError(`Total price formula: ${totalError}`)
+      setError(t('Total price formula: {totalError}', { totalError }))
       return
     }
     const nextType = { name, fields }
@@ -1268,7 +1270,7 @@ function ProductTypesSection({ team }) {
   async function handleDelete(index) {
     if (
       !confirm(
-        `Delete the "${types[index].name}" product type? Products already using it keep their stored field values, but fall back to the plain to-buy/total-price math right away.`
+        t('Delete the "{name}" product type? Products already using it keep their stored field values, but fall back to the plain to-buy/total-price math right away.', { name: types[index].name })
       )
     )
       return
@@ -1277,87 +1279,89 @@ function ProductTypesSection({ team }) {
 
   return (
     <div className="settings-section">
-      <h2>Product types</h2>
+      <h2>{t('Product types')}</h2>
       <p className="muted" style={{ marginBottom: 12 }}>
-        Optional templates for products with extra fields, e.g. an "Aluminum sheet" type with Thickness and Width.
+        {t('Optional templates for products with extra fields, e.g. an "Aluminum sheet" type with Thickness and Width.')}
       </p>
       <p className="muted" style={{ marginBottom: 12 }}>
-        Students can request products of these types from the Request Order tab. Accept or decline them on Orders.
+        {t('Students can request products of these types from the Request Order tab. Accept or decline them on Orders.')}
       </p>
       {oldPackFixes.length > 0 && (
         <div className="card form-card" style={{ maxWidth: 520, marginBottom: 12, fontSize: 13 }}>
           <p style={{ marginTop: 0 }}>
-            {oldPackFixes.length} purchase{oldPackFixes.length === 1 ? ' was' : 's were'} logged in packs before
-            pack sizes were set up, so they added packs to stock instead of units:
+            {oldPackFixes.length === 1
+              ? t('1 purchase was logged in packs before pack sizes were set up, so it added packs to stock instead of units:')
+              : t('{n} purchases were logged in packs before pack sizes were set up, so they added packs to stock instead of units:', { n: oldPackFixes.length })}
           </p>
           <ul style={{ margin: '0 0 8px', paddingInlineStart: 18, maxHeight: 160, overflowY: 'auto' }}>
             {oldPackFixes.map(({ purchase, product, packSize }) => (
               <li key={purchase.id}>
-                {product.name}: {purchase.quantity} pack{purchase.quantity === 1 ? '' : 's'} of {packSize} - adds the
-                missing {purchase.quantity * (packSize - 1)}{' '}
+                {purchase.quantity === 1
+                  ? t('{name}: 1 pack of {size} - adds the missing {missing}', { name: product.name, size: packSize, missing: purchase.quantity * (packSize - 1) })
+                  : t('{name}: {n} packs of {size} - adds the missing {missing}', { name: product.name, n: purchase.quantity, size: packSize, missing: purchase.quantity * (packSize - 1) })}{' '}
                 <button
                   type="button"
                   className="link-btn"
-                  title="Stock for this one was already corrected by hand - just stop listing it"
+                  title={t('Stock for this one was already corrected by hand - just stop listing it')}
                   onClick={() => markPackPurchaseFixed(team.id, { purchase, packSize })}
                 >
-                  Already fixed
+                  {t('Already fixed')}
                 </button>
               </li>
             ))}
           </ul>
           <span className="form-actions">
             <button type="button" className="secondary" onClick={handleFixOldPacks} disabled={fixing}>
-              {fixing ? 'Fixing…' : 'Fix their stock'}
+              {fixing ? t('Fixing…') : t('Fix their stock')}
             </button>
           </span>
         </div>
       )}
       <DataTable cards
         columns={[
-          { key: 'name', header: 'Type', cell: (t) => t.name },
-          { key: 'fields', header: 'Fields', spread: true, cellClassName: 'muted', cell: (t) => t.fields.join(', ') || '—' },
+          { key: 'name', header: t('Type'), cell: (tx) => tx.name },
+          { key: 'fields', header: t('Fields'), spread: true, cellClassName: 'muted', cell: (tx) => tx.fields.join(', ') || '—' },
           {
             key: 'actions',
             header: '',
-            cell: (t, { index }) => (
+            cell: (tx, { index }) => (
               <div className="row-actions">
                 <button type="button" className="link-btn" onClick={() => startEdit(index)}>
-                  Edit
+                  {t('Edit')}
                 </button>
                 <button type="button" className="link-btn danger" onClick={() => handleDelete(index)}>
-                  Delete
+                  {t('Delete')}
                 </button>
               </div>
             ),
           },
         ]}
         rows={types}
-        getRowId={(t) => t.name}
-        emptyMessage="No custom product types yet."
+        getRowId={(tx) => tx.name}
+        emptyMessage={t('No custom product types yet.')}
         style={{ maxWidth: 420 }}
       />
       <button type="button" className="secondary" onClick={startNew}>
-        + New product type
+        {t('+ New product type')}
       </button>
 
       <FormPanel open={showForm} onClose={() => setShowForm(false)} onSubmit={handleSubmit}>
-        <h2>{editingIndex === null ? 'New product type' : 'Edit product type'}</h2>
+        <h2>{editingIndex === null ? t('New product type') : t('Edit product type')}</h2>
         <div className="form-grid">
           <label className="span-2">
-            Name
+            {t('Name')}
             <input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. Aluminum sheet"
+              placeholder={t('e.g. Aluminum sheet')}
               required
             />
           </label>
         </div>
 
-        <label style={{ marginTop: 10 }}>Fields</label>
+        <label style={{ marginTop: 10 }}>{t('Fields')}</label>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {form.fields.length === 0 && <span className="muted">None yet</span>}
+          {form.fields.length === 0 && <span className="muted">{t('None yet')}</span>}
           {form.fields.map((r, i) => (
             <div key={r.key} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <MoveButtons
@@ -1375,8 +1379,8 @@ function ProductTypesSection({ team }) {
                 onChange={(e) => renameField(r.key, e.target.value)}
                 style={{ fontSize: 13, padding: '5px 8px', flex: 1, minWidth: 0 }}
               />
-              <button type="button" className="link-btn danger" onClick={() => removeField(r.key)} aria-label={`Remove ${r.name}`}>
-                Remove
+              <button type="button" className="link-btn danger" onClick={() => removeField(r.key)} aria-label={t('Remove {name}', { name: r.name })}>
+                {t('Remove')}
               </button>
             </div>
           ))}
@@ -1391,18 +1395,18 @@ function ProductTypesSection({ team }) {
                 addField()
               }
             }}
-            placeholder="e.g. Thickness"
+            placeholder={t('e.g. Thickness')}
             style={{ fontSize: 13, padding: '5px 8px' }}
           />
           <button type="button" className="secondary" onClick={addField} style={{ fontSize: 13, padding: '5px 10px' }}>
-            Add
+            {t('Add')}
           </button>
         </div>
 
         <label style={{ marginTop: 10 }}>
-          Pack size field (optional)
+          {t('Pack size field (optional)')}
           <select value={form.packSizeKey} onChange={(e) => setForm({ ...form, packSizeKey: e.target.value })}>
-            <option value="">None - bought one at a time</option>
+            <option value="">{t('None - bought one at a time')}</option>
             {form.fields
               .filter((r) => r.name.trim())
               .map((r) => (
@@ -1413,32 +1417,31 @@ function ProductTypesSection({ team }) {
           </select>
         </label>
         <p className="muted" style={{ margin: '4px 0 0', fontSize: 13 }}>
-        For things bought in packs (e.g. bags of 50): pick the field holding the pack size. Purchases then count in packs, priced per pack.
+        {t('For things bought in packs (e.g. bags of 50): pick the field holding the pack size. Purchases then count in packs, priced per pack.')}
       </p>
 
         <label style={{ marginTop: 10 }}>
-          To buy formula (optional)
+          {t('To buy formula (optional)')}
           <input
             value={form.toBuyFormula}
             onChange={(e) => setForm({ ...form, toBuyFormula: e.target.value })}
-            placeholder="e.g. max(wanted - stock, 0)"
+            placeholder={t('e.g. max(wanted - stock, 0)')}
             style={{ fontFamily: 'monospace', fontSize: 13 }}
           />
         </label>
         <div className="muted" style={{ margin: '4px 0 0', fontSize: 13 }}>
           <p style={{ margin: '0 0 6px' }}>
-        Replaces the "to buy" column for this type; blank keeps wanted minus in stock. Available:
+        {t('Replaces the "to buy" column for this type; blank keeps wanted minus in stock. Available:')}
       </p>
           <ul style={{ margin: '0 0 6px', paddingInlineStart: 18 }}>
             <li>
-              <code>sku</code>, <code>price</code> - this product's own SKU and price, as entered
+              <code>sku</code>, <code>price</code> {t('- this product\'s own SKU and price, as entered')}
             </li>
             <li>
-              <code>stock</code>, <code>wanted</code> - its count in inventory and wanted count
+              <code>stock</code>, <code>wanted</code> {t('- its count in inventory and wanted count')}
             </li>
             <li>
-              <code>custom.Width</code> (or <code>custom["Field name"]</code> for one with spaces) -
-              one of this type's own fields, always text so numbers still need parsing
+              <code>custom.Width</code> {t('(or')} <code>custom["Field name"]</code> {t('for one with spaces) - one of this type\'s own fields, always text so numbers still need parsing')}
             </li>
             <li>
               <code>int()</code>, <code>floor()</code>, <code>ceil()</code>, <code>round()</code>,{' '}
@@ -1446,44 +1449,42 @@ function ProductTypesSection({ team }) {
             </li>
           </ul>
           <p style={{ margin: 0 }}>
-        Example: <code>ceil(wanted / int(custom.PackSize))</code> rounds up to whole packs.
+        {t('Example:')} <code>ceil(wanted / int(custom.PackSize))</code> {t('rounds up to whole packs.')}
       </p>
         </div>
 
         <label style={{ marginTop: 10 }}>
-          Total price formula (optional)
+          {t('Total price formula (optional)')}
           <input
             value={form.totalPriceFormula}
             onChange={(e) => setForm({ ...form, totalPriceFormula: e.target.value })}
-            placeholder="e.g. convertedPrice * toBuy"
+            placeholder={t('e.g. convertedPrice * toBuy')}
             style={{ fontFamily: 'monospace', fontSize: 13 }}
           />
         </label>
         <div className="muted" style={{ margin: '4px 0 0', fontSize: 13 }}>
           <p style={{ margin: '0 0 6px' }}>
-        Replaces the "total" column; blank keeps price × to buy. Everything above is available, plus:
+        {t('Replaces the "total" column; blank keeps price × to buy. Everything above is available, plus:')}
       </p>
           <ul style={{ margin: '0 0 6px', paddingInlineStart: 18 }}>
             <li>
-              <code>toBuy</code> - this product's to-buy result, from the formula above (or the
-              default if it's blank)
+              <code>toBuy</code> {t('- this product\'s to-buy result, from the formula above (or the default if it\'s blank)')}
             </li>
             <li>
-              <code>convertedPrice</code> - price converted to the team's preferred currency (what
-              the Price column actually shows)
+              <code>convertedPrice</code> {t('- price converted to the team\'s preferred currency (what the Price column actually shows)')}
             </li>
           </ul>
           <p style={{ margin: 0 }}>
-        Example: <code>double(custom.PackPrice) * toBuy</code> prices per pack.
+        {t('Example:')} <code>double(custom.PackPrice) * toBuy</code> {t('prices per pack.')}
       </p>
         </div>
 
         {error && <p className="form-error">{error}</p>}
         <div className="form-actions" style={{ marginTop: 16 }}>
           <button type="button" className="secondary" onClick={() => setShowForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">{editingIndex === null ? 'Create' : 'Save'}</button>
+          <button type="submit">{editingIndex === null ? t('Create') : t('Save')}</button>
         </div>
       </FormPanel>
     </div>
@@ -1512,7 +1513,7 @@ function CurrenciesSection({ team }) {
       await updateTeam(team.id, { currencyRates: { ...rates, [code]: rate } })
       setNewCode('')
     } catch {
-      setError(`Couldn't look up "${code}" - check the currency code (e.g. EUR, GBP).`)
+      setError(t('Couldn\'t look up "{code}" - check the currency code (e.g. EUR, GBP).', { code }))
     } finally {
       setBusy(false)
     }
@@ -1526,7 +1527,7 @@ function CurrenciesSection({ team }) {
       for (const code of Object.keys(rates)) updated[code] = await fetchUsdRate(code)
       await updateTeam(team.id, { currencyRates: updated })
     } catch {
-      setError("Couldn't refresh rates - try again later.")
+      setError(t('Couldn\'t refresh rates - try again later.'))
     } finally {
       setBusy(false)
     }
@@ -1534,7 +1535,7 @@ function CurrenciesSection({ team }) {
 
   async function removeCurrency(code) {
     if (code === preferred) {
-      alert("Can't remove the preferred currency - switch to another one first.")
+      alert(t('Can\'t remove the preferred currency - switch to another one first.'))
       return
     }
     const { [code]: _drop, ...rest } = rates
@@ -1543,13 +1544,13 @@ function CurrenciesSection({ team }) {
 
   return (
     <div className="settings-section">
-      <h2>Currencies</h2>
+      <h2>{t('Currencies')}</h2>
       <p className="muted" style={{ marginBottom: 12 }}>
-        Products can be priced in any currency; tables show totals in your preferred one. Rates come from a public service when added or refreshed - not live.
+        {t('Products can be priced in any currency; tables show totals in your preferred one. Rates come from a public service when added or refreshed - not live.')}
       </p>
       <div className="card" style={{ padding: 12, maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <label>
-          Preferred currency
+          {t('Preferred currency')}
           <select value={preferred} onChange={(e) => updateTeam(team.id, { preferredCurrency: e.target.value })}>
             {Object.keys(rates).map((code) => (
               <option key={code} value={code}>
@@ -1561,8 +1562,8 @@ function CurrenciesSection({ team }) {
         <table className="data-table" style={{ margin: 0, minWidth: 0 }}>
           <thead>
             <tr>
-              <th>Currency</th>
-              <th>Per 1 {preferred}</th>
+              <th>{t('Currency')}</th>
+              <th>{t('Per 1')} {preferred}</th>
               <th></th>
             </tr>
           </thead>
@@ -1574,7 +1575,7 @@ function CurrenciesSection({ team }) {
                 <td>
                   {code !== preferred && (
                     <button type="button" className="link-btn danger" onClick={() => removeCurrency(code)}>
-                      Remove
+                      {t('Remove')}
                     </button>
                   )}
                 </td>
@@ -1592,14 +1593,14 @@ function CurrenciesSection({ team }) {
                 addCurrency()
               }
             }}
-            placeholder="e.g. EUR"
+            placeholder={t('e.g. EUR')}
             style={{ fontSize: 13, padding: '5px 8px', width: 100 }}
           />
           <button type="button" className="secondary" onClick={addCurrency} disabled={busy} style={{ fontSize: 13, padding: '5px 10px' }}>
-            {busy ? 'Working…' : '+ Add currency'}
+            {busy ? t('Working…') : t('+ Add currency')}
           </button>
           <button type="button" className="link-btn" onClick={refreshRates} disabled={busy}>
-            Refresh rates
+            {t('Refresh rates')}
           </button>
         </div>
         {error && <p className="form-error">{error}</p>}
@@ -1615,8 +1616,8 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 // student has committed to. With none set up, attendance counts every meeting
 // as before. See studentPlanAttendance in calc.js for how a week is judged.
 function AttendancePlansSection({ team }) {
-  const toRows = (t) =>
-    (t?.attendancePlans || []).map((p, i) => ({ key: `${p.name}-${i}`, original: p.name, name: p.name, perWeek: String(p.perWeek) }))
+  const toRows = (tx) =>
+    (tx?.attendancePlans || []).map((p, i) => ({ key: `${p.name}-${i}`, original: p.name, name: p.name, perWeek: String(p.perWeek) }))
   const [rows, setRows] = useState(toRows(team))
   const [weekStartsOn, setWeekStartsOn] = useState(String(team?.weekStartsOn ?? 0))
   const [flagWeeks, setFlagWeeks] = useState(String(team?.attendanceFlagWeeks ?? 4))
@@ -1669,7 +1670,7 @@ function AttendancePlansSection({ team }) {
       .filter((name, i, all) => all.indexOf(name) === i)
       .filter((name) => !plans.some((p) => p.name === name) && !(name in renames))
     if (removed.length > 0 && plans.length > 0) {
-      const ok = confirm(`Removing ${removed.join(', ')}: students on it will move to ${plans[0].name}. Save anyway?`)
+      const ok = confirm(t('Removing {v1}: students on it will move to {name}. Save anyway?', { v1: removed.join(', '), name: plans[0].name }))
       if (!ok) return
     }
     setSaving(true)
@@ -1686,24 +1687,24 @@ function AttendancePlansSection({ team }) {
       setRows(plans.map((p, i) => ({ key: `${p.name}-${i}`, original: p.name, name: p.name, perWeek: String(p.perWeek) })))
       setSaved(true)
     } catch {
-      setError("Couldn't save - try again.")
+      setError(t('Couldn\'t save - try again.'))
     }
     setSaving(false)
   }
 
   return (
     <div className="settings-section">
-      <h2>Attendance plans</h2>
+      <h2>{t('Attendance plans')}</h2>
       <p className="muted" style={{ marginBottom: 12 }}>
-        How many meetings a week each kind of student commits to (e.g. Plan A 3, Plan B 1). Give each student a plan on the Students page; the first is the default. Attendance is judged per week against the plan. Leave empty to count every meeting.
+        {t('How many meetings a week each kind of student commits to (e.g. Plan A 3, Plan B 1). Give each student a plan on the Students page; the first is the default. Attendance is judged per week against the plan. Leave empty to count every meeting.')}
       </p>
       <form className="card form-card" onSubmit={handleSubmit} style={{ maxWidth: 520 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {rows.length === 0 && (
             <span className="muted">
-              No plans - attendance counts every meeting.{' '}
+              {t('No plans - attendance counts every meeting.')}{' '}
               <button type="button" className="link-btn" onClick={useStarterPlans}>
-                Start with Plan A (3 a week) and Plan B (1 a week)
+                {t('Start with Plan A (3 a week) and Plan B (1 a week)')}
               </button>
             </span>
           )}
@@ -1712,8 +1713,8 @@ function AttendancePlansSection({ team }) {
               <input
                 value={r.name}
                 onChange={(e) => updateRow(r.key, { name: e.target.value })}
-                placeholder="Plan name"
-                aria-label="Plan name"
+                placeholder={t('Plan name')}
+                aria-label={t('Plan name')}
                 style={{ fontSize: 13, padding: '5px 8px', flex: 1, minWidth: 0 }}
               />
               <input
@@ -1722,51 +1723,51 @@ function AttendancePlansSection({ team }) {
                 step="1"
                 value={r.perWeek}
                 onChange={(e) => updateRow(r.key, { perWeek: e.target.value })}
-                aria-label={`Meetings a week for ${r.name || 'plan'}`}
+                aria-label={t('Meetings a week for {v1}', { v1: r.name || 'plan' })}
                 style={{ fontSize: 13, padding: '5px 8px', width: 70 }}
               />
-              <span className="muted">a week{i === 0 ? ' · default' : ''}</span>
+              <span className="muted">{t('a week')}{i === 0 ? t(' · default') : ''}</span>
               <button
                 type="button"
                 className="link-btn danger"
                 onClick={() => setRows(rows.filter((x) => x.key !== r.key))}
-                aria-label={`Remove ${r.name || 'plan'}`}
+                aria-label={t('Remove {v1}', { v1: r.name || 'plan' })}
               >
-                Remove
+                {t('Remove')}
               </button>
             </div>
           ))}
         </div>
         {rows.length > 0 && (
           <button type="button" className="secondary" onClick={addRow} style={{ marginTop: 8, fontSize: 13, padding: '5px 10px' }}>
-            + Add a plan
+            {t('+ Add a plan')}
           </button>
         )}
         <div className="form-grid" style={{ marginTop: 12 }}>
           <label>
-            Week starts on
+            {t('Week starts on')}
             <select value={weekStartsOn} onChange={(e) => setWeekStartsOn(e.target.value)}>
               {WEEKDAYS.map((d, i) => (
                 <option key={d} value={i}>
-                  {d}
+                  {t(d)}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Flag after (weeks in a row)
+            {t('Flag after (weeks in a row)')}
             <input type="number" min="1" step="1" value={flagWeeks} onChange={(e) => setFlagWeeks(e.target.value)} />
           </label>
           <p className="muted span-2" style={{ margin: 0, fontSize: 13 }}>
-        A student is flagged when they miss their plan, or exceed it, this many weeks in a row.
+        {t('A student is flagged when they miss their plan, or exceed it, this many weeks in a row.')}
       </p>
         </div>
-        <h3 style={{ marginBottom: 4 }}>Skipped weeks</h3>
+        <h3 style={{ marginBottom: 4 }}>{t('Skipped weeks')}</h3>
         <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>
-        For weeks the team doesn't meet. Meetings in a skipped week don't count toward attendance. Pick any day in the week.
+        {t('For weeks the team doesn\'t meet. Meetings in a skipped week don\'t count toward attendance. Pick any day in the week.')}
       </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {skipped.length === 0 && <span className="muted">None</span>}
+          {skipped.length === 0 && <span className="muted">{t('None')}</span>}
           {[...skipped]
             .sort((a, b) => (a.date < b.date ? -1 : 1))
             .map((w) => {
@@ -1774,16 +1775,16 @@ function AttendancePlansSection({ team }) {
               return (
                 <div key={w.date} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <span>
-                    Week of {formatDate(start)}
+                    {t('Week of')} {formatDate(start)}
                     {w.label && <span className="muted"> · {w.label}</span>}
                   </span>
                   <button
                     type="button"
                     className="link-btn danger"
                     onClick={() => setSkipped(skipped.filter((x) => x.date !== w.date))}
-                    aria-label={`Stop skipping the week of ${start}`}
+                    aria-label={t('Stop skipping the week of {start}', { start })}
                   >
-                    Remove
+                    {t('Remove')}
                   </button>
                 </div>
               )
@@ -1794,14 +1795,14 @@ function AttendancePlansSection({ team }) {
             type="date"
             value={skipDate}
             onChange={(e) => setSkipDate(e.target.value)}
-            aria-label="A day in the week to skip"
+            aria-label={t('A day in the week to skip')}
             style={{ fontSize: 13, padding: '5px 8px' }}
           />
           <input
             value={skipLabel}
             onChange={(e) => setSkipLabel(e.target.value)}
-            placeholder="Why (optional), e.g. Sukkot"
-            aria-label="Reason for skipping the week"
+            placeholder={t('Why (optional), e.g. Sukkot')}
+            aria-label={t('Reason for skipping the week')}
             style={{ fontSize: 13, padding: '5px 8px', flex: 1, minWidth: 140 }}
           />
           <button
@@ -1817,14 +1818,14 @@ function AttendancePlansSection({ team }) {
               setSkipLabel('')
             }}
           >
-            Skip this week
+            {t('Skip this week')}
           </button>
         </div>
         <div className="form-actions" style={{ marginTop: 10 }}>
-          {saved && <span className="muted">Saved.</span>}
+          {saved && <span className="muted">{t('Saved.')}</span>}
           {error && <span className="form-error">{error}</span>}
           <button type="submit" disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('Saving…') : t('Save')}
           </button>
         </div>
       </form>
@@ -1860,11 +1861,11 @@ function CodesSection({ team }) {
     e.preventDefault()
     setError('')
     if (adminCode.length < 4 || studentCode.length < 4) {
-      setError('Both codes must be at least 4 characters.')
+      setError(t('Both codes must be at least 4 characters.'))
       return
     }
     if (adminCode === studentCode) {
-      setError('Admin and student codes must be different.')
+      setError(t('Admin and student codes must be different.'))
       return
     }
     setSaving(true)
@@ -1875,17 +1876,17 @@ function CodesSection({ team }) {
 
   return (
     <div className="settings-section">
-      <h2>Codes</h2>
+      <h2>{t('Codes')}</h2>
       <p className="muted">
-        The <strong>admin code</strong> opens the full dashboard; the <strong>student code</strong> unlocks student sign-in.
+        <Tx text="The {admin} opens the full dashboard; the {student} unlocks student sign-in." parts={{ admin: <strong>{t('admin code')}</strong>, student: <strong>{t('student code')}</strong> }} />
       </p>
       <p className="muted" style={{ marginBottom: 12 }}>
-        Students sign in at{' '}
+        {t('Students sign in at')}{' '}
         <a href="/student-login" target="_blank" rel="noreferrer">
           {studentLoginUrl}
         </a>{' '}
         <button type="button" className="link-btn" onClick={() => copy('student-login-url', studentLoginUrl)}>
-          {copied === 'student-login-url' ? 'Copied!' : 'Copy link'}
+          {copied === 'student-login-url' ? t('Copied!') : t('Copy link')}
         </button>
       </p>
 
@@ -1893,47 +1894,47 @@ function CodesSection({ team }) {
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', maxWidth: 420 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="muted" style={{ width: 80 }}>
-              Admin
+              {t('Admin')}
             </span>
             <code>{reveal.admin ? team?.code : '••••••••'}</code>
             <RevealButton revealed={reveal.admin} onClick={() => setReveal((r) => ({ ...r, admin: !r.admin }))} />
             <button type="button" className="link-btn" onClick={() => copy('admin', team?.code)}>
-              {copied === 'admin' ? 'Copied!' : 'Copy'}
+              {copied === 'admin' ? t('Copied!') : t('Copy')}
             </button>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="muted" style={{ width: 80 }}>
-              Student
+              {t('Student')}
             </span>
             <code>{reveal.student ? team?.studentCode : '••••••••'}</code>
             <RevealButton revealed={reveal.student} onClick={() => setReveal((r) => ({ ...r, student: !r.student }))} />
             <button type="button" className="link-btn" onClick={() => copy('student', team?.studentCode)}>
-              {copied === 'student' ? 'Copied!' : 'Copy'}
+              {copied === 'student' ? t('Copied!') : t('Copy')}
             </button>
           </div>
           <div>
             <button type="button" className="secondary" onClick={startEdit}>
-              Change codes
+              {t('Change codes')}
             </button>
           </div>
         </div>
       ) : (
         <form className="card form-card" onSubmit={handleSubmit} style={{ maxWidth: 420 }}>
           <label>
-            Admin code
+            {t('Admin code')}
             <PasswordInput value={adminCode} onChange={(e) => setAdminCode(e.target.value)} minLength={4} required />
           </label>
           <label>
-            Student code
+            {t('Student code')}
             <PasswordInput value={studentCode} onChange={(e) => setStudentCode(e.target.value)} minLength={4} required />
           </label>
           {error && <p className="form-error">{error}</p>}
           <div className="form-actions">
             <button type="button" className="secondary" onClick={() => setEditing(false)}>
-              Cancel
+              {t('Cancel')}
             </button>
             <button type="submit" disabled={saving}>
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? t('Saving…') : t('Save')}
             </button>
           </div>
         </form>
@@ -1973,7 +1974,7 @@ function CommunityHoursSection({ teamId }) {
   }
 
   function renameType(index, newValue) {
-    setTypes(types.map((t, i) => (i === index ? newValue : t)))
+    setTypes(types.map((tx, i) => (i === index ? newValue : tx)))
   }
 
   function removeType(index) {
@@ -1992,7 +1993,7 @@ function CommunityHoursSection({ teamId }) {
     e.preventDefault()
     setSaving(true)
     setSaved(false)
-    const cleanTypes = types.map((t) => t.trim()).filter(Boolean)
+    const cleanTypes = types.map((tx) => tx.trim()).filter(Boolean)
     await setCommunitySettings(teamId, { hoursTarget: Number(hoursTarget) || 0, types: cleanTypes })
     setSaving(false)
     setSaved(true)
@@ -2000,16 +2001,16 @@ function CommunityHoursSection({ teamId }) {
 
   return (
     <div className="settings-section">
-      <h2>Community hours</h2>
+      <h2>{t('Community hours')}</h2>
       <p className="muted" style={{ marginBottom: 12 }}>
-        Hours each student needs, and the types of community work they can log. Edit a type in place or remove it with ×.
+        {t('Hours each student needs, and the types of community work they can log. Edit a type in place or remove it with ×.')}
       </p>
       <p className="muted" style={{ marginBottom: 12 }}>
-        Students log hours from the Community Hours tab of student sign-in.
+        {t('Students log hours from the Community Hours tab of student sign-in.')}
       </p>
       <form className="card form-card" onSubmit={handleSubmit} style={{ maxWidth: 420 }}>
         <label>
-          Required hours per student
+          {t('Required hours per student')}
           <input
             type="number"
             min="0"
@@ -2019,10 +2020,10 @@ function CommunityHoursSection({ teamId }) {
           />
         </label>
 
-        <label style={{ marginTop: 10 }}>Community types</label>
+        <label style={{ marginTop: 10 }}>{t('Community types')}</label>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {types.length === 0 && <span className="muted">None yet</span>}
-          {types.map((t, i) => (
+          {types.length === 0 && <span className="muted">{t('None yet')}</span>}
+          {types.map((tx, i) => (
             <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <MoveButtons
                 onUp={() => moveType(i, -1)}
@@ -2032,10 +2033,10 @@ function CommunityHoursSection({ teamId }) {
                 index={i}
                 count={types.length}
                 onMoveTo={(toIndex) => moveTypeTo(i, toIndex)}
-                label="community type"
+                label={t('community type')}
               />
               <input
-                value={t}
+                value={tx}
                 onChange={(e) => renameType(i, e.target.value)}
                 style={{ fontSize: 13, padding: '5px 8px', flex: 1, minWidth: 0 }}
               />
@@ -2043,9 +2044,9 @@ function CommunityHoursSection({ teamId }) {
                 type="button"
                 className="link-btn danger"
                 onClick={() => removeType(i)}
-                aria-label={`Remove ${t}`}
+                aria-label={t('Remove {tx}', { tx })}
               >
-                Remove
+                {t('Remove')}
               </button>
             </div>
           ))}
@@ -2060,18 +2061,18 @@ function CommunityHoursSection({ teamId }) {
                 addType()
               }
             }}
-            placeholder="e.g. Outreach"
+            placeholder={t('e.g. Outreach')}
             style={{ fontSize: 13, padding: '5px 8px' }}
           />
           <button type="button" className="secondary" onClick={addType} style={{ fontSize: 13, padding: '5px 10px' }}>
-            Add
+            {t('Add')}
           </button>
         </div>
 
         <div className="form-actions" style={{ marginTop: 10 }}>
-          {saved && <span className="muted">Saved.</span>}
+          {saved && <span className="muted">{t('Saved.')}</span>}
           <button type="submit" disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('Saving…') : t('Save')}
           </button>
         </div>
       </form>
@@ -2121,7 +2122,7 @@ function GoogleCalendarSection({ teamId }) {
     setError('')
     setSyncedMessage('')
     setSyncing(true)
-    const trainings = allTrainings.filter((t) => !t.parentTrainingId)
+    const trainings = allTrainings.filter((tx) => !tx.parentTrainingId)
     try {
       const { synced, failed } = await syncAllDatesToCalendar(teamId, { events, trainings })
       setSyncedMessage(
@@ -2136,34 +2137,34 @@ function GoogleCalendarSection({ teamId }) {
 
   return (
     <div className="settings-section">
-      <h2>Google Calendar</h2>
+      <h2>{t('Google Calendar')}</h2>
       <p className="muted" style={{ marginBottom: 12 }}>
-        Events, training due dates and certification dates get an all-day entry on the connected Google calendar, and are removed when deleted. Use the team's shared Google account.
+        {t('Events, training due dates and certification dates get an all-day entry on the connected Google calendar, and are removed when deleted. Use the team\'s shared Google account.')}
       </p>
       {!configured ? (
         <p className="card form-card" style={{ maxWidth: 520, fontSize: 13 }}>
-        No Google Calendar client ID is set up (<code>VITE_GOOGLE_CLIENT_ID</code>). Create an OAuth 2.0 Web client for this project in Google Cloud Console (Calendar API enabled, this site's URL as an authorized origin), put its ID in <code>.env.local</code> and rebuild.
+        <Tx text="No Google Calendar client ID is set up ({id}). Create an OAuth 2.0 Web client for this project in Google Cloud Console (Calendar API enabled, this site's URL as an authorized origin), put its ID in {file} and rebuild." parts={{ id: <code>VITE_GOOGLE_CLIENT_ID</code>, file: <code>.env.local</code> }} />
       </p>
       ) : (
         <div className="card form-card" style={{ maxWidth: 520 }}>
           <p style={{ margin: 0 }}>
             {connected ? (
               <>
-                Connected{calendarState.email ? ` as ${calendarState.email}` : ''}.{' '}
+                {t('Connected')}{calendarState.email ? t(' as {email}', { email: calendarState.email }) : ''}.{' '}
                 <span className="muted">
-                  The token renews itself on your next click.
+                  {t('The token renews itself on your next click.')}
                 </span>
               </>
             ) : remembered ? (
               <>
-                {calendarState.reconnecting ? 'Reconnecting…' : 'Waiting to reconnect.'}{' '}
+                {calendarState.reconnecting ? t('Reconnecting…') : t('Waiting to reconnect.')}{' '}
                 <span className="muted">
-                  {remembered.email ? `${remembered.email} was connected. ` : ''}
-                  Syncing resumes on your next click; if not, use Connect below.
+                  {remembered.email ? t('{email} was connected. ', { email: remembered.email }) : ''}
+                  {t('Syncing resumes on your next click; if not, use Connect below.')}
                 </span>
               </>
             ) : (
-              <span className="muted">Not connected - nothing syncs to a calendar right now.</span>
+              <span className="muted">{t('Not connected - nothing syncs to a calendar right now.')}</span>
             )}
           </p>
           {error && <p className="form-error">{error}</p>}
@@ -2171,15 +2172,15 @@ function GoogleCalendarSection({ teamId }) {
           <div className="form-actions" style={{ justifyContent: 'flex-start', marginTop: 10 }}>
             {connected ? (
               <button type="button" className="secondary" onClick={disconnectGoogleCalendar}>
-                Disconnect
+                {t('Disconnect')}
               </button>
             ) : (
               <button type="button" onClick={handleConnect} disabled={connecting}>
-                {connecting ? 'Connecting…' : 'Connect Google Calendar'}
+                {connecting ? t('Connecting…') : t('Connect Google Calendar')}
               </button>
             )}
             <button type="button" className="secondary" onClick={handleSyncAll} disabled={!connected || syncing}>
-              {syncing ? 'Adding…' : 'Add every existing date'}
+              {syncing ? t('Adding…') : t('Add every existing date')}
             </button>
           </div>
         </div>
@@ -2227,11 +2228,11 @@ function DivisionRow({
         <input
           value={row.name}
           onChange={(e) => onRename(e.target.value)}
-          placeholder="Division name, e.g. Mechanical"
+          placeholder={t('Division name, e.g. Mechanical')}
           style={{ flex: 1, minWidth: 0 }}
         />
         <button type="button" className="link-btn danger" onClick={onRemove}>
-          Remove
+          {t('Remove')}
         </button>
       </div>
 
@@ -2257,9 +2258,9 @@ function DivisionRow({
               type="button"
               className="link-btn danger"
               onClick={() => onRemoveSub(sub.key)}
-              aria-label={`Remove ${sub.name}`}
+              aria-label={t('Remove {name}', { name: sub.name })}
             >
-              Remove
+              {t('Remove')}
             </button>
           </div>
         ))}
@@ -2277,11 +2278,11 @@ function DivisionRow({
               submitSub()
             }
           }}
-          placeholder="Add a subdivision (optional)"
+          placeholder={t('Add a subdivision (optional)')}
           style={{ fontSize: 13, padding: '5px 8px' }}
         />
         <button type="button" className="secondary" onClick={submitSub} style={{ fontSize: 13, padding: '5px 10px' }}>
-          Add
+          {t('Add')}
         </button>
       </div>
     </div>

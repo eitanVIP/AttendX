@@ -3,6 +3,7 @@ import FormPanel from './FormPanel'
 import SessionTaskPicker from './SessionTaskPicker'
 import { formatDate } from '../lib/calc'
 import { sessionTitle } from '../lib/sessionTitle'
+import { t } from '../lib/i18n'
 
 // "Tasks done" for one meeting, from the row's Tasks button: the same picker
 // the meeting form uses. Only records them on the session; the tasks keep
@@ -28,18 +29,18 @@ export default function SessionTasksPanel({ open, session, tasks, statuses, onCl
         onSave(chosen)
       }}
     >
-      <h2>Tasks done</h2>
+      <h2>{t('Tasks done')}</h2>
       <p className="muted" style={{ marginTop: 0 }}>
-        {session ? sessionTitle(session) : ''} · {session ? formatDate(session.date) : ''}
+        {session ? sessionTitle(session, t) : ''} · {session ? formatDate(session.date) : ''}
       </p>
 
       <SessionTaskPicker tasks={tasks} statuses={statuses} value={chosen} onChange={setChosen} />
 
       <div className="form-actions">
         <button type="button" className="secondary" onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </button>
-        <button type="submit">Save</button>
+        <button type="submit">{t('Save')}</button>
       </div>
     </FormPanel>
   )

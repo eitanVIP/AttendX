@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { GUIDE_TEXT } from '../lib/guide'
+import { t } from '../lib/i18n'
 
 const textOf = (section, topic) =>
   [section.title, topic.heading, ...(topic.body || []), ...(topic.steps || []), ...(topic.tips || []), topic.keywords || ''].join(' ').toLowerCase()
@@ -15,7 +16,7 @@ export default function GuideView({ intro, sections, lang, onLang }) {
   const visible = useMemo(
     () =>
       sections
-        .map((s) => ({ ...s, topics: s.topics.filter((t) => !query || query.split(/\s+/).every((word) => textOf(s, t).includes(word))) }))
+        .map((s) => ({ ...s, topics: s.topics.filter((tx) => !query || query.split(/\s+/).every((word) => textOf(s, tx).includes(word))) }))
         .filter((s) => s.topics.length > 0),
     [sections, query]
   )
@@ -31,10 +32,10 @@ export default function GuideView({ intro, sections, lang, onLang }) {
         <h1>{text.title}</h1>
         <div className="filter-row" style={{ margin: 0 }}>
           <button type="button" className={lang === 'he' ? 'chip active' : 'chip'} onClick={() => onLang('he')}>
-            עברית
+            {t('עברית')}
           </button>
           <button type="button" className={lang === 'en' ? 'chip active' : 'chip'} onClick={() => onLang('en')}>
-            English
+            {t('English')}
           </button>
         </div>
       </div>
@@ -67,23 +68,23 @@ export default function GuideView({ intro, sections, lang, onLang }) {
           <section key={s.id} id={`guide-${s.id}`} style={{ marginBottom: 22, scrollMarginTop: 'calc(var(--sticky-top, 60px) + 8px)' }}>
             <h2 style={{ marginBottom: 2 }}>{s.title}</h2>
             <p className="muted" style={{ marginTop: 0 }}>{s.intro}</p>
-            {s.topics.map((t) => (
-              <details key={`${t.heading}-${query ? 'q' : 'n'}`} className="card" open={!!query} style={{ padding: '8px 12px', marginBottom: 8 }}>
-                <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{t.heading}</summary>
+            {s.topics.map((tx) => (
+              <details key={`${tx.heading}-${query ? 'q' : 'n'}`} className="card" open={!!query} style={{ padding: '8px 12px', marginBottom: 8 }}>
+                <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{tx.heading}</summary>
                 <div style={{ marginTop: 8, lineHeight: 1.5 }}>
-                  {(t.body || []).map((p, i) => (
+                  {(tx.body || []).map((p, i) => (
                     <p key={i} style={{ margin: '0 0 8px' }}>
                       {p}
                     </p>
                   ))}
-                  {t.steps && (
+                  {tx.steps && (
                     <ol style={{ margin: '0 0 8px', paddingInlineStart: 20 }}>
-                      {t.steps.map((step, i) => (
+                      {tx.steps.map((step, i) => (
                         <li key={i}>{step}</li>
                       ))}
                     </ol>
                   )}
-                  {(t.images || []).map((img) => (
+                  {(tx.images || []).map((img) => (
                     <figure key={img.src} style={{ margin: '0 0 12px' }}>
                       <img
                         src={`${import.meta.env.BASE_URL}${img.src}`}
@@ -99,8 +100,8 @@ export default function GuideView({ intro, sections, lang, onLang }) {
                       )}
                     </figure>
                   ))}
-                  {t.tips &&
-                    t.tips.map((tip, i) => (
+                  {tx.tips &&
+                    tx.tips.map((tip, i) => (
                       <p key={i} className="muted" style={{ margin: '0 0 6px', fontSize: 13 }}>
                         {text.tip} {tip}
                       </p>

@@ -1,4 +1,5 @@
 import { statusOf } from './tasks'
+import { t } from './i18n'
 
 // Which tasks were done at a meeting. The session keeps `tasksDone` as a list
 // of { id, title }: the title is copied in so the record still reads right if
@@ -22,7 +23,7 @@ export function taskChoices(tasks, statuses, chosenIds, search, limit = 8) {
 }
 
 export function tasksDoneLabel(count) {
-  return count === 1 ? '1 task done' : `${count} tasks done`
+  return count === 1 ? t('1 task done') : t('{n} tasks done', { n: count })
 }
 
 // A task the admin typed that does not exist yet. It is only a placeholder

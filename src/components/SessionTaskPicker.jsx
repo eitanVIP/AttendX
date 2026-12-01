@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { statusOf } from '../lib/tasks'
 import { newTaskTitle, pendingTask, taskChoices, taskSnapshot } from '../lib/sessionTasks'
+import { t } from '../lib/i18n'
 
 // Choose the tasks done at a meeting: the chosen ones as chips, a search box
 // and the tasks that match. A name that matches no task offers "Create task",
@@ -20,12 +21,12 @@ export default function SessionTaskPicker({ tasks, statuses, value, onChange }) 
   return (
     <div className="session-task-picker">
       <div className="session-tasks-chosen">
-        {value.length === 0 && <span className="muted">No tasks recorded yet.</span>}
+        {value.length === 0 && <span className="muted">{t('No tasks recorded yet.')}</span>}
         {value.map((c) => (
           <span key={c.id} className="badge badge-muted">
-            {c.title || '(untitled)'}
-            {c.isNew && <em className="session-task-new"> new</em>}{' '}
-            <button type="button" className="link-btn" aria-label={`Remove ${c.title}`} onClick={() => onChange(value.filter((x) => x.id !== c.id))}>
+            {c.title || t('(untitled)')}
+            {c.isNew && <em className="session-task-new"> {t('new')}</em>}{' '}
+            <button type="button" className="link-btn" aria-label={t('Remove {title}', { title: c.title })} onClick={() => onChange(value.filter((x) => x.id !== c.id))}>
               ✕
             </button>
           </span>
@@ -33,7 +34,7 @@ export default function SessionTaskPicker({ tasks, statuses, value, onChange }) 
       </div>
 
       <label>
-        Add a task
+        {t('Add a task')}
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -44,14 +45,14 @@ export default function SessionTaskPicker({ tasks, statuses, value, onChange }) 
             if (creating && choices.length === 0) add(pendingTask(creating))
             else if (search.trim() && choices[0]) add(taskSnapshot(choices[0]))
           }}
-          placeholder="Search tasks, or type a new one…"
+          placeholder={t('Search tasks, or type a new one…')}
         />
       </label>
       <div className="session-tasks-choices">
         {creating && (
           <button type="button" className="session-task-choice session-task-create" onClick={() => add(pendingTask(creating))}>
-            <span>+ Create task “{creating}”</span>
-            <span className="muted">New</span>
+            <span>{t('+ Create task “{title}”', { title: creating })}</span>
+            <span className="muted">{t('New')}</span>
           </button>
         )}
         {choices.map((task) => (
@@ -60,7 +61,7 @@ export default function SessionTaskPicker({ tasks, statuses, value, onChange }) 
             <span className="muted">{statusOf(task, statuses).name}</span>
           </button>
         ))}
-        {choices.length === 0 && !creating && <p className="muted" style={{ margin: 0 }}>{tasks.length === 0 ? 'There are no tasks yet - type a name to create one.' : 'No other tasks match.'}</p>}
+        {choices.length === 0 && !creating && <p className="muted" style={{ margin: 0 }}>{tasks.length === 0 ? t('There are no tasks yet - type a name to create one.') : t('No other tasks match.')}</p>}
       </div>
     </div>
   )
