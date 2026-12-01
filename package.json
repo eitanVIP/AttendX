@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "check": "npm run lint && npm test && npm run build",
     "preview": "vite preview",
-    "emulators": "node scripts/emulators.mjs"
+    "emulators": "node scripts/emulators.mjs",
+    "emulators:copy-live": "node scripts/copy-live-to-emulator.mjs"
   },
   "dependencies": {
     "firebase": "^12.19.0",
