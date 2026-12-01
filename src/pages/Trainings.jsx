@@ -20,6 +20,7 @@ import { addTraining, deleteTraining, reorderDocs, setTrainingCompletion, update
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { t } from '../lib/i18n'
 import { dataLabel, localName } from '../lib/dataLabels'
+import IconButton, { PencilIcon, TrashIcon } from '../components/IconButton'
 
 // Same breakpoint DataTable's own stickyBudget uses (and index.css's
 // @media queries) - so "mobile" means the same width everywhere. Below it
@@ -527,22 +528,14 @@ function TrainingGroupTable({
             <button className="link-btn" onClick={() => onAddSub(training)} title={t('Add sub-training')} aria-label={t('Add sub-training')}>
               +
             </button>
-            <button className="link-btn" onClick={() => onEdit(training)}>
-              {t('Edit')}
-            </button>
-            <button className="link-btn danger" onClick={() => onDelete(training)}>
-              {t('Delete')}
-            </button>
+            <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => onEdit(training)} />
+            <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => onDelete(training)} danger />
           </div>
         ),
         subCell: ({ training }) => (
           <div className="row-actions">
-            <button className="link-btn" onClick={() => onEdit(training)}>
-              {t('Edit')}
-            </button>
-            <button className="link-btn danger" onClick={() => onDelete(training)}>
-              {t('Delete')}
-            </button>
+            <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => onEdit(training)} />
+            <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => onDelete(training)} danger />
           </div>
         ),
       },

@@ -11,6 +11,7 @@ import { addStudent, deleteStudent, reorderDocs, updateStudent } from '../lib/ac
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { t } from '../lib/i18n'
 import { dataLabel, gradeLabel } from '../lib/dataLabels'
+import IconButton, { PencilIcon, TrashIcon } from '../components/IconButton'
 
 const emptyForm = { fullName: '', divisions: [], subdivisions: {}, grade: '', status: 'active', plan: '', notes: '', taskLead: false }
 
@@ -310,12 +311,8 @@ export default function Students() {
                   onMoveTo={(toIndex) => moveTo(index, toIndex)}
                   label="student"
                 />
-                <button className="link-btn" onClick={() => startEdit(s)}>
-                  {t('Edit')}
-                </button>
-                <button className="link-btn danger" onClick={() => handleDelete(s)}>
-                  {t('Delete')}
-                </button>
+                <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => startEdit(s)} />
+                <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => handleDelete(s)} danger />
               </div>
             ),
           },

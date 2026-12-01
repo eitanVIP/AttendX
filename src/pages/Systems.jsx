@@ -14,6 +14,7 @@ import {
 import { addSystem, deleteSystem, updateProduct, updateSystem } from '../lib/actions'
 import { downloadCSV } from '../lib/csv'
 import { t } from '../lib/i18n'
+import IconButton, { PencilIcon, TrashIcon } from '../components/IconButton'
 
 export default function Systems() {
   const { team } = useAuth()
@@ -177,15 +178,11 @@ export default function Systems() {
             nowrap: true,
             cell: (system) => (
               <div className="row-actions">
-                <button className="link-btn" onClick={() => startEdit(system)}>
-                  {t('Edit')}
-                </button>
+                <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => startEdit(system)} />
                 <button className="link-btn" onClick={() => handleExportSystem(system)}>
                   {t('Export CSV')}
                 </button>
-                <button className="link-btn danger" onClick={() => handleDelete(system)}>
-                  {t('Delete')}
-                </button>
+                <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => handleDelete(system)} danger />
               </div>
             ),
           },
