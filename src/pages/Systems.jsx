@@ -13,6 +13,7 @@ import {
 } from '../lib/calc'
 import { addSystem, deleteSystem, updateProduct, updateSystem } from '../lib/actions'
 import { downloadCSV } from '../lib/csv'
+import { t } from '../lib/i18n'
 
 export default function Systems() {
   const { team } = useAuth()
@@ -25,7 +26,7 @@ export default function Systems() {
 
   const categories = team?.categories || []
   const editingId = editingSystem?.id ?? null
-  const studentName = (id) => students.find((s) => s.id === id)?.fullName || 'Unknown student'
+  const studentName = (id) => students.find((s) => s.id === id)?.fullName || t('Unknown student')
 
   const sortedSystems = useMemo(
     () =>
@@ -71,7 +72,7 @@ export default function Systems() {
     e.preventDefault()
     for (const { product, max, shortfall } of overallocatedNeeds(form.needs, products, usedQuantities)) {
       const ok = confirm(
-        `Only ${max} ${product.name} available - this needs ${shortfall} more than that. Automatically request an order for the difference?`
+        t('Only {max} {name} available - this needs {shortfall} more than that. Automatically request an order for the difference?', { max, name: product.name, shortfall })
       )
       if (ok) await handleRequestOrder(product, shortfall)
     }
@@ -86,7 +87,7 @@ export default function Systems() {
   }
 
   async function handleDelete(system) {
-    if (!confirm('Delete this system?')) return
+    if (!confirm(t('Delete this system?'))) return
     const inventoryDeltas = consumableInventoryDeltas(system.needs, [], products)
     await deleteSystem(team.id, system, inventoryDeltas)
   }
@@ -105,31 +106,31 @@ export default function Systems() {
     downloadCSV(`${system.name || 'system'}.csv`, headers, rows)
   }
 
-  if (loading) return <div className="page-loading">Loading systems…</div>
+  if (loading) return <div className="page-loading">{t('Loading systems…')}</div>
 
   return (
     <div className="page">
       <div className="page-header">
-        <h1>Systems</h1>
-        <button onClick={startNew}>+ Add system</button>
+        <h1>{t('Systems')}</h1>
+        <button onClick={startNew}>{t('+ Add system')}</button>
       </div>
 
       <FormPanel open={showForm} onClose={() => setShowForm(false)} onSubmit={handleSubmit}>
-        <h2>{editingId ? 'Edit system' : 'New system'}</h2>
+        <h2>{editingId ? t('Edit system') : t('New system')}</h2>
         <div className="form-grid">
           <label>
-            Name
+            {t('Name')}
             <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           </label>
           <label>
-            Student
+            {t('Student')}
             <select
               value={form.studentId}
               onChange={(e) => setForm({ ...form, studentId: e.target.value })}
               required
             >
               <option value="" disabled>
-                Choose…
+                {t('Choose…')}
               </option>
               {students.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -148,19 +149,19 @@ export default function Systems() {
         />
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">{editingId ? 'Save' : 'Add'}</button>
+          <button type="submit">{editingId ? t('Save') : t('Add')}</button>
         </div>
       </FormPanel>
 
       <DataTable cards
         columns={[
-          { key: 'name', header: 'System', sticky: 'left', nowrap: true, cell: (system) => system.name },
-          { key: 'student', header: 'Student', spread: true, align: 'center', cell: (system) => studentName(system.studentId) },
+          { key: 'name', header: t('System'), sticky: 'left', nowrap: true, cell: (system) => system.name },
+          { key: 'student', header: t('Student'), spread: true, align: 'center', cell: (system) => studentName(system.studentId) },
           {
             key: 'needs',
-            header: 'Needs',
+            header: t('Needs'),
             spread: true,
             align: 'center',
             cellClassName: 'muted',
@@ -177,20 +178,20 @@ export default function Systems() {
             cell: (system) => (
               <div className="row-actions">
                 <button className="link-btn" onClick={() => startEdit(system)}>
-                  Edit
+                  {t('Edit')}
                 </button>
                 <button className="link-btn" onClick={() => handleExportSystem(system)}>
-                  Export CSV
+                  {t('Export CSV')}
                 </button>
                 <button className="link-btn danger" onClick={() => handleDelete(system)}>
-                  Delete
+                  {t('Delete')}
                 </button>
               </div>
             ),
           },
         ]}
         rows={sortedSystems}
-        emptyMessage="No systems yet."
+        emptyMessage={t('No systems yet.')}
       />
     </div>
   )

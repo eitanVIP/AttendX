@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Logo from './Logo'
+import LangToggle from './LangToggle'
+import { t } from '../lib/i18n'
 
 // Pages that belong together share one top tab (a `children` list); the
 // pages themselves keep their own routes, so links and bookmarks still work.
@@ -112,7 +114,7 @@ export default function Layout() {
   useEffect(() => {
     const pages = links.flatMap((l) => l.children || [l])
     const current = pages.find((p) => pageMatches(p, location.pathname))
-    document.title = current ? `AttendX | ${current.label}` : 'AttendX'
+    document.title = current ? `AttendX | ${t(current.label)}` : 'AttendX'
 
     const group = links.find((l) => activeChild(l, location.pathname))
     if (group) {
@@ -129,16 +131,16 @@ export default function Layout() {
   return (
     <div className="app-shell">
       <header className="app-header" ref={headerRef}>
-        <button className="nav-toggle" aria-label="Open menu" onClick={() => setDrawerOpen(true)}>
+        <button className="nav-toggle" aria-label={t('Open menu')} onClick={() => setDrawerOpen(true)}>
           <span />
           <span />
           <span />
         </button>
         <div className="brand">
-          <Link to="/" className="brand-logo-link" title="Dashboard">
+          <Link to="/" className="brand-logo-link" title={t('Dashboard')}>
             <Logo />
           </Link>
-          <Link to="/teams" className="brand-team" title="Switch teams">
+          <Link to="/teams" className="brand-team" title={t('Switch teams')}>
             {team?.name || team?.id}
             {memberships.length > 1 ? ` (+${memberships.length - 1})` : ''}
           </Link>
@@ -147,20 +149,21 @@ export default function Layout() {
           {links.map((l) =>
             l.children ? (
               <Link key={l.label} to={groupTarget(l)} className={currentGroup === l ? 'active' : ''}>
-                {l.label}
+                {t(l.label)}
               </Link>
             ) : (
               <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => (isActive ? 'active' : '')}>
-                {l.label}
+                {t(l.label)}
               </NavLink>
             )
           )}
         </nav>
+        <LangToggle />
         {currentGroup && (
-          <nav className="sub-nav" aria-label={`${currentGroup.label} pages`}>
+          <nav className="sub-nav" aria-label={t('{label} pages', { label: t(currentGroup.label) })}>
             {currentGroup.children.map((c) => (
               <NavLink key={c.to} to={c.to} className={({ isActive }) => (isActive ? 'active' : '')}>
-                {c.label}
+                {t(c.label)}
               </NavLink>
             ))}
           </nav>
@@ -177,14 +180,14 @@ export default function Layout() {
             <Link to="/" className="brand-logo-link" onClick={() => setDrawerOpen(false)}>
               <Logo />
             </Link>
-            <button className="nav-drawer-close" aria-label="Close menu" onClick={() => setDrawerOpen(false)}>
+            <button className="nav-drawer-close" aria-label={t('Close menu')} onClick={() => setDrawerOpen(false)}>
               &times;
             </button>
           </div>
           {links.map((l) =>
             l.children ? (
               <div key={l.label} className="nav-drawer-group">
-                <span className="nav-drawer-group-label">{l.label}</span>
+                <span className="nav-drawer-group-label">{t(l.label)}</span>
                 {l.children.map((c) => (
                   <NavLink
                     key={c.to}
@@ -192,7 +195,7 @@ export default function Layout() {
                     className={({ isActive }) => (isActive ? 'active' : '')}
                     onClick={() => setDrawerOpen(false)}
                   >
-                    {c.label}
+                    {t(c.label)}
                   </NavLink>
                 ))}
               </div>
@@ -204,7 +207,7 @@ export default function Layout() {
                 className={({ isActive }) => (isActive ? 'active' : '')}
                 onClick={() => setDrawerOpen(false)}
               >
-                {l.label}
+                {t(l.label)}
               </NavLink>
             )
           )}

@@ -1,5 +1,6 @@
 import { workloadRows } from '../lib/tasks'
 import usePhone from '../lib/usePhone'
+import { t } from '../lib/i18n'
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
@@ -20,14 +21,14 @@ export default function TaskWorkload({ tasks, statuses, students }) {
             <div className="wl-head">
               <strong>{r.student.fullName}</strong>
               <span className="muted">
-                {r.open} open
-                {r.overdue > 0 && <span className="wl-late">, {r.overdue} overdue</span>}
+                {r.open} {t('open')}
+                {r.overdue > 0 && <span className="wl-late">, {r.overdue} {t('overdue')}</span>}
               </span>
             </div>
             {r.cells.some((n) => n > 0) && (
               <div className="wl-strip">
                 {r.cells.map((n, i) => (
-                  <span key={days[i].iso} className="wl-cell" title={`${days[i].label}: ${n} task${n === 1 ? '' : 's'}`} style={{ background: heat(n) }}>
+                  <span key={days[i].iso} className="wl-cell" title={n === 1 ? t('{label}: 1 task', { label: days[i].label }) : t('{label}: {n} tasks', { label: days[i].label, n })} style={{ background: heat(n) }}>
                     <span className="wl-day">{WEEKDAYS[days[i].weekday]}</span>
                     <span className="wl-n">{n || ''}</span>
                   </span>
@@ -36,7 +37,7 @@ export default function TaskWorkload({ tasks, statuses, students }) {
             )}
           </div>
         ))}
-        {rows.length === 0 && <p className="muted">No students.</p>}
+        {rows.length === 0 && <p className="muted">{t('No students.')}</p>}
       </div>
     )
   }
@@ -46,9 +47,9 @@ export default function TaskWorkload({ tasks, statuses, students }) {
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ textAlign: 'start' }}>
-            <th>Student</th>
-            <th>Open</th>
-            <th>Overdue</th>
+            <th>{t('Student')}</th>
+            <th>{t('Open')}</th>
+            <th>{t('Overdue')}</th>
             {days.map((d) => (
               <th key={d.iso} style={{ textAlign: 'center', fontSize: 11, fontWeight: 400, padding: '2px 3px' }}>
                 <div>{WEEKDAYS[d.weekday]}</div>
@@ -66,7 +67,7 @@ export default function TaskWorkload({ tasks, statuses, students }) {
               {r.cells.map((n, i) => (
                 <td
                   key={days[i].iso}
-                  title={`${r.student.fullName}, ${days[i].label}: ${n} task${n === 1 ? '' : 's'}`}
+                  title={n === 1 ? t('{fullName}, {label}: 1 task', { fullName: r.student.fullName, label: days[i].label }) : t('{fullName}, {label}: {n} tasks', { fullName: r.student.fullName, label: days[i].label, n })}
                   style={{
                     textAlign: 'center',
                     fontSize: 12,
@@ -82,7 +83,7 @@ export default function TaskWorkload({ tasks, statuses, students }) {
           {rows.length === 0 && (
             <tr>
               <td colSpan={3 + days.length} className="muted">
-                No students.
+                {t('No students.')}
               </td>
             </tr>
           )}

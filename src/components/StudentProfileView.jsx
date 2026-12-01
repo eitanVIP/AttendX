@@ -301,7 +301,7 @@ export default function StudentProfileView({
         <DataTable cards
           columns={[
             { key: 'date', header: t('Date'), nowrap: true, cell: (r) => formatDate(r.session.date) },
-            { key: 'session', header: t('Session'), spread: true, cell: (r) => sessionTitle(r.session, t('General')) },
+            { key: 'session', header: t('Session'), spread: true, cell: (r) => sessionTitle(r.session, t) },
             {
               key: 'status',
               header: t('Status'),

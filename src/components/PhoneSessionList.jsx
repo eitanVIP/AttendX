@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ATTENDANCE_STATUSES, formatDate, isSessionRelevantToStudent } from '../lib/calc'
 import { tasksDoneLabel } from '../lib/sessionTasks'
 import { sessionTitle } from '../lib/sessionTitle'
+import { t } from '../lib/i18n'
 
 const STATUS_LABELS = { present: 'Present', late: 'Late', absent: 'Absent', excused: 'Excused' }
 
@@ -22,7 +23,7 @@ export default function PhoneSessionList({ sessions, students, statusBySessionAn
     })
   }
 
-  if (sessions.length === 0) return <p className="muted">No sessions in this group.</p>
+  if (sessions.length === 0) return <p className="muted">{t('No sessions in this group.')}</p>
 
   return (
     <div className="tcards">
@@ -78,20 +79,20 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
     <section className={session.optional ? 'tcard tcard-optional' : 'tcard'}>
       <button type="button" className="tcard-head" aria-expanded={isOpen} onClick={onToggle}>
         <span className="tcard-title">
-          {sessionTitle(session)}
-          {session.optional && <span className="optional-badge">Optional</span>}
+          {sessionTitle(session, t)}
+          {session.optional && <span className="optional-badge">{t('Optional')}</span>}
         </span>
         <span className="tcard-meta">
           <span className="tcard-due">{formatDate(session.date)}</span>
           {['present', 'late', 'absent', 'excused'].map(
             (st) =>
               counts[st] > 0 && (
-                <span key={st} className={`badge status-badge-${st}`} title={STATUS_LABELS[st]}>
-                  {counts[st]} {STATUS_LABELS[st].toLowerCase()}
+                <span key={st} className={`badge status-badge-${st}`} title={t(STATUS_LABELS[st])}>
+                  {counts[st]} {t(STATUS_LABELS[st]).toLowerCase()}
                 </span>
               )
           )}
-          {counts.unmarked > 0 && <span className="tcard-due">{counts.unmarked} not marked</span>}
+          {counts.unmarked > 0 && <span className="tcard-due">{counts.unmarked} {t('not marked')}</span>}
           {session.tasksDone?.length > 0 && <span className="tcard-due">{tasksDoneLabel(session.tasksDone.length)}</span>}
           <span className="tcard-chevron" aria-hidden="true">
             {isOpen ? '▲' : '▼'}
@@ -105,9 +106,9 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
           {/* Above the students so it is not buried under a long list of them. */}
           <div className="session-tasks-block">
             <div className="session-tasks-head">
-              <strong>Tasks done</strong>
+              <strong>{t('Tasks done')}</strong>
               <button type="button" className="link-btn" onClick={() => onTasks(session)}>
-                {session.tasksDone?.length > 0 ? 'Change' : '+ Add'}
+                {session.tasksDone?.length > 0 ? t('Change') : t('+ Add')}
               </button>
             </div>
             {session.tasksDone?.length > 0 ? (
@@ -117,22 +118,22 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
                 ))}
               </ul>
             ) : (
-              <span className="muted">None recorded.</span>
+              <span className="muted">{t('None recorded.')}</span>
             )}
           </div>
 
           {relevant.length === 0 ? (
-            <p className="muted tcard-empty">This session does not apply to any student.</p>
+            <p className="muted tcard-empty">{t('This session does not apply to any student.')}</p>
           ) : (
             <div className="tcard-students">
               <div className="tcard-tools">
                 {relevant.length > 8 && (
-                  <input type="search" placeholder="Search students…" value={query} onChange={(e) => setQuery(e.target.value)} />
+                  <input type="search" placeholder={t('Search students…')} value={query} onChange={(e) => setQuery(e.target.value)} />
                 )}
                 {!session.optional && (
                   <label className="tcard-missing">
                     <input type="checkbox" checked={unmarkedOnly} onChange={(e) => setUnmarkedOnly(e.target.checked)} />
-                    Not marked only
+                    {t('Not marked only')}
                   </label>
                 )}
               </div>
@@ -142,9 +143,9 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
                   <div key={s.id} className={s.active ? 'scard-student' : 'scard-student tcard-student-inactive'}>
                     <div className="scard-name">
                       {s.fullName}
-                      {!s.active && <span className="muted tcard-inactive-tag"> inactive</span>}
+                      {!s.active && <span className="muted tcard-inactive-tag"> {t('inactive')}</span>}
                     </div>
-                    <div className="scard-status" role="group" aria-label={`Status for ${s.fullName}`}>
+                    <div className="scard-status" role="group" aria-label={t('Status for {fullName}', { fullName: s.fullName })}>
                       {optionsFor(s).map((st) => (
                         <button
                           key={st}
@@ -153,23 +154,23 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
                           className={current === st ? `scard-btn scard-btn-on status-badge-${st}` : 'scard-btn'}
                           onClick={() => onStatusChange(session, s, current === st ? null : st)}
                         >
-                          {STATUS_LABELS[st]}
+                          {t(STATUS_LABELS[st])}
                         </button>
                       ))}
                     </div>
                   </div>
                 )
               })}
-              {shown.length === 0 && <p className="muted tcard-empty">No students match.</p>}
+              {shown.length === 0 && <p className="muted tcard-empty">{t('No students match.')}</p>}
             </div>
           )}
 
           <div className="tcard-actions">
             <button type="button" className="link-btn" onClick={() => onEdit(session)}>
-              Edit
+              {t('Edit')}
             </button>
             <button type="button" className="link-btn danger" onClick={() => onDelete(session)}>
-              Delete
+              {t('Delete')}
             </button>
           </div>
         </div>

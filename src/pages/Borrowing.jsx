@@ -17,6 +17,7 @@ import {
 } from '../lib/calc'
 import { addLoan, deleteLoan, updateLoan } from '../lib/actions'
 import { downloadCSV } from '../lib/csv'
+import { t } from '../lib/i18n'
 
 const CONTACT_ROLES = ['Student', 'Captain', 'Mentor']
 
@@ -111,7 +112,7 @@ export default function Borrowing() {
       const available = availableToLend(payload.productId)
       if (available !== null && payload.quantity > available) {
         const ok = confirm(
-          `Only ${Math.max(available, 0)} ${payload.itemName} available - lending ${payload.quantity} puts you ${payload.quantity - available} short. Lend anyway?`
+          t('Only {v1} {itemName} available - lending {quantity} puts you {v4} short. Lend anyway?', { v1: Math.max(available, 0), itemName: payload.itemName, quantity: payload.quantity, v4: payload.quantity - available })
         )
         if (!ok) return
       }
@@ -140,7 +141,7 @@ export default function Borrowing() {
 
   async function handleDelete(loan) {
     const warning = isLoanOpen(loan) && loan.stockEffect ? ' Its stock goes back into Inventory.' : ''
-    if (!confirm(`Delete this loan?${warning}`)) return
+    if (!confirm(t('Delete this loan?{warning}', { warning }))) return
     await deleteLoan(team.id, loan, loanInventoryDeltas(loan, null, products))
   }
 
@@ -207,7 +208,7 @@ export default function Borrowing() {
     !l.dueDate ? (
       '—'
     ) : isLoanOverdue(l, today) ? (
-      <span className="badge badge-danger">Overdue · {formatDate(l.dueDate)}</span>
+      <span className="badge badge-danger">{t('Overdue ·')} {formatDate(l.dueDate)}</span>
     ) : (
       formatDate(l.dueDate)
     )
@@ -216,17 +217,17 @@ export default function Borrowing() {
   const evenly = (cols) => cols.map((c) => (c.sticky ? c : { align: 'center', ...c, spread: true }))
 
   const openColumns = evenly([
-    { key: 'item', header: 'Item', sticky: 'left', minWidth: 160, cell: (l) => l.itemName },
-    { key: 'qty', header: 'Qty', align: 'center', cell: (l) => l.quantity },
-    { key: 'team', header: 'Team', nowrap: true, cell: teamCell },
-    { key: 'contact', header: 'Contact', cell: contactCell },
-    { key: 'out', header: 'Out since', nowrap: true, cell: (l) => formatDate(l.lentOn) },
-    { key: 'due', header: 'Due back', nowrap: true, cell: dueCell },
-    { key: 'event', header: 'Event', cell: (l) => l.event || '—' },
-    { key: 'student', header: 'Handled by', cell: (l) => studentName(l.studentId) || '—' },
+    { key: 'item', header: t('Item'), sticky: 'left', minWidth: 160, cell: (l) => l.itemName },
+    { key: 'qty', header: t('Qty'), align: 'center', cell: (l) => l.quantity },
+    { key: 'team', header: t('Team'), nowrap: true, cell: teamCell },
+    { key: 'contact', header: t('Contact'), cell: contactCell },
+    { key: 'out', header: t('Out since'), nowrap: true, cell: (l) => formatDate(l.lentOn) },
+    { key: 'due', header: t('Due back'), nowrap: true, cell: dueCell },
+    { key: 'event', header: t('Event'), cell: (l) => l.event || '—' },
+    { key: 'student', header: t('Handled by'), cell: (l) => studentName(l.studentId) || '—' },
     {
       key: 'notes',
-      header: 'Notes',
+      header: t('Notes'),
       spread: true,
       cellClassName: 'muted',
       cell: (l) => l.notes || '',
@@ -239,13 +240,13 @@ export default function Borrowing() {
       cell: (l) => (
         <div className="row-actions">
           <button className="link-btn" onClick={() => handleReturned(l)}>
-            Returned
+            {t('Returned')}
           </button>
           <button className="link-btn" onClick={() => startEdit(l)}>
-            Edit
+            {t('Edit')}
           </button>
           <button className="link-btn danger" onClick={() => handleDelete(l)}>
-            Delete
+            {t('Delete')}
           </button>
         </div>
       ),
@@ -253,14 +254,14 @@ export default function Borrowing() {
   ])
 
   const historyColumns = evenly([
-    { key: 'item', header: 'Item', sticky: 'left', minWidth: 160, cell: (l) => l.itemName },
-    { key: 'direction', header: '', nowrap: true, cell: (l) => (l.direction === 'lent' ? 'Lent to' : 'Borrowed from') },
-    { key: 'qty', header: 'Qty', align: 'center', cell: (l) => l.quantity },
-    { key: 'team', header: 'Team', nowrap: true, cell: teamCell },
-    { key: 'out', header: 'Out on', nowrap: true, cell: (l) => formatDate(l.lentOn) },
-    { key: 'returned', header: 'Returned', nowrap: true, cell: (l) => formatDate(l.returnedOn) },
-    { key: 'event', header: 'Event', cell: (l) => l.event || '—' },
-    { key: 'notes', header: 'Notes', spread: true, cellClassName: 'muted', cell: (l) => l.notes || '' },
+    { key: 'item', header: t('Item'), sticky: 'left', minWidth: 160, cell: (l) => l.itemName },
+    { key: 'direction', header: '', nowrap: true, cell: (l) => (l.direction === 'lent' ? t('Lent to') : t('Borrowed from')) },
+    { key: 'qty', header: t('Qty'), align: 'center', cell: (l) => l.quantity },
+    { key: 'team', header: t('Team'), nowrap: true, cell: teamCell },
+    { key: 'out', header: t('Out on'), nowrap: true, cell: (l) => formatDate(l.lentOn) },
+    { key: 'returned', header: t('Returned'), nowrap: true, cell: (l) => formatDate(l.returnedOn) },
+    { key: 'event', header: t('Event'), cell: (l) => l.event || '—' },
+    { key: 'notes', header: t('Notes'), spread: true, cellClassName: 'muted', cell: (l) => l.notes || '' },
     {
       key: 'actions',
       header: '',
@@ -269,20 +270,20 @@ export default function Borrowing() {
       cell: (l) => (
         <div className="row-actions">
           <button className="link-btn" onClick={() => handleReopen(l)}>
-            Not returned
+            {t('Not returned')}
           </button>
           <button className="link-btn" onClick={() => startEdit(l)}>
-            Edit
+            {t('Edit')}
           </button>
           <button className="link-btn danger" onClick={() => handleDelete(l)}>
-            Delete
+            {t('Delete')}
           </button>
         </div>
       ),
     },
   ])
 
-  if (loading) return <div className="page-loading">Loading loans…</div>
+  if (loading) return <div className="page-loading">{t('Loading loans…')}</div>
 
   const lending = form.direction === 'lent'
   const fromInventory = lending && form.productId
@@ -291,81 +292,81 @@ export default function Borrowing() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>Borrowing</h1>
+        <h1>{t('Borrowing')}</h1>
         <div className="page-header-actions">
           <button type="button" className="secondary" onClick={handleExport}>
-            Export CSV
+            {t('Export CSV')}
           </button>
           <button type="button" className="secondary" onClick={() => startNew('borrowed')}>
-            + We borrowed
+            {t('+ We borrowed')}
           </button>
-          <button onClick={() => startNew('lent')}>+ We lent</button>
+          <button onClick={() => startNew('lent')}>{t('+ We lent')}</button>
         </div>
       </div>
 
       <div className="stat-cards">
         <div className="card stat-card">
-          <span className="stat-label">They owe us</span>
+          <span className="stat-label">{t('They owe us')}</span>
           <span className="stat-value">{theyOweUs.length}</span>
-          <span className="muted">open loans to other teams</span>
+          <span className="muted">{t('open loans to other teams')}</span>
         </div>
         <div className="card stat-card">
-          <span className="stat-label">We owe them</span>
+          <span className="stat-label">{t('We owe them')}</span>
           <span className="stat-value">{weOweThem.length}</span>
-          <span className="muted">borrowed, not returned yet</span>
+          <span className="muted">{t('borrowed, not returned yet')}</span>
         </div>
         <div className="card stat-card">
-          <span className="stat-label">Overdue</span>
+          <span className="stat-label">{t('Overdue')}</span>
           <span className="stat-value" style={overdueCount ? { color: 'var(--danger)' } : undefined}>
             {overdueCount}
           </span>
-          <span className="muted">past their due date</span>
+          <span className="muted">{t('past their due date')}</span>
         </div>
       </div>
 
-      <h2>They owe us</h2>
+      <h2>{t('They owe us')}</h2>
       <p className="muted" style={{ marginTop: -8 }}>
-        Our parts out with other teams.
+        {t('Our parts out with other teams.')}
       </p>
-      <DataTable cards columns={openColumns} rows={theyOweUs} emptyMessage="Nothing lent out right now." />
+      <DataTable cards columns={openColumns} rows={theyOweUs} emptyMessage={t('Nothing lent out right now.')} />
 
-      <h2 style={{ marginTop: 32 }}>We owe them</h2>
+      <h2 style={{ marginTop: 32 }}>{t('We owe them')}</h2>
       <p className="muted" style={{ marginTop: -8 }}>
-        Other teams' parts we still have to give back.
+        {t('Other teams\' parts we still have to give back.')}
       </p>
-      <DataTable cards columns={openColumns} rows={weOweThem} emptyMessage="Nothing borrowed right now." />
+      <DataTable cards columns={openColumns} rows={weOweThem} emptyMessage={t('Nothing borrowed right now.')} />
 
       <div className="page-header" style={{ marginTop: 32 }}>
-        <h2 style={{ margin: 0 }}>History</h2>
+        <h2 style={{ margin: 0 }}>{t('History')}</h2>
         <input
           type="search"
-          placeholder="Search item, team, contact, event…"
+          placeholder={t('Search item, team, contact, event…')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{ maxWidth: 280 }}
         />
       </div>
-      <DataTable cards columns={historyColumns} rows={history} emptyMessage="No returned loans yet." />
+      <DataTable cards columns={historyColumns} rows={history} emptyMessage={t('No returned loans yet.')} />
 
       <FormPanel open={showForm} onClose={() => setShowForm(false)} onSubmit={handleSubmit}>
-        <h2>{editingLoan ? 'Edit loan' : lending ? 'Lend to another team' : 'Borrow from another team'}</h2>
+        <h2>{editingLoan ? t('Edit loan') : lending ? t('Lend to another team') : t('Borrow from another team')}</h2>
         <div className="form-grid">
           <label className="span-2">
-            Direction
+            {t('Direction')}
             <select value={form.direction} onChange={(e) => setForm({ ...form, direction: e.target.value })} required>
-              <option value="lent">We lent it to another team</option>
-              <option value="borrowed">We borrowed it from another team</option>
+              <option value="lent">{t('We lent it to another team')}</option>
+              <option value="borrowed">{t('We borrowed it from another team')}</option>
             </select>
           </label>
 
           {lending && (
             <label className="span-2">
-              From our inventory
+              {t('From our inventory')}
               <select value={form.productId} onChange={(e) => setForm({ ...form, productId: e.target.value })}>
-                <option value="">Not in inventory - type a name below</option>
+                <option value="">{t('Not in inventory - type a name below')}</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} ({availableToLend(p.id)} available)
+                    {t('{name} ({n} available)', { name: p.name, n: availableToLend(p.id) })}
                   </option>
                 ))}
               </select>
@@ -374,18 +375,18 @@ export default function Borrowing() {
 
           {!fromInventory && (
             <label className="span-2">
-              Item
+              {t('Item')}
               <input
                 value={form.itemName}
                 onChange={(e) => setForm({ ...form, itemName: e.target.value })}
-                placeholder="e.g. Kraken X60"
+                placeholder={t('e.g. Kraken X60')}
                 required
               />
             </label>
           )}
 
           <label>
-            Quantity
+            {t('Quantity')}
             <input
               type="number"
               min="1"
@@ -396,22 +397,22 @@ export default function Borrowing() {
             />
             {formAvailable !== null && (
               <span className="muted">
-                {formAvailable} available
-                {productById.get(form.productId)?.consumable ? ' (consumable - comes off stock)' : ''}
+                {formAvailable} {t('available')}
+                {productById.get(form.productId)?.consumable ? t(' (consumable - comes off stock)') : ''}
               </span>
             )}
           </label>
           <label>
-            Team number
+            {t('Team number')}
             <TeamNumberInput value={form.teamNumber} onChange={(teamNumber) => setForm({ ...form, teamNumber })} />
           </label>
 
           <label>
-            Team name <span className="muted">(optional)</span>
+            {t('Team name')} <span className="muted">{t('(optional)')}</span>
             <input value={form.teamName} onChange={(e) => setForm({ ...form, teamName: e.target.value })} />
           </label>
           <label>
-            Event <span className="muted">(optional)</span>
+            {t('Event')} <span className="muted">{t('(optional)')}</span>
             <input list="borrowing-events" value={form.event} onChange={(e) => setForm({ ...form, event: e.target.value })} />
             <datalist id="borrowing-events">
               {events.map((ev) => (
@@ -421,20 +422,20 @@ export default function Borrowing() {
           </label>
 
           <label>
-            Contact name <span className="muted">(optional)</span>
+            {t('Contact name')} <span className="muted">{t('(optional)')}</span>
             <input
               value={form.contactName}
               onChange={(e) => setForm({ ...form, contactName: e.target.value })}
-              placeholder="Who to call about it"
+              placeholder={t('Who to call about it')}
             />
           </label>
           <label>
-            Contact role <span className="muted">(optional)</span>
+            {t('Contact role')} <span className="muted">{t('(optional)')}</span>
             <input
               list="borrowing-contact-roles"
               value={form.contactRole}
               onChange={(e) => setForm({ ...form, contactRole: e.target.value })}
-              placeholder="Student, Captain, Mentor…"
+              placeholder={t('Student, Captain, Mentor…')}
             />
             <datalist id="borrowing-contact-roles">
               {CONTACT_ROLES.map((r) => (
@@ -443,7 +444,7 @@ export default function Borrowing() {
             </datalist>
           </label>
           <label>
-            Contact phone <span className="muted">(optional)</span>
+            {t('Contact phone')} <span className="muted">{t('(optional)')}</span>
             <input
               type="tel"
               value={form.contactPhone}
@@ -451,7 +452,7 @@ export default function Borrowing() {
             />
           </label>
           <label>
-            Handled by <span className="muted">(optional)</span>
+            {t('Handled by')} <span className="muted">{t('(optional)')}</span>
             <select value={form.studentId} onChange={(e) => setForm({ ...form, studentId: e.target.value })}>
               <option value="">—</option>
               {students.map((s) => (
@@ -463,17 +464,17 @@ export default function Borrowing() {
           </label>
 
           <label>
-            {lending ? 'Lent on' : 'Borrowed on'}
+            {lending ? t('Lent on') : t('Borrowed on')}
             <input type="date" value={form.lentOn} onChange={(e) => setForm({ ...form, lentOn: e.target.value })} />
           </label>
           <label>
-            Due back <span className="muted">(optional)</span>
+            {t('Due back')} <span className="muted">{t('(optional)')}</span>
             <input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} />
           </label>
 
           {editingLoan && (
             <label>
-              Returned on <span className="muted">(blank = still out)</span>
+              {t('Returned on')} <span className="muted">{t('(blank = still out)')}</span>
               <input
                 type="date"
                 value={form.returnedOn}
@@ -483,15 +484,15 @@ export default function Borrowing() {
           )}
 
           <label className="span-2">
-            Notes <span className="muted">(optional)</span>
+            {t('Notes')} <span className="muted">{t('(optional)')}</span>
             <textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </label>
         </div>
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">{editingLoan ? 'Save' : 'Add'}</button>
+          <button type="submit">{editingLoan ? t('Save') : t('Add')}</button>
         </div>
       </FormPanel>
     </div>

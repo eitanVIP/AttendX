@@ -73,7 +73,7 @@ export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, 
         </label>
         <label>
           {t('Due date')}
-          <DateField value={form.dueDate} min={form.startDate || undefined} onChange={(dueDate) => setForm({ ...form, dueDate })} ariaLabel="Due date" />
+          <DateField value={form.dueDate} min={form.startDate || undefined} onChange={(dueDate) => setForm({ ...form, dueDate })} ariaLabel={t('Due date')} />
         </label>
         <label>
           {t('Status')}
@@ -119,7 +119,7 @@ export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, 
           <div className="form-grid" style={{ marginTop: 8 }}>
         <label>
           {t('Start date')}
-          <DateField value={form.startDate} onChange={(startDate) => setForm({ ...form, startDate })} ariaLabel="Start date" />
+          <DateField value={form.startDate} onChange={(startDate) => setForm({ ...form, startDate })} ariaLabel={t('Start date')} />
         </label>
         <label>
           {t('Repeats')}

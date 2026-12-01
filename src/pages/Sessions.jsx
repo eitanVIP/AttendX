@@ -16,6 +16,7 @@ import { useTaskData } from '../lib/tasks'
 import { tasksDoneLabel } from '../lib/sessionTasks'
 import { sessionTitle } from '../lib/sessionTitle'
 import { rememberForm, withLastValues } from '../lib/formMemory'
+import { t } from '../lib/i18n'
 
 const emptyForm = { date: todayISO(), name: '', targetDivision: 'all', notes: '', optional: false, nameFromTasks: false, tasksDone: [] }
 
@@ -70,7 +71,7 @@ export default function Sessions() {
     return order
       .filter((key, i) => order.indexOf(key) === i && byDivision.has(key))
       .map((key) => ({
-        title: key || 'General (all students)',
+        title: key || t('General (all students)'),
         sessions: byDivision.get(key),
         columnStudents: key ? students.filter((s) => s.divisions.includes(key)) : students,
       }))
@@ -108,7 +109,7 @@ export default function Sessions() {
   }
 
   async function handleDelete(session) {
-    if (!confirm('Delete this session and its attendance records?')) return
+    if (!confirm(t('Delete this session and its attendance records?'))) return
     await deleteSession(team.id, session)
   }
 
@@ -139,13 +140,13 @@ export default function Sessions() {
     reorderDocs(team.id, 'sessions', movedWithinGroup(sessions, groupSessions, groupSessions[index].id, toIndex))
   }
 
-  if (loading || studentsLoading || attLoading) return <div className="page-loading">Loading sessions…</div>
+  if (loading || studentsLoading || attLoading) return <div className="page-loading">{t('Loading sessions…')}</div>
 
   return (
     <div className="page">
       <div className="page-toolbar">
         <div className="page-header">
-          <h1>Attendance</h1>
+          <h1>{t('Attendance')}</h1>
           <button
             onClick={() => {
               setEditingId(null)
@@ -153,7 +154,7 @@ export default function Sessions() {
               setShowForm(true)
             }}
           >
-            + New session
+            {t('+ New session')}
           </button>
         </div>
 
@@ -161,7 +162,7 @@ export default function Sessions() {
 
         <div className="filter-row">
           <button className={!divisionFilter ? 'chip active' : 'chip'} onClick={() => setDivisionFilter('')}>
-            All ({sessions.length})
+            {t('All ({n})', { n: sessions.length })}
           </button>
           {divisions.map((d) => (
             <button
@@ -176,10 +177,10 @@ export default function Sessions() {
       </div>
 
       <FormPanel open={showForm} onClose={() => setShowForm(false)} onSubmit={handleSubmit}>
-        <h2>{editingId ? 'Edit session' : 'New session'}</h2>
+        <h2>{editingId ? t('Edit session') : t('New session')}</h2>
         <div className="form-grid">
           <label>
-            Date
+            {t('Date')}
             <input
               type="date"
               value={form.date}
@@ -188,21 +189,21 @@ export default function Sessions() {
             />
           </label>
           <label>
-            Description
+            {t('Description')}
             <input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. Weekly meeting"
+              placeholder={t('e.g. Weekly meeting')}
               required={!form.nameFromTasks}
             />
           </label>
           <label>
-            Applies to
+            {t('Applies to')}
             <select
               value={form.targetDivision}
               onChange={(e) => setForm({ ...form, targetDivision: e.target.value })}
             >
-              <option value="all">Everyone</option>
+              <option value="all">{t('Everyone')}</option>
               {divisions.map((d) => (
                 <option key={d} value={d}>
                   {d}
@@ -211,7 +212,7 @@ export default function Sessions() {
             </select>
           </label>
           <div className="span-2">
-            <div className="session-tasks-title">Tasks done (optional)</div>
+            <div className="session-tasks-title">{t('Tasks done (optional)')}</div>
             <SessionTaskPicker tasks={tasks} statuses={taskStatuses} value={form.tasksDone} onChange={(tasksDone) => setForm({ ...form, tasksDone })} />
           </div>
           <label className="span-2" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -221,10 +222,10 @@ export default function Sessions() {
               checked={form.nameFromTasks}
               onChange={(e) => setForm({ ...form, nameFromTasks: e.target.checked })}
             />
-            Name it after the main tasks done (the ones tagged below)
+            {t('Name it after the main tasks done (the ones tagged below)')}
           </label>
           <p className="span-2 muted" style={{ margin: 0 }}>
-            Shown as: <strong>{sessionTitle(form)}</strong>
+            {t('Shown as:')} <strong>{sessionTitle(form, t)}</strong>
           </p>
           <label className="span-2" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input
@@ -233,22 +234,22 @@ export default function Sessions() {
               checked={form.optional}
               onChange={(e) => setForm({ ...form, optional: e.target.checked })}
             />
-            Optional meeting (everyone counts as excused unless marked present)
+            {t('Optional meeting (everyone counts as excused unless marked present)')}
           </label>
           <label className="span-2">
-            Notes
+            {t('Notes')}
             <input
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="e.g. Guest speaker, ran short"
+              placeholder={t('e.g. Guest speaker, ran short')}
             />
           </label>
         </div>
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">{editingId ? 'Save' : 'Create'}</button>
+          <button type="submit">{editingId ? t('Save') : t('Create')}</button>
         </div>
       </FormPanel>
 
@@ -276,7 +277,7 @@ export default function Sessions() {
           onStatusChange={handleStatusChange}
         />
       ))}
-      {groups.length === 0 && <p className="muted">No sessions yet.</p>}
+      {groups.length === 0 && <p className="muted">{t('No sessions yet.')}</p>}
     </div>
   )
 }
@@ -298,7 +299,7 @@ function SessionGroupTable({
     () => [
       {
         key: 'session',
-        header: 'Session',
+        header: t('Session'),
         sticky: 'left',
         // See ProductTable.jsx's Name column for why this needs to be
         // explicit and high, not left at its default.
@@ -306,8 +307,8 @@ function SessionGroupTable({
         nowrap: true,
         cell: (session) => (
           <>
-            <strong>{sessionTitle(session)}</strong>
-            {session.optional && <span className="optional-badge">Optional</span>}
+            <strong>{sessionTitle(session, t)}</strong>
+            {session.optional && <span className="optional-badge">{t('Optional')}</span>}
             <div className="muted">{formatDate(session.date)}</div>
             {session.notes && (
               <div className="muted session-notes" title={session.notes}>
@@ -324,7 +325,7 @@ function SessionGroupTable({
       },
       ...students.map((s) => ({
         key: `student-${s.id}`,
-        header: s.active ? s.fullName : <span title="Inactive">{s.fullName}</span>,
+        header: s.active ? s.fullName : <span title={t('Inactive')}>{s.fullName}</span>,
         headerAlign: 'center',
         align: 'center',
         nowrap: true,
@@ -344,10 +345,10 @@ function SessionGroupTable({
               value={status || ''}
               onChange={(e) => onStatusChange(session, s, e.target.value || null)}
             >
-              <option value="">{session.optional ? 'Excused' : '–'}</option>
+              <option value="">{session.optional ? t('Excused') : '–'}</option>
               {options.map((st) => (
                 <option key={st} value={st}>
-                  {STATUS_LABELS[st]}
+                  {t(STATUS_LABELS[st])}
                 </option>
               ))}
             </select>
@@ -372,13 +373,13 @@ function SessionGroupTable({
               label="session"
             />
             <button className="link-btn" onClick={() => onTasks(session)}>
-              Tasks
+              {t('Tasks')}
             </button>
             <button className="link-btn" onClick={() => onEdit(session)}>
-              Edit
+              {t('Edit')}
             </button>
             <button className="link-btn danger" onClick={() => onDelete(session)}>
-              Delete
+              {t('Delete')}
             </button>
           </div>
         ),
