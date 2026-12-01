@@ -18,6 +18,7 @@ import {
 import { addLoan, deleteLoan, updateLoan } from '../lib/actions'
 import { downloadCSV } from '../lib/csv'
 import { t } from '../lib/i18n'
+import IconButton, { PencilIcon, TrashIcon } from '../components/IconButton'
 
 const CONTACT_ROLES = ['Student', 'Captain', 'Mentor']
 
@@ -242,12 +243,8 @@ export default function Borrowing() {
           <button className="link-btn" onClick={() => handleReturned(l)}>
             {t('Returned')}
           </button>
-          <button className="link-btn" onClick={() => startEdit(l)}>
-            {t('Edit')}
-          </button>
-          <button className="link-btn danger" onClick={() => handleDelete(l)}>
-            {t('Delete')}
-          </button>
+          <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => startEdit(l)} />
+          <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => handleDelete(l)} danger />
         </div>
       ),
     },
@@ -272,12 +269,8 @@ export default function Borrowing() {
           <button className="link-btn" onClick={() => handleReopen(l)}>
             {t('Not returned')}
           </button>
-          <button className="link-btn" onClick={() => startEdit(l)}>
-            {t('Edit')}
-          </button>
-          <button className="link-btn danger" onClick={() => handleDelete(l)}>
-            {t('Delete')}
-          </button>
+          <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => startEdit(l)} />
+          <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => handleDelete(l)} danger />
         </div>
       ),
     },
