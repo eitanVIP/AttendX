@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import FormPanel from './FormPanel'
 import { t } from '../lib/i18n'
+import { taskTitle } from '../lib/dataLabels'
 
 // Asks why a task is being put into a blocked status. `ask` is
 // { task, statusId } or null.
@@ -19,7 +20,7 @@ export default function BlockedPrompt({ ask, onSubmit, onClose }) {
       }}
     >
       <h3>{t('Why is it blocked?')}</h3>
-      {ask && <p className="muted">{ask.task.title}</p>}
+      {ask && <p className="muted">{taskTitle(ask.task)}</p>}
       <label>
         {t('Reason')}
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('e.g. waiting for the motor mount')} required autoFocus />

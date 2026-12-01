@@ -2,16 +2,24 @@ import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import FormPanel from '../components/FormPanel'
 import NoDivisionsNotice from '../components/NoDivisionsNotice'
-import MoveButtons from '../components/MoveButtons'
+import IconButton, { ChecklistIcon, PencilIcon, TrashIcon } from '../components/IconButton'
 import DataTable from '../components/DataTable'
 import PhoneSessionList from '../components/PhoneSessionList'
+import SessionTasksPanel from '../components/SessionTasksPanel'
+import SessionTaskPicker from '../components/SessionTaskPicker'
 import usePhone from '../lib/usePhone'
 import { useAllAttendance, useSessions, useStudents } from '../lib/firestore-hooks'
-import { ATTENDANCE_STATUSES, formatDate, isSessionRelevantToStudent, movedWithinGroup, swappedRows, todayISO } from '../lib/calc'
-import { addSession, clearAttendance, deleteSession, reorderDocs, setAttendance, updateSession } from '../lib/actions'
+import { ATTENDANCE_STATUSES, formatDate, isSessionRelevantToStudent, todayISO } from '../lib/calc'
+import { addSession, clearAttendance, createPendingTasks, deleteSession, setAttendance, setSessionTasks, updateSession } from '../lib/actions'
+import { db } from '../firebase'
+import { useTaskData } from '../lib/tasks'
+import { tasksDoneLabel } from '../lib/sessionTasks'
+import { sessionTitle } from '../lib/sessionTitle'
 import { rememberForm, withLastValues } from '../lib/formMemory'
+import { t } from '../lib/i18n'
+import { dataLabel } from '../lib/dataLabels'
 
-const emptyForm = { date: todayISO(), name: '', targetDivision: 'all', notes: '', optional: false }
+const emptyForm = { date: todayISO(), name: '', targetDivision: 'all', notes: '', optional: false, nameFromTasks: false, tasksDone: [], nameEn: '' }
 
 const STATUS_LABELS = { present: 'Present', late: 'Late', absent: 'Absent', excused: 'Excused' }
 
@@ -24,6 +32,11 @@ export default function Sessions() {
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(emptyForm)
+  // The session whose "Tasks done" panel is open. Kept after it closes so the
+  // panel can fade out still showing it.
+  const [tasksSession, setTasksSession] = useState(null)
+  const [tasksOpen, setTasksOpen] = useState(false)
+  const { tasks, statuses: taskStatuses } = useTaskData(db, team?.id, null)
 
   const divisions = useMemo(() => team?.divisions || [], [team])
 
@@ -59,19 +72,25 @@ export default function Sessions() {
     return order
       .filter((key, i) => order.indexOf(key) === i && byDivision.has(key))
       .map((key) => ({
-        title: key || 'General (all students)',
+        title: key ? dataLabel(key) : t('General (all students)'),
         sessions: byDivision.get(key),
         columnStudents: key ? students.filter((s) => s.divisions.includes(key)) : students,
       }))
   }, [visible, divisions, divisionFilter, students])
 
-  function handleSubmit(e) {
+  // Tasks typed in the picker that did not exist yet are created here, as the
+  // meeting is saved (in the first status, and the meeting's division when it
+  // has one), so a cancelled form leaves no stray tasks behind.
+  const makeTasks = (entries, division) => createPendingTasks(team.id, entries, { statusId: taskStatuses[0].id, division })
+
+  async function handleSubmit(e) {
     e.preventDefault()
+    const data = { ...form, tasksDone: await makeTasks(form.tasksDone, form.targetDivision) }
     if (editingId) {
-      updateSession(team.id, editingId, form)
+      updateSession(team.id, editingId, data)
     } else {
       rememberForm('sessions', form, ['name', 'notes'])
-      addSession(team.id, form)
+      addSession(team.id, data)
     }
     setShowForm(false)
   }
@@ -83,14 +102,27 @@ export default function Sessions() {
       targetDivision: session.targetDivision || 'all',
       notes: session.notes || '',
       optional: !!session.optional,
+      nameFromTasks: !!session.nameFromTasks,
+      nameEn: session.nameEn || '',
+      tasksDone: session.tasksDone || [],
     })
     setEditingId(session.id)
     setShowForm(true)
   }
 
   async function handleDelete(session) {
-    if (!confirm('Delete this session and its attendance records?')) return
+    if (!confirm(t('Delete this session and its attendance records?'))) return
     await deleteSession(team.id, session)
+  }
+
+  function openTasks(session) {
+    setTasksSession(session)
+    setTasksOpen(true)
+  }
+
+  async function saveTasks(entries) {
+    setSessionTasks(team.id, tasksSession, await makeTasks(entries, tasksSession.targetDivision))
+    setTasksOpen(false)
   }
 
   async function handleStatusChange(session, student, next) {
@@ -98,25 +130,13 @@ export default function Sessions() {
     else await clearAttendance(team.id, session, student)
   }
 
-  // Swaps with the neighbour within the group's rows; the full collection
-  // is what gets renumbered.
-  function move(groupSessions, index, direction) {
-    const neighbour = groupSessions[index + direction]
-    if (!neighbour) return
-    reorderDocs(team.id, 'sessions', swappedRows(sessions, groupSessions[index].id, neighbour.id))
-  }
-
-  function moveTo(groupSessions, index, toIndex) {
-    reorderDocs(team.id, 'sessions', movedWithinGroup(sessions, groupSessions, groupSessions[index].id, toIndex))
-  }
-
-  if (loading || studentsLoading || attLoading) return <div className="page-loading">Loading sessions…</div>
+  if (loading || studentsLoading || attLoading) return <div className="page-loading">{t('Loading sessions…')}</div>
 
   return (
     <div className="page">
       <div className="page-toolbar">
         <div className="page-header">
-          <h1>Attendance</h1>
+          <h1>{t('Attendance')}</h1>
           <button
             onClick={() => {
               setEditingId(null)
@@ -124,7 +144,7 @@ export default function Sessions() {
               setShowForm(true)
             }}
           >
-            + New session
+            {t('+ New session')}
           </button>
         </div>
 
@@ -132,7 +152,7 @@ export default function Sessions() {
 
         <div className="filter-row">
           <button className={!divisionFilter ? 'chip active' : 'chip'} onClick={() => setDivisionFilter('')}>
-            All ({sessions.length})
+            {t('All ({n})', { n: sessions.length })}
           </button>
           {divisions.map((d) => (
             <button
@@ -140,17 +160,17 @@ export default function Sessions() {
               className={divisionFilter === d ? 'chip active' : 'chip'}
               onClick={() => setDivisionFilter(d)}
             >
-              {d} ({sessions.filter((s) => s.targetDivision === d).length})
+              {dataLabel(d)} ({sessions.filter((s) => s.targetDivision === d).length})
             </button>
           ))}
         </div>
       </div>
 
       <FormPanel open={showForm} onClose={() => setShowForm(false)} onSubmit={handleSubmit}>
-        <h2>{editingId ? 'Edit session' : 'New session'}</h2>
+        <h2>{editingId ? t('Edit session') : t('New session')}</h2>
         <div className="form-grid">
           <label>
-            Date
+            {t('Date')}
             <input
               type="date"
               value={form.date}
@@ -159,28 +179,48 @@ export default function Sessions() {
             />
           </label>
           <label>
-            Session name
+            {t('Description')}
             <input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. Weekly meeting"
-              required
+              placeholder={t('e.g. Weekly meeting')}
+              required={!form.nameFromTasks}
             />
           </label>
           <label>
-            Applies to
+            {t('English description (optional)')}
+            <input value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} />
+          </label>
+          <label>
+            {t('Applies to')}
             <select
               value={form.targetDivision}
               onChange={(e) => setForm({ ...form, targetDivision: e.target.value })}
             >
-              <option value="all">Everyone</option>
+              <option value="all">{t('Everyone')}</option>
               {divisions.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {dataLabel(d)}
                 </option>
               ))}
             </select>
           </label>
+          <div className="span-2">
+            <div className="session-tasks-title">{t('Tasks done (optional)')}</div>
+            <SessionTaskPicker tasks={tasks} statuses={taskStatuses} value={form.tasksDone} onChange={(tasksDone) => setForm({ ...form, tasksDone })} />
+          </div>
+          <label className="span-2" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <input
+              type="checkbox"
+              style={{ width: 'auto' }}
+              checked={form.nameFromTasks}
+              onChange={(e) => setForm({ ...form, nameFromTasks: e.target.checked })}
+            />
+            {t('Name it after the main tasks done (the ones tagged below)')}
+          </label>
+          <p className="span-2 muted" style={{ margin: 0 }}>
+            {t('Shown as:')} <strong>{sessionTitle(form, t)}</strong>
+          </p>
           <label className="span-2" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input
               type="checkbox"
@@ -188,24 +228,33 @@ export default function Sessions() {
               checked={form.optional}
               onChange={(e) => setForm({ ...form, optional: e.target.checked })}
             />
-            Optional meeting (everyone counts as excused unless marked present)
+            {t('Optional meeting (everyone counts as excused unless marked present)')}
           </label>
           <label className="span-2">
-            Notes
+            {t('Notes')}
             <input
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="e.g. Guest speaker, ran short"
+              placeholder={t('e.g. Guest speaker, ran short')}
             />
           </label>
         </div>
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">{editingId ? 'Save' : 'Create'}</button>
+          <button type="submit">{editingId ? t('Save') : t('Create')}</button>
         </div>
       </FormPanel>
+
+      <SessionTasksPanel
+        open={tasksOpen}
+        session={tasksSession}
+        tasks={tasks}
+        statuses={taskStatuses}
+        onClose={() => setTasksOpen(false)}
+        onSave={saveTasks}
+      />
 
       {groups.map((group) => (
         <SessionGroupTable
@@ -215,13 +264,12 @@ export default function Sessions() {
           students={group.columnStudents}
           statusBySessionAndStudent={statusBySessionAndStudent}
           onEdit={startEdit}
+          onTasks={openTasks}
           onDelete={handleDelete}
-          onMove={(index, direction) => move(group.sessions, index, direction)}
-          onMoveTo={(index, toIndex) => moveTo(group.sessions, index, toIndex)}
           onStatusChange={handleStatusChange}
         />
       ))}
-      {groups.length === 0 && <p className="muted">No sessions yet.</p>}
+      {groups.length === 0 && <p className="muted">{t('No sessions yet.')}</p>}
     </div>
   )
 }
@@ -232,9 +280,8 @@ function SessionGroupTable({
   students,
   statusBySessionAndStudent,
   onEdit,
+  onTasks,
   onDelete,
-  onMove,
-  onMoveTo,
   onStatusChange,
 }) {
   const phone = usePhone()
@@ -242,7 +289,7 @@ function SessionGroupTable({
     () => [
       {
         key: 'session',
-        header: 'Session',
+        header: t('Session'),
         sticky: 'left',
         // See ProductTable.jsx's Name column for why this needs to be
         // explicit and high, not left at its default.
@@ -250,12 +297,17 @@ function SessionGroupTable({
         nowrap: true,
         cell: (session) => (
           <>
-            <strong>{session.name}</strong>
-            {session.optional && <span className="optional-badge">Optional</span>}
+            <strong>{sessionTitle(session, t)}</strong>
+            {session.optional && <span className="optional-badge">{t('Optional')}</span>}
             <div className="muted">{formatDate(session.date)}</div>
             {session.notes && (
               <div className="muted session-notes" title={session.notes}>
                 {session.notes}
+              </div>
+            )}
+            {session.tasksDone?.length > 0 && (
+              <div className="muted session-notes" title={session.tasksDone.map((tk) => tk.title).join(', ')}>
+                {tasksDoneLabel(session.tasksDone.length)}
               </div>
             )}
           </>
@@ -263,7 +315,7 @@ function SessionGroupTable({
       },
       ...students.map((s) => ({
         key: `student-${s.id}`,
-        header: s.active ? s.fullName : <span title="Inactive">{s.fullName}</span>,
+        header: s.active ? s.fullName : <span title={t('Inactive')}>{s.fullName}</span>,
         headerAlign: 'center',
         align: 'center',
         nowrap: true,
@@ -283,10 +335,10 @@ function SessionGroupTable({
               value={status || ''}
               onChange={(e) => onStatusChange(session, s, e.target.value || null)}
             >
-              <option value="">{session.optional ? 'Excused' : '–'}</option>
+              <option value="">{session.optional ? t('Excused') : '–'}</option>
               {options.map((st) => (
                 <option key={st} value={st}>
-                  {STATUS_LABELS[st]}
+                  {t(STATUS_LABELS[st])}
                 </option>
               ))}
             </select>
@@ -298,29 +350,16 @@ function SessionGroupTable({
         header: '',
         sticky: 'right',
         nowrap: true,
-        cell: (session, { index }) => (
+        cell: (session) => (
           <div className="row-actions">
-            <MoveButtons
-              onUp={() => onMove(index, -1)}
-              onDown={() => onMove(index, 1)}
-              canUp={index > 0}
-              canDown={index < sessions.length - 1}
-              index={index}
-              count={sessions.length}
-              onMoveTo={(toIndex) => onMoveTo(index, toIndex)}
-              label="session"
-            />
-            <button className="link-btn" onClick={() => onEdit(session)}>
-              Edit
-            </button>
-            <button className="link-btn danger" onClick={() => onDelete(session)}>
-              Delete
-            </button>
+            <IconButton icon={ChecklistIcon} label={t('Tasks done')} onClick={() => onTasks(session)} />
+            <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => onEdit(session)} />
+            <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => onDelete(session)} danger />
           </div>
         ),
       },
     ],
-    [students, statusBySessionAndStudent, onStatusChange, onMove, onMoveTo, onEdit, onDelete, sessions.length]
+    [students, statusBySessionAndStudent, onStatusChange, onEdit, onTasks, onDelete]
   )
 
   return (
@@ -335,6 +374,7 @@ function SessionGroupTable({
           statusBySessionAndStudent={statusBySessionAndStudent}
           onStatusChange={onStatusChange}
           onEdit={onEdit}
+          onTasks={onTasks}
           onDelete={onDelete}
         />
       ) : (

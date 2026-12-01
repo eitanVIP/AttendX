@@ -2,6 +2,8 @@ import { useState } from 'react'
 import MoveButtons from './MoveButtons'
 import { formatDate, trainingAppliesToStudent } from '../lib/calc'
 import { setTrainingCompletion } from '../lib/actions'
+import { t } from '../lib/i18n'
+import { localName } from '../lib/dataLabels'
 
 // The Trainings page on a phone (Trainings.jsx swaps this in for the
 // student-per-column grid below 640px - the grid is unchanged on a computer).
@@ -36,7 +38,7 @@ export default function PhoneTrainingList({
 
   const shared = { students, teamId, allTrainings, streakResetDays, open, toggle }
 
-  if (rows.length === 0) return <p className="muted">No trainings in this group.</p>
+  if (rows.length === 0) return <p className="muted">{t('No trainings in this group.')}</p>
 
   return (
     <div className="tcards">
@@ -75,13 +77,13 @@ function TrainingCard({ row, students, teamId, allTrainings, streakResetDays, op
   const actionButtons = (
     <>
       <button type="button" className="link-btn" onClick={() => onAddSub(training)}>
-        + Sub-training
+        {t('+ Sub-training')}
       </button>
       <button type="button" className="link-btn" onClick={() => onEdit(training)}>
-        Edit
+        {t('Edit')}
       </button>
       <button type="button" className="link-btn danger" onClick={() => onDelete(training)}>
-        Delete
+        {t('Delete')}
       </button>
     </>
   )
@@ -89,10 +91,10 @@ function TrainingCard({ row, students, teamId, allTrainings, streakResetDays, op
   return (
     <section className={overdue ? 'tcard tcard-overdue' : 'tcard'}>
       <button type="button" className="tcard-head" aria-expanded={isOpen} onClick={() => toggle(training.id)}>
-        <span className="tcard-title">{training.name}</span>
+        <span className="tcard-title">{localName(training)}</span>
         <span className="tcard-meta">
           {training.targetDate && (
-            <span className={overdue ? 'tcard-due tcard-due-late' : 'tcard-due'}>Due {formatDate(training.targetDate)}</span>
+            <span className={overdue ? 'tcard-due tcard-due-late' : 'tcard-due'}>{t('Due')} {formatDate(training.targetDate)}</span>
           )}
           <Progress progress={progress} />
           <span className="tcard-chevron" aria-hidden="true">
@@ -116,10 +118,10 @@ function TrainingCard({ row, students, teamId, allTrainings, streakResetDays, op
             return (
               <div key={sub.training.id} className="tcard-sub">
                 <button type="button" className="tcard-head tcard-sub-head" aria-expanded={subOpen} onClick={() => toggle(sub.training.id)}>
-                  <span className="tcard-title">{sub.training.name}</span>
+                  <span className="tcard-title">{localName(sub.training)}</span>
                   <span className="tcard-meta">
                     {sub.training.targetDate && (
-                      <span className={sub.overdue ? 'tcard-due tcard-due-late' : 'tcard-due'}>Due {formatDate(sub.training.targetDate)}</span>
+                      <span className={sub.overdue ? 'tcard-due tcard-due-late' : 'tcard-due'}>{t('Due')} {formatDate(sub.training.targetDate)}</span>
                     )}
                     <Progress progress={sub.progress} />
                     <span className="tcard-chevron" aria-hidden="true">
@@ -138,10 +140,10 @@ function TrainingCard({ row, students, teamId, allTrainings, streakResetDays, op
                     />
                     <div className="tcard-actions">
                       <button type="button" className="link-btn" onClick={() => onEdit(sub.training)}>
-                        Edit
+                        {t('Edit')}
                       </button>
                       <button type="button" className="link-btn danger" onClick={() => onDelete(sub.training)}>
-                        Delete
+                        {t('Delete')}
                       </button>
                     </div>
                   </div>
@@ -189,17 +191,17 @@ function StudentChecklist({ training, students, teamId, allTrainings, streakRese
   const q = query.trim().toLowerCase()
   const shown = applicable.filter((s) => (!q || s.fullName.toLowerCase().includes(q)) && (!missingOnly || !done(s)))
 
-  if (applicable.length === 0) return <p className="muted tcard-empty">This training does not apply to any student.</p>
+  if (applicable.length === 0) return <p className="muted tcard-empty">{t('This training does not apply to any student.')}</p>
 
   return (
     <div className="tcard-students">
       <div className="tcard-tools">
         {applicable.length > 8 && (
-          <input type="search" placeholder="Search students…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" placeholder={t('Search students…')} value={query} onChange={(e) => setQuery(e.target.value)} />
         )}
         <label className="tcard-missing">
           <input type="checkbox" checked={missingOnly} onChange={(e) => setMissingOnly(e.target.checked)} />
-          Not done only
+          {t('Not done only')}
         </label>
       </div>
       {shown.map((s) => (
@@ -210,10 +212,10 @@ function StudentChecklist({ training, students, teamId, allTrainings, streakRese
             onChange={(e) => setTrainingCompletion(teamId, training, s, e.target.checked, streakResetDays, allTrainings)}
           />
           <span>{s.fullName}</span>
-          {!s.active && <span className="muted tcard-inactive-tag">inactive</span>}
+          {!s.active && <span className="muted tcard-inactive-tag">{t('inactive')}</span>}
         </label>
       ))}
-      {shown.length === 0 && <p className="muted tcard-empty">{missingOnly && !q ? 'Everyone has done this one.' : 'No students match.'}</p>}
+      {shown.length === 0 && <p className="muted tcard-empty">{missingOnly && !q ? t('Everyone has done this one.') : t('No students match.')}</p>}
     </div>
   )
 }

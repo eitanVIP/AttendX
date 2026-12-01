@@ -3,6 +3,7 @@ import FormPanel from './FormPanel'
 import TaskHistory from './TaskHistory'
 import { linkLabel, taskDateLabel, taskLinks } from '../lib/tasks'
 import { dateLocale, t } from '../lib/i18n'
+import { dataLabel, taskTitle } from '../lib/dataLabels'
 
 // What an assignee who isn't a task lead sees when they open their own task:
 // read-only details, plus the things they may do - move it between the
@@ -23,10 +24,10 @@ export default function TaskDetailPanel({ open, onClose, task, statuses, current
   }
   return (
     <FormPanel open={open} onClose={onClose} onSubmit={(e) => e.preventDefault()}>
-      <h3>{task.title}</h3>
+      <h3>{taskTitle(task)}</h3>
       {task.description && <p style={{ whiteSpace: 'pre-wrap' }}>{task.description}</p>}
       <p className="muted" style={{ marginTop: 0 }}>
-        {[taskDateLabel(task), task.division].filter(Boolean).join(' - ')}
+        {[taskDateLabel(task), dataLabel(task.division)].filter(Boolean).join(' - ')}
       </p>
       {taskLinks(task).length > 0 && (
         <p style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '4px 0' }}>

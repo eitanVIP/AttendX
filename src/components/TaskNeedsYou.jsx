@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { TaskRequestList } from './TaskRequests'
 import { needsYou, taskDateLabel } from '../lib/tasks'
+import { t } from '../lib/i18n'
+import { taskTitle } from '../lib/dataLabels'
 
 const SHOWN = 3
 
@@ -17,7 +19,7 @@ function Group({ icon, title, count, color, children }) {
       <ul style={{ listStyle: 'none', margin: '4px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>{all ? rows : rows.slice(0, SHOWN)}</ul>
       {rows.length > SHOWN && (
         <button type="button" className="link-btn" style={{ padding: 0, marginTop: 4, fontSize: 13 }} onClick={() => setAll((v) => !v)}>
-          {all ? 'Show fewer' : `Show ${rows.length - SHOWN} more`}
+          {all ? t('Show fewer') : t('Show {v1} more', { v1: rows.length - SHOWN })}
         </button>
       )}
     </section>
@@ -29,7 +31,7 @@ function Row({ task, detail, detailColor, onOpen, children }) {
     <li className="needs-row">
       <div className="needs-row-text">
         <button type="button" className="link-btn" style={{ padding: 0, fontWeight: 600, textAlign: 'start' }} onClick={() => onOpen(task)}>
-          {task.title}
+          {taskTitle(task)}
         </button>{' '}
         <span className="muted" style={detailColor ? { color: detailColor } : undefined}>
           {detail}
@@ -47,26 +49,26 @@ export default function TaskNeedsYou({ tasks, statuses, students, requests, toda
   const { approvals, blocked, overdue, unassigned } = needsYou(tasks, statuses, today)
   const pending = requests.filter((r) => r.status === 'pending')
   const total = approvals.length + blocked.length + overdue.length + unassigned.length + pending.length
-  const who = (t) => students.find((s) => s.id === t.assigneeId)?.fullName || (t.assigneeId ? '(removed student)' : 'Unassigned')
+  const who = (tx) => students.find((s) => s.id === tx.assigneeId)?.fullName || (tx.assigneeId ? t('(removed student)') : t('Unassigned'))
   if (total === 0) {
     return (
       <div className="card" style={{ padding: 12, marginBottom: 12 }}>
-        <strong>✓ Nothing needs you right now</strong>
+        <strong>{t('✓ Nothing needs you right now')}</strong>
       </div>
     )
   }
   return (
     <div className="card" style={{ padding: 12, marginBottom: 12 }}>
-      <strong>Needs you</strong> <span className="muted">{total}</span>
+      <strong>{t('Needs you')}</strong> <span className="muted">{total}</span>
       {approvals.length > 0 && (
-        <Group icon="✋" title="Waiting for your approval" count={approvals.length} color="var(--warn-text)">
-          {approvals.map((t) => (
-            <Row key={t.id} task={t} detail={`${who(t)} says it is done`} onOpen={onOpen}>
-              <button type="button" onClick={() => onApprove(t)} style={{ fontSize: 12, padding: '3px 8px' }}>
-                Approve done
+        <Group icon="✋" title={t('Waiting for your approval')} count={approvals.length} color="var(--warn-text)">
+          {approvals.map((tx) => (
+            <Row key={tx.id} task={tx} detail={t('{name} says it is done', { name: who(tx) })} onOpen={onOpen}>
+              <button type="button" onClick={() => onApprove(tx)} style={{ fontSize: 12, padding: '3px 8px' }}>
+                {t('Approve done')}
               </button>
-              <button type="button" className="secondary" onClick={() => onReject(t)} style={{ fontSize: 12, padding: '3px 8px' }}>
-                Send back
+              <button type="button" className="secondary" onClick={() => onReject(tx)} style={{ fontSize: 12, padding: '3px 8px' }}>
+                {t('Send back')}
               </button>
             </Row>
           ))}
@@ -75,31 +77,31 @@ export default function TaskNeedsYou({ tasks, statuses, students, requests, toda
       {pending.length > 0 && (
         <section style={{ marginTop: 10 }}>
           <div style={{ fontWeight: 600 }}>
-            📝 Task requests <span className="muted">{pending.length}</span>
+            {t('📝 Task requests')} <span className="muted">{pending.length}</span>
           </div>
           <TaskRequestList embedded requests={requests} onAccept={onAcceptRequest} onDecline={onDeclineRequest} />
         </section>
       )}
       {blocked.length > 0 && (
-        <Group icon="⛔" title="Blocked" count={blocked.length} color="var(--danger)">
-          {blocked.map((t) => (
-            <Row key={t.id} task={t} detail={`${who(t)}${t.blockedReason ? ` - ${t.blockedReason}` : ''}`} onOpen={onOpen} />
+        <Group icon="⛔" title={t('Blocked')} count={blocked.length} color="var(--danger)">
+          {blocked.map((tx) => (
+            <Row key={tx.id} task={tx} detail={`${who(tx)}${tx.blockedReason ? ` - ${tx.blockedReason}` : ''}`} onOpen={onOpen} />
           ))}
         </Group>
       )}
       {overdue.length > 0 && (
-        <Group icon="⚠" title="Overdue" count={overdue.length} color="var(--danger)">
-          {overdue.map((t) => (
-            <Row key={t.id} task={t} detail={`${who(t)} - ${taskDateLabel(t)}`} detailColor="var(--danger)" onOpen={onOpen} />
+        <Group icon="⚠" title={t('Overdue')} count={overdue.length} color="var(--danger)">
+          {overdue.map((tx) => (
+            <Row key={tx.id} task={tx} detail={`${who(tx)} - ${taskDateLabel(tx)}`} detailColor="var(--danger)" onOpen={onOpen} />
           ))}
         </Group>
       )}
       {unassigned.length > 0 && (
-        <Group icon="👤" title="Not assigned" count={unassigned.length}>
-          {unassigned.map((t) => (
-            <Row key={t.id} task={t} detail={taskDateLabel(t)} onOpen={onOpen}>
-              <select value="" onChange={(e) => e.target.value && onAssign(t, e.target.value)} aria-label={`Assign ${t.title}`} style={{ fontSize: 12, padding: '3px 6px', width: 'auto' }}>
-                <option value="">Assign to…</option>
+        <Group icon="👤" title={t('Not assigned')} count={unassigned.length}>
+          {unassigned.map((tx) => (
+            <Row key={tx.id} task={tx} detail={taskDateLabel(tx)} onOpen={onOpen}>
+              <select value="" onChange={(e) => e.target.value && onAssign(tx, e.target.value)} aria-label={t('Assign {title}', { title: taskTitle(tx) })} style={{ fontSize: 12, padding: '3px 6px', width: 'auto' }}>
+                <option value="">{t('Assign to…')}</option>
                 {students.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.fullName}

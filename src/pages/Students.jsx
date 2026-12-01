@@ -9,6 +9,8 @@ import { useStudents } from '../lib/firestore-hooks'
 import { GRADES, activityLabel, movedWithinGroup, swappedRows } from '../lib/calc'
 import { addStudent, deleteStudent, reorderDocs, updateStudent } from '../lib/actions'
 import { rememberForm, withLastValues } from '../lib/formMemory'
+import { t } from '../lib/i18n'
+import { dataLabel, gradeLabel } from '../lib/dataLabels'
 
 const emptyForm = { fullName: '', divisions: [], subdivisions: {}, grade: '', status: 'active', plan: '', notes: '', taskLead: false }
 
@@ -78,8 +80,8 @@ export default function Students() {
     if (form.divisions.length === 0) {
       setFormError(
         divisions.length === 0
-          ? 'Set up divisions in Settings before adding students.'
-          : 'Pick at least one division.'
+          ? t('Set up divisions in Settings before adding students.')
+          : t('Pick at least one division.')
       )
       return
     }
@@ -93,7 +95,7 @@ export default function Students() {
   }
 
   async function handleDelete(student) {
-    if (!confirm('Remove this student? This does not delete their past attendance records.')) return
+    if (!confirm(t('Remove this student? This does not delete their past attendance records.'))) return
     await deleteStudent(team.id, student)
   }
 
@@ -109,42 +111,42 @@ export default function Students() {
     reorderDocs(team.id, 'students', movedWithinGroup(students, filtered, filtered[index].id, toIndex))
   }
 
-  if (loading) return <div className="page-loading">Loading students…</div>
+  if (loading) return <div className="page-loading">{t('Loading students…')}</div>
 
   return (
     <div className="page">
       <div className="page-toolbar">
         <div className="page-header">
-          <h1>Students</h1>
-          <button onClick={startNew}>+ Add student</button>
+          <h1>{t('Students')}</h1>
+          <button onClick={startNew}>{t('+ Add student')}</button>
         </div>
 
         <NoDivisionsNotice team={team} />
 
         <div className="filter-row">
           <button className={filterDivision === 'all' ? 'chip active' : 'chip'} onClick={() => setFilterDivision('all')}>
-            All ({students.length})
+            {t('All ({n})', { n: students.length })}
           </button>
           {divisions.map((d) => (
             <button key={d} className={filterDivision === d ? 'chip active' : 'chip'} onClick={() => setFilterDivision(d)}>
-              {d} ({students.filter((s) => s.divisions.includes(d)).length})
+              {dataLabel(d)} ({students.filter((s) => s.divisions.includes(d)).length})
             </button>
           ))}
         </div>
       </div>
 
       <FormPanel open={showForm} onClose={() => setShowForm(false)} onSubmit={handleSubmit}>
-        <h2>{editingId ? 'Edit student' : 'New student'}</h2>
+        <h2>{editingId ? t('Edit student') : t('New student')}</h2>
         <div className="form-grid">
           <label className="span-2">
-            Full name
+            {t('Full name')}
             <input value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required />
           </label>
           <div className="span-2">
-            <span className="field-label">Divisions</span>
+            <span className="field-label">{t('Divisions')}</span>
             {divisions.length === 0 ? (
               <p className="muted" style={{ margin: '4px 0 0' }}>
-                None set up yet - add them in Settings first.
+                {t('None set up yet - add them in Settings first.')}
               </p>
             ) : (
               <ul className="division-picker">
@@ -155,7 +157,7 @@ export default function Students() {
                     <li key={d}>
                       <label>
                         <input type="checkbox" checked={inDivision} onChange={() => toggleDivision(d)} />
-                        {d}
+                        {dataLabel(d)}
                       </label>
                       {inDivision && subs.length > 0 && (
                         <ul className="division-picker-subs">
@@ -167,7 +169,7 @@ export default function Students() {
                                   checked={(form.subdivisions[d] || []).includes(sd)}
                                   onChange={() => toggleSubdivision(d, sd)}
                                 />
-                                {sd}
+                                {dataLabel(sd)}
                               </label>
                             </li>
                           ))}
@@ -180,38 +182,38 @@ export default function Students() {
             )}
           </div>
           <label>
-            Grade
+            {t('Grade')}
             <select value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })}>
               <option value="">—</option>
               {GRADES.map((g) => (
                 <option key={g} value={g}>
-                  {g}
+                  {gradeLabel(g)}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Status
+            {t('Status')}
             <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="active">{t('Active')}</option>
+              <option value="inactive">{t('Inactive')}</option>
             </select>
           </label>
           {plans.length > 0 && (
             <label>
-              Attendance plan
+              {t('Attendance plan')}
               <select value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value })}>
-                <option value="">{plans[0].name} (default)</option>
+                <option value="">{plans[0].name} {t('(default)')}</option>
                 {plans.slice(1).map((p) => (
                   <option key={p.name} value={p.name}>
-                    {p.name} ({p.perWeek} a week)
+                    {t('{name} ({n} a week)', { name: p.name, n: p.perWeek })}
                   </option>
                 ))}
               </select>
             </label>
           )}
           <label className="span-2">
-            Notes
+            {t('Notes')}
             <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </label>
           <label className="span-2" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -221,15 +223,15 @@ export default function Students() {
               onChange={(e) => setForm({ ...form, taskLead: e.target.checked })}
               style={{ width: 'auto' }}
             />
-            Task lead (can assign and move tasks)
+            {t('Task lead (can assign and move tasks)')}
           </label>
         </div>
         {formError && <p className="form-error">{formError}</p>}
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">{editingId ? 'Save' : 'Add student'}</button>
+          <button type="submit">{editingId ? t('Save') : t('Add student')}</button>
         </div>
       </FormPanel>
 
@@ -237,7 +239,7 @@ export default function Students() {
         columns={[
           {
             key: 'name',
-            header: 'Name',
+            header: t('Name'),
             sticky: 'left',
             nowrap: true,
             // See ProductTable.jsx's Name column for why this needs to be
@@ -245,18 +247,18 @@ export default function Students() {
             stickyPriority: 2000,
             cell: (s) => <Link to={`/students/${s.id}`}>{s.fullName}</Link>,
           },
-          { key: 'division', header: 'Division', cell: (s) => s.divisions.join(', ') },
+          { key: 'division', header: t('Division'), cell: (s) => s.divisions.map((d) => dataLabel(d)).join(', ') },
           {
             key: 'subdivision',
-            header: 'Subdivision',
-            cell: (s) => s.divisions.flatMap((d) => s.subdivisions[d] || []).join(', '),
+            header: t('Subdivision'),
+            cell: (s) => s.divisions.flatMap((d) => s.subdivisions[d] || []).map((sd) => dataLabel(sd)).join(', '),
           },
-          { key: 'grade', header: 'Grade', cell: (s) => s.grade },
+          { key: 'grade', header: t('Grade'), cell: (s) => gradeLabel(s.grade) },
           ...(plans.length > 0
             ? [
                 {
                   key: 'plan',
-                  header: 'Plan',
+                  header: t('Plan'),
                   nowrap: true,
                   cell: (s) => (
                     <span>
@@ -267,7 +269,7 @@ export default function Students() {
                           title={s.planInfo.flag.message}
                           style={{ marginInlineStart: 6 }}
                         >
-                          {s.planInfo.flag.type === 'short' ? 'Talk' : 'Move up?'}
+                          {s.planInfo.flag.type === 'short' ? t('Talk') : t('Move up?')}
                         </span>
                       )}
                     </span>
@@ -277,13 +279,13 @@ export default function Students() {
             : []),
           {
             key: 'status',
-            header: 'Status',
+            header: t('Status'),
             cell: (s) => (
               <span
                 className={`badge ${s.active ? 'badge-ok' : 'badge-muted'}`}
                 title={
                   s.autoInactive
-                    ? `Attendance ${s.attendancePercent}% is under the team's ${team.minAttendancePercent}% minimum`
+                    ? t('Attendance {attendancePercent}% is under the team\'s {minAttendancePercent}% minimum', { attendancePercent: s.attendancePercent, minAttendancePercent: team.minAttendancePercent })
                     : undefined
                 }
               >
@@ -309,10 +311,10 @@ export default function Students() {
                   label="student"
                 />
                 <button className="link-btn" onClick={() => startEdit(s)}>
-                  Edit
+                  {t('Edit')}
                 </button>
                 <button className="link-btn danger" onClick={() => handleDelete(s)}>
-                  Delete
+                  {t('Delete')}
                 </button>
               </div>
             ),
@@ -320,7 +322,7 @@ export default function Students() {
         ]}
         rows={filtered}
         rowClassName={(s) => (s.active ? '' : 'row-inactive')}
-        emptyMessage="No students yet."
+        emptyMessage={t('No students yet.')}
       />
     </div>
   )

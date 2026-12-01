@@ -1,4 +1,5 @@
-import { t } from '../lib/i18n'
+import { langDir, t } from '../lib/i18n'
+import { planSticky } from '../lib/stickyPlan'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 // DataTable - the table used everywhere in the app: frozen header row and
@@ -125,71 +126,6 @@ function flattenRows(rows, getSubRows, getRowId, expandedSet) {
   return { flat, anyChildren }
 }
 
-// Decides which frozen columns stay frozen at the current width, and the
-// sticky offset of each one.
-function planSticky(columns, widths, clientWidth, budget, mobile) {
-  const lefts = []
-  const rights = []
-  columns.forEach((col, i) => {
-    if (col.sticky === 'left') lefts.push(i)
-    else if (col.sticky === 'right') rights.push(i)
-  })
-  const kept = new Set([...lefts, ...rights])
-
-  // Phones only: frozen columns that together take more than `budget` of
-  // the visible width leave nothing to scroll, so the least important ones
-  // give up their stickiness - the most important one always keeps it. On
-  // a wider screen a frozen column is frozen, full stop - a wide name
-  // column plus a couple of frozen action columns is normal there, and
-  // silently unfreezing one of them just looks broken.
-  if (mobile && widths && clientWidth > 0 && kept.size > 1) {
-    const priority = (i) => {
-      const col = columns[i]
-      if (col.stickyPriority != null) return col.stickyPriority
-      // Default: the outermost columns matter most, left before right.
-      return col.sticky === 'left' ? 1000 - lefts.indexOf(i) : 500 - (rights.length - 1 - rights.indexOf(i))
-    }
-    const dropOrder = [...kept].sort((a, b) => priority(a) - priority(b))
-    const frozenWidth = () => [...kept].reduce((sum, i) => sum + (widths[i] || 0), 0)
-    while (kept.size > 1 && frozenWidth() > budget * clientWidth) kept.delete(dropOrder.shift())
-  }
-
-  const style = {}
-  const cls = {}
-  let offset = 0
-  let n = 0
-  let lastLeft = -1
-  for (const i of lefts) {
-    if (!kept.has(i)) continue
-    // Every frozen column past the first sits 1px further in than its true
-    // offset, i.e. 1px under its neighbour: sticky cells land on fractional
-    // positions, and without the overlap a hairline of whatever is
-    // scrolling underneath shows through the seam between them.
-    style[i] = { left: n === 0 ? 0 : Math.floor(offset) - n }
-    cls[i] = 'dt-sticky-l'
-    offset += widths?.[i] || 0
-    n += 1
-    lastLeft = i
-  }
-  offset = 0
-  n = 0
-  let firstRight = -1
-  for (let k = rights.length - 1; k >= 0; k--) {
-    const i = rights[k]
-    if (!kept.has(i)) continue
-    // The outermost right column also goes 1px past the scrollport's edge
-    // (the seam there is between the cell and the edge itself).
-    style[i] = { right: Math.floor(offset) - 1 - n }
-    cls[i] = 'dt-sticky-r'
-    offset += widths?.[i] || 0
-    n += 1
-    firstRight = i
-  }
-  if (lastLeft >= 0) cls[lastLeft] += ' dt-edge-l'
-  if (firstRight >= 0) cls[firstRight] += ' dt-edge-r'
-  return { style, cls }
-}
-
 export default function DataTable({
   columns,
   rows,
@@ -262,6 +198,10 @@ export default function DataTable({
 
   // ----- measuring (column widths drive the frozen offsets, the budget
   // and the header clone's column widths) -----
+  // Hebrew reads right to left: the first column sits on the right and the
+  // frozen sides swap (see planSticky). The language never changes without
+  // remounting the page, so this is read once per render.
+  const rtl = langDir() === 'rtl'
   const [measure, setMeasure] = useState(null)
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
@@ -363,9 +303,10 @@ export default function DataTable({
         measure?.widths,
         measure?.clientWidth ?? 0,
         stickyBudget,
-        (measure?.viewportWidth ?? Infinity) < mobileWidth
+        (measure?.viewportWidth ?? Infinity) < mobileWidth,
+        rtl
       ),
-    [columns, measure, stickyBudget, mobileWidth]
+    [columns, measure, stickyBudget, mobileWidth, rtl]
   )
   // ----- horizontal scroll: mirror into/out of the clone, and track
   // whether anything is tucked under each frozen edge -----
@@ -386,8 +327,11 @@ export default function DataTable({
         wroteToClone = x
         clone.scrollLeft = x
       }
-      const l = x > 0.5
-      const r = x < scroller.scrollWidth - scroller.clientWidth - 0.5
+      // Is something tucked past the left / the right edge? In Hebrew the
+      // scroll position is 0 at the right edge and counts down to -max.
+      const max = scroller.scrollWidth - scroller.clientWidth
+      const l = rtl ? x > -max + 0.5 : x > 0.5
+      const r = rtl ? x < -0.5 : x < max - 0.5
       setScrolled((prev) => (prev.l === l && prev.r === r ? prev : { l, r }))
     }
     const syncBack = () => {
@@ -409,7 +353,7 @@ export default function DataTable({
       clone?.removeEventListener('scroll', syncBack)
       observer.disconnect()
     }
-  }, [hasClone])
+  }, [hasClone, rtl])
 
   // The clone is for pointer and eyes only: keyboard users and assistive
   // tech get the real header, so nothing in the copy may take focus.
@@ -450,7 +394,7 @@ export default function DataTable({
       window.removeEventListener('resize', schedule)
       if (frame) cancelAnimationFrame(frame)
     }
-  }, [hasClone])
+  }, [hasClone, rtl])
 
   // ----- auto scroll -----
   const headerHeight = useCallback(
@@ -502,11 +446,11 @@ export default function DataTable({
         let visibleRight = sRect.right - vScrollbar
         headRow.querySelectorAll('.dt-sticky-l').forEach((th) => {
           const f = th.getBoundingClientRect()
-          if (th.cellIndex < cellIndex && f.right > visibleLeft) visibleLeft = f.right
+          if ((rtl ? th.cellIndex > cellIndex : th.cellIndex < cellIndex) && f.right > visibleLeft) visibleLeft = f.right
         })
         headRow.querySelectorAll('.dt-sticky-r').forEach((th) => {
           const f = th.getBoundingClientRect()
-          if (th.cellIndex > cellIndex && f.left < visibleRight) visibleRight = f.left
+          if ((rtl ? th.cellIndex < cellIndex : th.cellIndex > cellIndex) && f.left < visibleRight) visibleRight = f.left
         })
         visibleLeft += PAD
         visibleRight -= PAD
@@ -557,7 +501,7 @@ export default function DataTable({
         if (Math.abs(wy) > 0.5) window.scrollBy({ top: wy, behavior: 'smooth' })
       }
     },
-    [box, stickyHeader, headerHeight, stickyTopPx]
+    [box, stickyHeader, headerHeight, stickyTopPx, rtl]
   )
 
   useEffect(() => {

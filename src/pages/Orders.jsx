@@ -53,6 +53,7 @@ import {
   purchaseSupplierOptions,
 } from '../lib/csv'
 import { matchInvoiceLines, readInvoiceFile } from '../lib/invoiceImport'
+import { t } from '../lib/i18n'
 
 // Label for products with no supplier in the export panel's supplier list.
 const NO_SUPPLIER_LABEL = '(no supplier)'
@@ -169,7 +170,7 @@ export default function Orders() {
     }
     if (!editingId) {
       const dup = findDuplicateProduct(products, payload.name, null)
-      if (dup && !confirm(`A product named "${dup.name}" already exists. Add this one anyway?`)) return
+      if (dup && !confirm(t('A product named "{name}" already exists. Add this one anyway?', { name: dup.name }))) return
     }
     if (editingId) {
       updateProduct(team.id, editingId, payload)
@@ -184,7 +185,7 @@ export default function Orders() {
   }
 
   async function handleDelete(product) {
-    if (!confirm('Remove this product? It disappears from both Inventory and Orders.')) return
+    if (!confirm(t('Remove this product? It disappears from both Inventory and Orders.'))) return
     await deleteProduct(team.id, product)
   }
 
@@ -199,7 +200,7 @@ export default function Orders() {
     const dup = findDuplicateProduct(products, request.name, null)
     if (dup) {
       const merge = confirm(
-        `A product named "${dup.name}" already exists. OK adds this request's wanted count to it instead of creating a separate product. Cancel adds it as a separate product.`
+        t('A product named "{name}" already exists. OK adds this request\'s wanted count to it instead of creating a separate product. Cancel adds it as a separate product.', { name: dup.name })
       )
       if (merge) {
         await mergeOrderRequestIntoProduct(team.id, request, dup)
@@ -210,7 +211,7 @@ export default function Orders() {
   }
 
   async function handleDecline(request) {
-    if (!confirm('Decline this request? It will be removed.')) return
+    if (!confirm(t('Decline this request? It will be removed.'))) return
     await declineOrderRequest(team.id, request)
   }
 
@@ -248,11 +249,11 @@ export default function Orders() {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
-    setImportStatus({ text: 'Reading…' })
+    setImportStatus({ text: t('Reading…') })
     try {
       const result = await readInvoiceFile(file)
       if (result.error || result.lines.length === 0) {
-        setImportStatus({ error: result.error || 'No item lines were found in that file.' })
+        setImportStatus({ error: result.error || t('No item lines were found in that file.') })
         return
       }
       const matches = matchInvoiceLines(result.lines, products)
@@ -269,15 +270,13 @@ export default function Orders() {
             ? convertPrice(result.paid, result.currency, preferred, rates) ?? result.paid
             : result.paid
         setCartPaid(String(Math.round(inPreferred * 100) / 100))
-        paidText = ` Order total ${result.paid} ${result.currency || preferred} is filled in as what you paid.`
+        paidText = ` ${t('Order total {paid} {currency} is filled in as what you paid.', { paid: result.paid, currency: result.currency || preferred })}`
       }
       setImportStatus({
-        text: `Read ${result.lines.length} line${result.lines.length === 1 ? '' : 's'}: ${byProduct.size} matched to products${
-          matches.some((x) => !x.product) ? `, ${matches.filter((x) => !x.product).length} need a product` : ''
-        }.${paidText} Check the quantities before logging.`,
+        text: `${result.lines.length === 1 ? t('Read 1 line') : t('Read {n} lines', { n: result.lines.length })}: ${t('{size} matched to products', { size: byProduct.size })}${matches.some((x) => !x.product) ? `, ${t('{n} need a product', { n: matches.filter((x) => !x.product).length })}` : ''}.${paidText} ${t('Check the quantities before logging.')}`,
       })
     } catch {
-      setImportStatus({ error: 'Could not read that file.' })
+      setImportStatus({ error: t('Could not read that file.') })
     }
   }
 
@@ -380,7 +379,7 @@ export default function Orders() {
   }
 
   async function handleRevertPurchase(purchase) {
-    if (!confirm(`Revert this purchase? ${purchasedUnits(purchase)} × ${purchase.productName} will come back out of stock.`)) return
+    if (!confirm(t('Revert this purchase? {v1} × {productName} will come back out of stock.', { v1: purchasedUnits(purchase), productName: purchase.productName }))) return
     await revertPurchase(team.id, purchase)
   }
 
@@ -577,18 +576,18 @@ export default function Orders() {
     setShowExport(false)
   }
 
-  if (loading) return <div className="page-loading">Loading orders…</div>
+  if (loading) return <div className="page-loading">{t('Loading orders…')}</div>
 
   return (
     <div className="page">
       <div className="page-toolbar scrolls-on-phone">
         <div className="page-header">
-          <h1>Orders</h1>
+          <h1>{t('Orders')}</h1>
           <div className="page-header-actions">
             <button type="button" className="secondary" onClick={openExport}>
-              Export CSV
+              {t('Export CSV')}
             </button>
-            <button onClick={startNew}>+ Add product</button>
+            <button onClick={startNew}>{t('+ Add product')}</button>
           </div>
         </div>
 
@@ -618,10 +617,10 @@ export default function Orders() {
       {spoolPlans.length > 0 && (
         <details open className="card" style={{ marginBottom: 16 }}>
           <summary style={{ cursor: 'pointer' }}>
-            <strong>Spools to buy</strong>
+            <strong>{t('Spools to buy')}</strong>
             <span className="muted">
               {' '}
-              · {spoolPlans.length} product{spoolPlans.length === 1 ? '' : 's'} ·{' '}
+              · {spoolPlans.length === 1 ? t('1 product') : t('{n} products', { n: spoolPlans.length })} ·{' '}
               {Math.round(spoolPlans.reduce((sum, sp) => sum + sp.cost, 0))} {preferred}
             </span>
           </summary>
@@ -633,19 +632,19 @@ export default function Orders() {
                   <>
                     <span>{sp.plan.counts.map((c) => `${c.count} × ${formatMeters(c.meters)}`).join(' + ')}</span>
                     <span className="muted">
-                      {formatMeters(sp.plan.meters)} for need of {formatMeters(sp.need)} · {Math.round(sp.cost)} {preferred}
+                      {t('{meters} for need of {need} · {cost} {preferred}', { meters: formatMeters(sp.plan.meters), need: formatMeters(sp.need), cost: Math.round(sp.cost), preferred })}
                     </span>
                     <button type="button" className="secondary" style={{ fontSize: 13, padding: '3px 10px', marginInlineStart: 'auto' }} onClick={() => addSpoolToCart(sp)}>
-                      Add to cart
+                      {t('Add to cart')}
                     </button>
                   </>
                 ) : (
-                  <span className="muted">no spool fits the {Math.round(sp.maxPrice)} {preferred} shipment maximum</span>
+                  <span className="muted">{t('no spool fits the {max} {preferred} shipment maximum', { max: Math.round(sp.maxPrice), preferred })}</span>
                 )}
               </div>
               {sp.plan && sp.tooDear.length > 0 && (
                 <div className="muted" style={{ fontSize: 12 }}>
-                  skipped over the {Math.round(sp.maxPrice)} {preferred} maximum: {sp.tooDear.map((x) => formatMeters(x.meters)).join(', ')}
+                  {t('skipped over the {max} {preferred} maximum:', { max: Math.round(sp.maxPrice), preferred })} {sp.tooDear.map((x) => formatMeters(x.meters)).join(', ')}
                 </div>
               )}
             </div>
@@ -681,44 +680,42 @@ export default function Orders() {
       />
 
       <div className="page-header">
-        <h2>Bought</h2>
+        <h2>{t('Bought')}</h2>
         <div className="page-header-actions">
           <Link to="/orders/purchases" className="secondary">
-            View all bought items
+            {t('View all bought items')}
           </Link>
           <button type="button" className="secondary" disabled={purchases.length === 0} onClick={openBoughtExport}>
-            Export bought CSV
+            {t('Export bought CSV')}
           </button>
           <button type="button" className="secondary" onClick={openBoughtForm}>
-            + Log a purchase
+            {t('+ Log a purchase')}
           </button>
         </div>
       </div>
       <p className="muted" style={{ marginTop: -8 }}>
-        Logged by hand - each one restocks the product and counts toward its category's spend on the
-        dashboard. Dismiss just hides a row here; revert undoes it entirely.
+        {t('Logged by hand - each one restocks the product and counts toward its category\'s spend on the dashboard. Dismiss just hides a row here; revert undoes it entirely.')}
       </p>
       <p style={{ marginTop: -4 }}>
         <strong>
-          Spent so far: {allSpent.toFixed(2)} {preferred}
+          {t('Spent so far:')} {allSpent.toFixed(2)} {preferred}
         </strong>
         {Math.abs(allSpent - visibleSpent) > 0.005 && (
           <span className="muted">
             {' '}
-            (the table total below covers only the rows shown - {categoryFilter ? 'this category, ' : ''}dismissed rows
-            hidden)
+            {categoryFilter ? t('(the table total below covers only the rows shown - this category, dismissed rows hidden)') : t('(the table total below covers only the rows shown - dismissed rows hidden)')}
           </span>
         )}
       </p>
       <DataTable cards
         columns={[
-          { key: 'date', header: 'Date', nowrap: true, cell: (p) => formatDate(p.date), footerCell: () => <strong>Total</strong> },
-          { key: 'product', header: 'Product', sticky: 'left', cell: (p) => p.productName },
-          { key: 'category', header: 'Category', cellClassName: 'muted', cell: (p) => p.category || 'Uncategorized' },
-          { key: 'quantity', header: 'Quantity', cell: (p) => formatPurchasedQuantity(p) },
+          { key: 'date', header: t('Date'), nowrap: true, cell: (p) => formatDate(p.date), footerCell: () => <strong>{t('Total')}</strong> },
+          { key: 'product', header: t('Product'), sticky: 'left', cell: (p) => p.productName },
+          { key: 'category', header: t('Category'), cellClassName: 'muted', cell: (p) => p.category || t('Uncategorized') },
+          { key: 'quantity', header: t('Quantity'), cell: (p) => formatPurchasedQuantity(p) },
           {
             key: 'cost',
-            header: 'Cost',
+            header: t('Cost'),
             cell: (p) => {
               const converted = convertPrice(p.unitPrice, p.currency, preferred, rates)
               const cost = converted !== null ? converted * p.quantity : null
@@ -737,10 +734,10 @@ export default function Orders() {
             cell: (p) => (
               <div className="row-actions">
                 <button className="link-btn" onClick={() => handleDismissPurchase(p)}>
-                  Dismiss
+                  {t('Dismiss')}
                 </button>
                 <button className="link-btn danger" onClick={() => handleRevertPurchase(p)}>
-                  Revert
+                  {t('Revert')}
                 </button>
               </div>
             ),
@@ -751,14 +748,13 @@ export default function Orders() {
       />
 
       <FormPanel open={showExport} onClose={() => setShowExport(false)} onSubmit={handleExport}>
-        <h2>Export CSV</h2>
+        <h2>{t('Export CSV')}</h2>
         <p className="muted" style={{ marginTop: -8 }}>
-          Products that still need buying. Pick categories and/or suppliers to narrow the file; leave a group empty
-          to include all of it.
+          {t('Products that still need buying. Pick categories and/or suppliers to narrow the file; leave a group empty to include all of it.')}
         </p>
         <div className="form-grid">
           <div className="span-2">
-            <strong>Categories</strong>
+            <strong>{t('Categories')}</strong>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
               {categories.map((c) => (
                 <button
@@ -773,7 +769,7 @@ export default function Orders() {
             </div>
           </div>
           <div className="span-2">
-            <strong>Suppliers</strong>
+            <strong>{t('Suppliers')}</strong>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
               {exportSupplierOptions.map((o) => (
                 <button
@@ -788,7 +784,7 @@ export default function Orders() {
             </div>
           </div>
           <p className="span-2" style={{ margin: 0 }}>
-            <strong>{exportStats.count}</strong> item{exportStats.count === 1 ? '' : 's'}, total{' '}
+            <strong>{exportStats.count}</strong> {exportStats.count === 1 ? t('item') : t('items')}{t(', total')}{' '}
             <strong>{exportStats.total.toFixed(2)}</strong> {preferred}
           </p>
           {exportRangeNotes.map((n) => (
@@ -802,33 +798,32 @@ export default function Orders() {
           ))}
           {(exportStats.missingPrice > 0 || exportStats.missingSupplier > 0) && (
             <p className="muted span-2" style={{ margin: 0 }}>
-              Needs attention: {exportStats.missingPrice} without a price (blank Total, not in the total above),{' '}
-              {exportStats.missingSupplier} without a supplier.
+              {t('Needs attention:')} {exportStats.missingPrice} {t('without a price (blank Total, not in the total above),')}{' '}
+              {exportStats.missingSupplier} {t('without a supplier.')}
             </p>
           )}
         </div>
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowExport(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button type="button" className="secondary" disabled={exportStats.count === 0} onClick={handleExportPerSupplier}>
-            One file per supplier
+            {t('One file per supplier')}
           </button>
           <button type="submit" disabled={exportStats.count === 0}>
-            Export
+            {t('Export')}
           </button>
         </div>
       </FormPanel>
 
       <FormPanel open={showBoughtExport} onClose={() => setShowBoughtExport(false)} onSubmit={handleExportPurchases}>
-        <h2>Export bought items</h2>
+        <h2>{t('Export bought items')}</h2>
         <p className="muted" style={{ marginTop: -8 }}>
-          Every purchase you logged, dismissed ones included. Pick one or more suppliers to export just theirs;
-          leave it empty to export everything.
+          {t('Every purchase you logged, dismissed ones included. Pick one or more suppliers to export just theirs; leave it empty to export everything.')}
         </p>
         <div className="form-grid">
           <div className="span-2">
-            <strong>Suppliers</strong>
+            <strong>{t('Suppliers')}</strong>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
               {boughtExportSupplierOptions.map((o) => (
                 <button
@@ -843,30 +838,29 @@ export default function Orders() {
             </div>
           </div>
           <p className="span-2" style={{ margin: 0 }}>
-            <strong>{boughtExportRows.length}</strong> entr{boughtExportRows.length === 1 ? 'y' : 'ies'}, total{' '}
+            <strong>{boughtExportRows.length}</strong> {boughtExportRows.length === 1 ? t('entry') : t('entries')}{t(', total')}{' '}
             <strong>{boughtExportSpent.toFixed(2)}</strong> {preferred}
           </p>
         </div>
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowBoughtExport(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button type="submit" disabled={boughtExportRows.length === 0}>
-            Export
+            {t('Export')}
           </button>
         </div>
       </FormPanel>
 
       <FormPanel open={showBoughtForm} onClose={() => setShowBoughtForm(false)} onSubmit={handleLogCart}>
-        <h2>Log a purchase</h2>
+        <h2>{t('Log a purchase')}</h2>
         <p className="muted" style={{ marginTop: -8 }}>
-          Everything bought in one order. Add the items, check the quantities, and enter what you really paid to
-          log any difference as one discrepancy.
+          {t('Everything bought in one order. Add the items, check the quantities, and enter what you really paid to log any difference as one discrepancy.')}
         </p>
         <div className="form-grid">
           {exportSupplierOptions.length > 0 && (
             <div className="span-2">
-              <span className="muted" style={{ fontSize: 13 }}>Add everything still to buy from</span>
+              <span className="muted" style={{ fontSize: 13 }}>{t('Add everything still to buy from')}</span>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
                 {exportSupplierOptions.map((o) => (
                   <button key={o.key} type="button" className="chip" onClick={() => addSupplierToCart(o.key)}>
@@ -878,7 +872,7 @@ export default function Orders() {
           )}
           <div className="span-2">
             <label className="secondary" style={{ display: 'inline-block', cursor: 'pointer', padding: '6px 12px' }}>
-              Import from an order CSV
+              {t('Import from an order CSV')}
               <input type="file" accept=".csv,text/csv" onChange={handleImportFile} style={{ display: 'none' }} />
             </label>
             {importStatus && (
@@ -891,8 +885,8 @@ export default function Orders() {
                 <span style={{ flex: 1, minWidth: 0, fontSize: 13 }}>
                   {item.line.name || item.line.sku} <span className="muted">× {item.line.quantity}</span>
                 </span>
-                <select value="" onChange={(e) => assignUnmatched(item, e.target.value)} aria-label="Product for this line" style={{ width: 200 }}>
-                  <option value="">Pick a product…</option>
+                <select value="" onChange={(e) => assignUnmatched(item, e.target.value)} aria-label={t('Product for this line')} style={{ width: 200 }}>
+                  <option value="">{t('Pick a product…')}</option>
                   {[...products]
                     .sort((a, b) => a.name.localeCompare(b.name))
                     .map((pr) => (
@@ -901,19 +895,19 @@ export default function Orders() {
                       </option>
                     ))}
                 </select>
-                <button type="button" className="link-btn danger" onClick={() => assignUnmatched(item, '')} aria-label="Skip this line">
-                  Skip
+                <button type="button" className="link-btn danger" onClick={() => assignUnmatched(item, '')} aria-label={t('Skip this line')}>
+                  {t('Skip')}
                 </button>
               </div>
             ))}
           </div>
           <label className="span-2">
-            Add a product
+            {t('Add a product')}
             <input
               type="search"
               value={boughtSearch}
               onChange={(e) => setBoughtSearch(e.target.value)}
-              placeholder="Search by name, SKU, supplier…"
+              placeholder={t('Search by name, SKU, supplier…')}
             />
           </label>
           {categoryFilter && (
@@ -923,15 +917,15 @@ export default function Orders() {
                 checked={boughtAllCategories}
                 onChange={(e) => setBoughtAllCategories(e.target.checked)}
               />
-              Show all categories (now showing only {subcategoryFilter || categoryFilter})
+              {t('Show all categories (now showing only {name})', { name: subcategoryFilter || categoryFilter })}
             </label>
           )}
-          <select className="span-2" value="" onChange={(e) => selectBoughtProduct(e.target.value)} aria-label="Product to add">
+          <select className="span-2" value="" onChange={(e) => selectBoughtProduct(e.target.value)} aria-label={t('Product to add')}>
             <option value="" disabled>
-              {boughtOptions.needed.length + boughtOptions.rest.length === 0 ? 'No matching products' : 'Choose a product to add…'}
+              {boughtOptions.needed.length + boughtOptions.rest.length === 0 ? t('No matching products') : t('Choose a product to add…')}
             </option>
             {boughtOptions.needed.length > 0 && (
-              <optgroup label="Still to buy">
+              <optgroup label={t('Still to buy')}>
                 {boughtOptions.needed.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({computeToBuy(p, productTypes).value})
@@ -940,7 +934,7 @@ export default function Orders() {
               </optgroup>
             )}
             {boughtOptions.rest.length > 0 && (
-              <optgroup label="Everything else">
+              <optgroup label={t('Everything else')}>
                 {boughtOptions.rest.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -950,15 +944,15 @@ export default function Orders() {
             )}
           </select>
           <div className="span-2" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {cartLines.length === 0 && <span className="muted">Nothing in the cart yet.</span>}
+            {cartLines.length === 0 && <span className="muted">{t('Nothing in the cart yet.')}</span>}
             {cartLines.map((l) => (
               <div key={l.key} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   {l.product.name}
                   {l.unitsPer > 1 && (
-                    <span className="muted"> · packs of {l.unitsPer} (+{l.quantity * l.unitsPer} to stock)</span>
+                    <span className="muted"> {t('· packs of {size} (+{n} to stock)', { size: l.unitsPer, n: l.quantity * l.unitsPer })}</span>
                   )}
-                  {l.spool && <span className="muted"> · meters</span>}
+                  {l.spool && <span className="muted"> {t('· meters')}</span>}
                 </span>
                 <input
                   type="number"
@@ -966,7 +960,7 @@ export default function Orders() {
                   step={l.spool ? 'any' : '1'}
                   value={l.raw}
                   onChange={(e) => setCartQuantity(l.key, e.target.value)}
-                  aria-label={`Quantity of ${l.product.name}`}
+                  aria-label={t('Quantity of {name}', { name: l.product.name })}
                   style={{ width: 80 }}
                 />
                 <span style={{ width: 84, textAlign: 'end' }}>{l.cost.toFixed(2)}</span>
@@ -974,7 +968,7 @@ export default function Orders() {
                   type="button"
                   className="link-btn danger"
                   onClick={() => setCart(cart.filter((x) => x.productId !== l.key))}
-                  aria-label={`Remove ${l.product.name}`}
+                  aria-label={t('Remove {name}', { name: l.product.name })}
                 >
                   ✕
                 </button>
@@ -984,10 +978,10 @@ export default function Orders() {
           {cartLines.length > 0 && (
             <>
               <p className="span-2" style={{ margin: 0 }}>
-                Items add up to <strong>{cartTotal.toFixed(2)}</strong> {preferred}
+                {t('Items add up to')} <strong>{cartTotal.toFixed(2)}</strong> {preferred}
               </p>
               <label>
-                Actually paid ({preferred}, optional)
+                {t('Actually paid ({currency}, optional)', { currency: preferred })}
                 <input
                   type="number"
                   min="0"
@@ -999,7 +993,7 @@ export default function Orders() {
               </label>
               {Math.abs(cartDiscrepancy) > 0.005 && (
                 <p className="muted span-2" style={{ margin: 0 }}>
-                  Logged as one extra line, "Cart discrepancy": {cartDiscrepancy > 0 ? '+' : ''}
+                  {t('Logged as one extra line, "Cart discrepancy":')} {cartDiscrepancy > 0 ? '+' : ''}
                   {cartDiscrepancy.toFixed(2)} {preferred}.
                 </p>
               )}
@@ -1008,17 +1002,17 @@ export default function Orders() {
         </div>
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowBoughtForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button type="submit" disabled={!cartValid}>
-            Log {cartLines.length > 1 ? `cart (${cartLines.length} items)` : 'purchase'}
+            {cartLines.length > 1 ? t('Log cart ({length} items)', { length: cartLines.length }) : t('Log purchase')}
           </button>
         </div>
       </FormPanel>
 
-      <h2>Student requests</h2>
+      <h2>{t('Student requests')}</h2>
       <p className="muted" style={{ marginTop: -8 }}>
-        Submitted from the request-a-product page - accept adds it to Inventory and Orders, decline removes it.
+        {t('Submitted from the request-a-product page - accept adds it to Inventory and Orders, decline removes it.')}
       </p>
       <ProductTable
         products={filteredRequests}
@@ -1032,7 +1026,7 @@ export default function Orders() {
         showToBuy
         showTotal
         showRequestedBy
-        emptyMessage="No pending requests."
+        emptyMessage={t('No pending requests.')}
       />
     </div>
   )

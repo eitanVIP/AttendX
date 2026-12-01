@@ -14,6 +14,8 @@ import { todayISO } from '../lib/calc'
 import BlockedPrompt from '../components/BlockedPrompt'
 import SendBackPrompt from '../components/SendBackPrompt'
 import { EMPTY_TASK, becameDone, completionFields, firstDoneStatus, isBlockedStatus, moveBlockedReason, prerequisiteCandidates, scheduleBlockedReason, statusOf, taskDateLabel, useTaskData, useTaskRequests, waitingOn, waitingParts, isOldDone, duplicateOf, projectNames } from '../lib/tasks'
+import { t } from '../lib/i18n'
+import { dataLabel, taskTitle } from '../lib/dataLabels'
 
 // Admin task management: a board (a column per status) or a list over the
 // same tasks. Students see their own on My Tasks; students flagged as task
@@ -53,7 +55,7 @@ export default function Tasks() {
   }
   const { data: systems } = useSystems(team?.id)
   // The inventory is only read when a task needs parts or the form is open.
-  const needStock = tasks.some((t) => (t.partIds || []).length > 0) || showForm
+  const needStock = tasks.some((tx) => (tx.partIds || []).length > 0) || showForm
   const { data: products } = useProducts(needStock ? team?.id : null)
   const partsFor = (task) => waitingParts(task, products, team?.productTypes || [])
   const requests = useTaskRequests(db, team?.id, null)
@@ -67,7 +69,7 @@ export default function Tasks() {
   // Tasks a task lead changed (or that were made while Google Calendar wasn't
   // connected) get their calendar entry brought up to date when an admin
   // opens this page. Keyed on which tasks are stale so it can't loop.
-  const staleKey = staleCalendarTasks(tasks).map((t) => t.id).join(',')
+  const staleKey = staleCalendarTasks(tasks).map((tx) => tx.id).join(',')
   useEffect(() => {
     if (loading || !staleKey || !team?.id) return
     syncStaleTaskCalendars(team.id, tasks, students)
@@ -77,15 +79,15 @@ export default function Tasks() {
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase()
     return tasks
-      .filter((t) => assignee === 'all' || (assignee === 'none' ? !t.assigneeId : t.assigneeId === assignee))
-      .filter((t) => division === 'all' || (division === 'none' ? !t.division : t.division === division))
-      .filter((t) => system === 'all' || (system === 'none' ? !t.systemId : t.systemId === system))
-      .filter((t) => project === 'all' || (project === 'none' ? !t.project : t.project === project))
-      .filter((t) => !q || `${t.title} ${t.description || ''}`.toLowerCase().includes(q))
-      .filter((t) => view === 'stats' || showOld || !isOldDone(t, statuses))
+      .filter((tx) => assignee === 'all' || (assignee === 'none' ? !tx.assigneeId : tx.assigneeId === assignee))
+      .filter((tx) => division === 'all' || (division === 'none' ? !tx.division : tx.division === division))
+      .filter((tx) => system === 'all' || (system === 'none' ? !tx.systemId : tx.systemId === system))
+      .filter((tx) => project === 'all' || (project === 'none' ? !tx.project : tx.project === project))
+      .filter((tx) => !q || `${tx.title} ${tx.description || ''}`.toLowerCase().includes(q))
+      .filter((tx) => view === 'stats' || showOld || !isOldDone(tx, statuses))
   }, [tasks, assignee, division, system, project, search, view, showOld, statuses])
   const projectList = projectNames(tasks)
-  const hiddenOld = tasks.filter((t) => isOldDone(t, statuses)).length
+  const hiddenOld = tasks.filter((tx) => isOldDone(tx, statuses)).length
 
   function startNew() {
     setFormError('')
@@ -99,6 +101,7 @@ export default function Tasks() {
     setEditing(task)
     setForm({
       title: task.title || '',
+      titleEn: task.titleEn || '',
       description: task.description || '',
       assigneeId: task.assigneeId || '',
       startDate: task.startDate || '',
@@ -124,7 +127,7 @@ export default function Tasks() {
     if (!task.title) return
     task.blockedReason = isBlockedStatus(statuses, task.statusId) ? (task.blockedReason || '').trim() : ''
     if (isBlockedStatus(statuses, task.statusId) && !task.blockedReason) {
-      setFormError('Say why it is blocked.')
+      setFormError(t('Say why it is blocked.'))
       return
     }
     // Choosing a later status for a waiting task is refused. A task that is
@@ -143,10 +146,10 @@ export default function Tasks() {
       return
     }
     setFormError('')
-    const waiting = [...waitingOn({ ...task, id: editing?.id }, tasks, statuses).map((t) => `"${t.title}"`), ...partsFor(task).map((p) => `the part "${p.name}"`)]
+    const waiting = [...waitingOn({ ...task, id: editing?.id }, tasks, statuses).map((tx) => `"${taskTitle(tx)}"`), ...partsFor(task).map((p) => `the part "${p.name}"`)]
     if (!statusChanged && waiting.length > 0 && task.statusId !== statuses[0].id) {
       task.statusId = statuses[0].id
-      setNotice(`"${task.title}" is waiting on ${waiting.join(', ')}, so it was moved back to ${statuses[0].name}.`)
+      setNotice(t('"{title}" is waiting on {v2}, so it was moved back to {name}.', { title: task.title, v2: waiting.join(', '), name: statuses[0].name }))
       setTimeout(() => setNotice(''), 8000)
     }
     if (statuses.find((s) => s.id === task.statusId)?.done) task.doneRequested = false
@@ -165,12 +168,12 @@ export default function Tasks() {
   function handleDuplicate() {
     createTask(team.id, duplicateOf(editing, statuses[0].id), students.find((s) => s.id === editing.assigneeId)?.fullName || '')
     setShowForm(false)
-    setInfo(`Duplicated "${editing.title}".`)
+    setInfo(t('Duplicated "{title}".', { title: editing.title }))
     setTimeout(() => setInfo(''), 6000)
   }
 
   async function handleDelete() {
-    if (!confirm(`Delete "${editing.title}"?`)) return
+    if (!confirm(t('Delete "{title}"?', { title: editing.title }))) return
     await deleteTask(team.id, editing)
     setShowForm(false)
   }
@@ -208,7 +211,7 @@ export default function Tasks() {
   function approveDone(task) {
     const done = firstDoneStatus(statuses)
     if (!done) {
-      setNotice('Mark one of the statuses as Finished first.')
+      setNotice(t('Mark one of the statuses as Finished first.'))
       return
     }
     handleMove(task, done.id)
@@ -230,7 +233,7 @@ export default function Tasks() {
     if (!task.repeat) return
     const created = await spawnRecurringTask(team.id, task, statuses[0].id, students).catch(() => null)
     if (created) {
-      setInfo(`Next "${task.title}" created: ${taskDateLabel(created)}`)
+      setInfo(t('Next "{title}" created: {v2}', { title: task.title, v2: taskDateLabel(created) }))
       setTimeout(() => setInfo(''), 8000)
     }
   }
@@ -296,13 +299,13 @@ export default function Tasks() {
   }
 
   function removeStatusRow(row) {
-    const inUse = tasks.filter((t) => statusOf(t, statuses).id === row.id).length
+    const inUse = tasks.filter((tx) => statusOf(tx, statuses).id === row.id).length
     if (inUse > 0) {
-      setStatusError(`"${row.name}" still has ${inUse} task${inUse === 1 ? '' : 's'} - move them to another status first.`)
+      setStatusError(inUse === 1 ? t('"{name}" still has 1 task - move it to another status first.', { name: row.name }) : t('"{name}" still has {inUse} tasks - move them to another status first.', { name: row.name, inUse }))
       return
     }
     if (statusRows.length <= 1) {
-      setStatusError('Keep at least one status.')
+      setStatusError(t('Keep at least one status.'))
       return
     }
     setStatusError('')
@@ -313,29 +316,29 @@ export default function Tasks() {
     e.preventDefault()
     const clean = statusRows.map((s) => ({ ...s, name: s.name.trim(), done: !!s.done, blocked: !!s.blocked })).filter((s) => s.name)
     if (clean.length === 0) {
-      setStatusError('Keep at least one status.')
+      setStatusError(t('Keep at least one status.'))
       return
     }
     if (new Set(clean.map((s) => s.name.toLowerCase())).size !== clean.length) {
-      setStatusError('Two statuses have the same name.')
+      setStatusError(t('Two statuses have the same name.'))
       return
     }
     updateTaskStatuses(team.id, clean)
     setShowStatuses(false)
   }
 
-  if (loading) return <div className="page-loading">Loading tasks…</div>
+  if (loading) return <div className="page-loading">{t('Loading tasks…')}</div>
 
   return (
     <div className="page">
       <div className="page-header">
-        <h2>Tasks</h2>
+        <h2>{t('Tasks')}</h2>
         <div className="page-header-actions tasks-header-actions">
           <button type="button" className="secondary" onClick={openStatuses}>
-            Statuses
+            {t('Statuses')}
           </button>
           <button type="button" onClick={startNew}>
-            + New task
+            {t('+ New task')}
           </button>
         </div>
       </div>
@@ -358,21 +361,21 @@ export default function Tasks() {
       />
 
       <div className="task-toolbar" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        <input className="task-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tasks…" style={{ maxWidth: 220 }} />
+        <input className="task-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search tasks…')} style={{ maxWidth: 220 }} />
         <button type="button" className="secondary task-filter-toggle" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>
-          Filters{activeFilters > 0 ? ` (${activeFilters})` : ''}
+          {t('Filters')}{activeFilters > 0 ? ` (${activeFilters})` : ''}
         </button>
         {activeFilters > 0 && (
           <button type="button" className="link-btn task-clear-filters" onClick={clearFilters}>
-            Clear filters
+            {t('Clear filters')}
           </button>
         )}
         <TaskViewTabs view={view} onChange={setView} />
         {showFilters && (
         <div className="task-filters task-filters-open task-filters-panel">
-        <select value={assignee} onChange={(e) => setAssignee(e.target.value)} aria-label="Filter by assignee">
-          <option value="all">Everyone</option>
-          <option value="none">Unassigned</option>
+        <select value={assignee} onChange={(e) => setAssignee(e.target.value)} aria-label={t('Filter by assignee')}>
+          <option value="all">{t('Everyone')}</option>
+          <option value="none">{t('Unassigned')}</option>
           {students.map((s) => (
             <option key={s.id} value={s.id}>
               {s.fullName}
@@ -380,20 +383,20 @@ export default function Tasks() {
           ))}
         </select>
         {divisions.length > 0 && (
-          <select value={division} onChange={(e) => setDivision(e.target.value)} aria-label="Filter by division">
-            <option value="all">All divisions</option>
-            <option value="none">No division</option>
+          <select value={division} onChange={(e) => setDivision(e.target.value)} aria-label={t('Filter by division')}>
+            <option value="all">{t('All divisions')}</option>
+            <option value="none">{t('No division')}</option>
             {divisions.map((d) => (
               <option key={d} value={d}>
-                {d}
+                {dataLabel(d)}
               </option>
             ))}
           </select>
         )}
         {systems.length > 0 && (
-          <select value={system} onChange={(e) => setSystem(e.target.value)} aria-label="Filter by robot system">
-            <option value="all">All systems</option>
-            <option value="none">No system</option>
+          <select value={system} onChange={(e) => setSystem(e.target.value)} aria-label={t('Filter by robot system')}>
+            <option value="all">{t('All systems')}</option>
+            <option value="none">{t('No system')}</option>
             {systems.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -402,9 +405,9 @@ export default function Tasks() {
           </select>
         )}
         {projectList.length > 0 && (
-          <select value={project} onChange={(e) => setProject(e.target.value)} aria-label="Filter by project">
-            <option value="all">All projects</option>
-            <option value="none">No project</option>
+          <select value={project} onChange={(e) => setProject(e.target.value)} aria-label={t('Filter by project')}>
+            <option value="all">{t('All projects')}</option>
+            <option value="none">{t('No project')}</option>
             {projectList.map((p) => (
               <option key={p} value={p}>
                 {p}
@@ -415,7 +418,7 @@ export default function Tasks() {
         {(hiddenOld > 0 || showOld) && (
           <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
             <input type="checkbox" checked={showOld} onChange={(e) => setShowOld(e.target.checked)} />
-            Show finished over 2 weeks ago{hiddenOld > 0 && !showOld ? ` (${hiddenOld} hidden)` : ''}
+            {t('Show finished over 2 weeks ago')}{hiddenOld > 0 && !showOld ? t(' ({hiddenOld} hidden)', { hiddenOld }) : ''}
           </label>
         )}
         </div>
@@ -448,36 +451,36 @@ export default function Tasks() {
         products={products}
         systems={systems}
         projects={projectList}
-        comments={tasks.find((t) => t.id === editing?.id)?.comments || []}
+        comments={tasks.find((tx) => tx.id === editing?.id)?.comments || []}
         onAddComment={(text) => commentOnTask(team.id, editing.id, text)}
-        history={tasks.find((t) => t.id === editing?.id)?.history || []}
+        history={tasks.find((tx) => tx.id === editing?.id)?.history || []}
         editing={!!editing}
         onDelete={editing ? handleDelete : undefined}
         onDuplicate={editing ? handleDuplicate : undefined}
       />
 
       <FormPanel open={showStatuses} onClose={() => setShowStatuses(false)} onSubmit={handleSaveStatuses}>
-        <h3>Task statuses</h3>
+        <h3>{t('Task statuses')}</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {statusRows.map((row, i) => (
             <div key={row.id} className="status-row" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <input value={row.name} onChange={(e) => updateStatusRow(row.id, { name: e.target.value })} aria-label="Status name" style={{ flex: 1 }} />
-              <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 13, whiteSpace: 'nowrap' }} title="Tasks in a finished status are never shown as overdue">
+              <input value={row.name} onChange={(e) => updateStatusRow(row.id, { name: e.target.value })} aria-label={t('Status name')} style={{ flex: 1 }} />
+              <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 13, whiteSpace: 'nowrap' }} title={t('Tasks in a finished status are never shown as overdue')}>
                 <input type="checkbox" checked={!!row.done} onChange={(e) => updateStatusRow(row.id, { done: e.target.checked })} style={{ width: 'auto' }} />
-                Finished
+                {t('Finished')}
               </label>
-              <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 13, whiteSpace: 'nowrap' }} title="Moving a task here asks why it is blocked">
+              <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 13, whiteSpace: 'nowrap' }} title={t('Moving a task here asks why it is blocked')}>
                 <input type="checkbox" checked={!!row.blocked} onChange={(e) => updateStatusRow(row.id, { blocked: e.target.checked })} style={{ width: 'auto' }} />
-                Blocked
+                {t('Blocked')}
               </label>
-              <button type="button" className="link-btn" onClick={() => moveStatusRow(i, -1)} disabled={i === 0} aria-label="Move up">
+              <button type="button" className="link-btn" onClick={() => moveStatusRow(i, -1)} disabled={i === 0} aria-label={t('Move up')}>
                 ↑
               </button>
-              <button type="button" className="link-btn" onClick={() => moveStatusRow(i, 1)} disabled={i === statusRows.length - 1} aria-label="Move down">
+              <button type="button" className="link-btn" onClick={() => moveStatusRow(i, 1)} disabled={i === statusRows.length - 1} aria-label={t('Move down')}>
                 ↓
               </button>
               <button type="button" className="link-btn danger" onClick={() => removeStatusRow(row)}>
-                Remove
+                {t('Remove')}
               </button>
             </div>
           ))}
@@ -488,14 +491,14 @@ export default function Tasks() {
           style={{ alignSelf: 'flex-start', marginTop: 8 }}
           onClick={() => setStatusRows([...statusRows, { id: `s-${Date.now().toString(36)}`, name: '' }])}
         >
-          + Add a status
+          {t('+ Add a status')}
         </button>
         {statusError && <span className="form-error">{statusError}</span>}
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowStatuses(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">Save</button>
+          <button type="submit">{t('Save')}</button>
         </div>
       </FormPanel>
     </div>

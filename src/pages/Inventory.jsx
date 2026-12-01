@@ -9,6 +9,7 @@ import { DEFAULT_CURRENCY_RATES } from '../lib/currency'
 import { addProduct, deleteProduct, importProducts, updateProduct } from '../lib/actions'
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { downloadCSV, parseProductImport, PRODUCT_IMPORT_HEADERS } from '../lib/csv'
+import { t } from '../lib/i18n'
 
 export default function Inventory() {
   const { team } = useAuth()
@@ -73,7 +74,7 @@ export default function Inventory() {
     }
     if (!editingId) {
       const dup = findDuplicateProduct(products, payload.name, null)
-      if (dup && !confirm(`A product named "${dup.name}" already exists. Add this one anyway?`)) return
+      if (dup && !confirm(t('A product named "{name}" already exists. Add this one anyway?', { name: dup.name }))) return
     }
     if (editingId) {
       updateProduct(team.id, editingId, payload)
@@ -88,7 +89,7 @@ export default function Inventory() {
   }
 
   async function handleDelete(product) {
-    if (!confirm('Remove this product? It disappears from both Inventory and Orders.')) return
+    if (!confirm(t('Remove this product? It disappears from both Inventory and Orders.'))) return
     await deleteProduct(team.id, product)
   }
 
@@ -136,19 +137,19 @@ export default function Inventory() {
     setImportResult(`Imported ${parsed.length} product${parsed.length === 1 ? '' : 's'}.`)
   }
 
-  if (loading) return <div className="page-loading">Loading inventory…</div>
+  if (loading) return <div className="page-loading">{t('Loading inventory…')}</div>
 
   return (
     <div className="page">
       <div className="page-toolbar scrolls-on-phone">
         <div className="page-header">
-          <h1>Inventory</h1>
+          <h1>{t('Inventory')}</h1>
           <div className="page-header-actions">
             <button type="button" className="secondary" onClick={handleExport}>
-              Export CSV
+              {t('Export CSV')}
             </button>
             <button type="button" className="secondary" onClick={() => fileInputRef.current?.click()}>
-              Import CSV
+              {t('Import CSV')}
             </button>
             <input
               ref={fileInputRef}
@@ -157,7 +158,7 @@ export default function Inventory() {
               onChange={handleImportFile}
               style={{ display: 'none' }}
             />
-            <button onClick={startNew}>+ Add product</button>
+            <button onClick={startNew}>{t('+ Add product')}</button>
           </div>
         </div>
 
@@ -177,7 +178,7 @@ export default function Inventory() {
       {importErrors && (
         <div className="form-error" style={{ marginBottom: 16 }}>
           <strong>
-            Couldn't import that file - fix {importErrors.length === 1 ? 'this' : 'these'} and try again:
+            {t('Couldn\'t import that file - fix')} {importErrors.length === 1 ? 'this' : 'these'} {t('and try again:')}
           </strong>
           <ul style={{ margin: '4px 0 0', paddingInlineStart: 18 }}>
             {importErrors.map((err, i) => (

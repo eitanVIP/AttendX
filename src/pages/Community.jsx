@@ -6,6 +6,7 @@ import { useCommunityLogs, useCommunitySettings, useStudents } from '../lib/fire
 import { formatDate, todayISO } from '../lib/calc'
 import { deleteCommunityLog } from '../lib/actions'
 import { downloadCSV } from '../lib/csv'
+import { t } from '../lib/i18n'
 
 // Same shape as a log's own `date` field (local YYYY-MM-DD), so a period is
 // just a plain string comparison against it.
@@ -48,7 +49,7 @@ export default function Community() {
   const target = Number(settings.hoursTarget) || 0
   const studentsById = useMemo(() => Object.fromEntries(students.map((s) => [s.id, s])), [students])
   const activeStudents = useMemo(() => students.filter((s) => s.active), [students])
-  const studentName = (id) => studentsById[id]?.fullName || 'Removed student'
+  const studentName = (id) => studentsById[id]?.fullName || t('Removed student')
 
   // Settings' own order first, then any type a log still uses that's since
   // been removed from Settings, so old hours never silently drop out.
@@ -133,20 +134,20 @@ export default function Community() {
   }
 
   async function handleDelete(log) {
-    if (!confirm(`Delete this entry (${studentName(log.studentId)}, ${log.hours}h, ${log.type}, ${formatDate(log.date)})?`)) return
+    if (!confirm(t('Delete this entry ({v1}, {hours}h, {type}, {v4})?', { v1: studentName(log.studentId), hours: log.hours, type: log.type, v4: formatDate(log.date) }))) return
     await deleteCommunityLog(team.id, log)
   }
 
-  if (studentsLoading || logsLoading || settingsLoading) return <div className="page-loading">Loading community hours…</div>
+  if (studentsLoading || logsLoading || settingsLoading) return <div className="page-loading">{t('Loading community hours…')}</div>
 
   return (
     <div className="page">
       <div className="page-toolbar">
         <div className="page-header">
-          <h1>Community hours</h1>
+          <h1>{t('Community hours')}</h1>
           <div className="page-header-actions">
             <button className="secondary" onClick={exportCSV} disabled={filtered.length === 0}>
-              Export CSV
+              {t('Export CSV')}
             </button>
           </div>
         </div>
@@ -154,19 +155,19 @@ export default function Community() {
         <div className="filter-row">
           {PERIODS.map((p) => (
             <button key={p.key} className={period === p.key ? 'chip active' : 'chip'} onClick={() => setPeriod(p.key)}>
-              {p.label}
+              {t(p.label)}
             </button>
           ))}
-          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Community type">
-            <option value="all">All types</option>
-            {types.map((t) => (
-              <option key={t} value={t}>
-                {t}
+          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label={t('Community type')}>
+            <option value="all">{t('All types')}</option>
+            {types.map((tx) => (
+              <option key={tx} value={tx}>
+                {tx}
               </option>
             ))}
           </select>
-          <select value={studentFilter} onChange={(e) => setStudentFilter(e.target.value)} aria-label="Student">
-            <option value="all">All students</option>
+          <select value={studentFilter} onChange={(e) => setStudentFilter(e.target.value)} aria-label={t('Student')}>
+            <option value="all">{t('All students')}</option>
             {students.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.fullName}
@@ -178,64 +179,64 @@ export default function Community() {
 
       {types.length === 0 && (
         <p className="muted">
-          No community types set up yet - add them in <Link to="/settings">Settings</Link> so students can start logging.
+          {t('No community types set up yet - add them in')} <Link to="/settings">{t('Settings')}</Link> {t('so students can start logging.')}
         </p>
       )}
 
       <div className="stat-cards">
         <div className="card stat-card">
-          <span className="stat-label">Hours logged</span>
+          <span className="stat-label">{t('Hours logged')}</span>
           <span className="stat-value">{formatHours(totalHours)}</span>
           <span className="muted">
-            {filtered.length} entr{filtered.length === 1 ? 'y' : 'ies'}
+            {filtered.length === 1 ? t('1 entry') : t('{n} entries', { n: filtered.length })}
           </span>
         </div>
         <div className="card stat-card">
-          <span className="stat-label">Students who logged</span>
+          <span className="stat-label">{t('Students who logged')}</span>
           <span className="stat-value">{studentsWhoLogged}</span>
-          <span className="muted">of {activeStudents.length} active</span>
+          <span className="muted">{t('of {n} active', { n: activeStudents.length })}</span>
         </div>
         <div className="card stat-card">
-          <span className="stat-label">{studentFilter === 'all' ? 'Avg. per active student' : 'Hours for this student'}</span>
+          <span className="stat-label">{studentFilter === 'all' ? t('Avg. per active student') : t('Hours for this student')}</span>
           <span className="stat-value">{avgOver ? formatHours(totalHours / avgOver) : '—'}</span>
-          <span className="muted">hours</span>
+          <span className="muted">{t('hours')}</span>
         </div>
         {target > 0 && (
           <div className="card stat-card">
-            <span className="stat-label">Met the target</span>
+            <span className="stat-label">{t('Met the target')}</span>
             <span className="stat-value">
               {metTarget}/{activeStudents.length}
             </span>
-            <span className="muted">{target} hrs required · all time</span>
+            <span className="muted">{target} {t('hrs required · all time')}</span>
           </div>
         )}
       </div>
 
       <div className="dashboard-columns">
         <div className="dashboard-col">
-          <h3>Hours by type</h3>
+          <h3>{t('Hours by type')}</h3>
           <div className="card bar-chart">
             {byType.map((r) => (
               <button
                 key={r.type}
                 type="button"
                 className={`bar-row bar-row-button${typeFilter === r.type ? ' active' : ''}`}
-                title={`${r.entries} entries · ${r.students} student${r.students === 1 ? '' : 's'}`}
+                title={r.students === 1 ? t('{entries} entries · 1 student', { entries: r.entries }) : t('{entries} entries · {students} students', { entries: r.entries, students: r.students })}
                 onClick={() => setTypeFilter(typeFilter === r.type ? 'all' : r.type)}
               >
                 <span className="bar-row-name">{r.type}</span>
                 <span className="bar-row-track">
                   <span className="bar-row-fill" style={{ width: `${(r.hours / maxTypeHours) * 100}%` }} />
                 </span>
-                <span className="bar-row-value">{formatHours(r.hours)}h</span>
+                <span className="bar-row-value">{formatHours(r.hours)}{t('h')}</span>
               </button>
             ))}
-            {byType.length === 0 && <p className="muted">No types yet.</p>}
+            {byType.length === 0 && <p className="muted">{t('No types yet.')}</p>}
           </div>
         </div>
 
         <div className="dashboard-col">
-          <h3>{target > 0 ? `Hours by student (target ${target}h)` : 'Hours by student'}</h3>
+          <h3>{target > 0 ? t('Hours by student (target {target}h)', { target }) : t('Hours by student')}</h3>
           <div className="card bar-chart">
             {byStudent.map((r) => (
               <Link to={`/students/${r.id}`} key={r.id} className="bar-row">
@@ -243,34 +244,34 @@ export default function Community() {
                 <span className="bar-row-track">
                   <span className="bar-row-fill" style={{ width: `${(r.total / maxStudentHours) * 100}%` }} />
                 </span>
-                <span className="bar-row-value">{formatHours(r.total)}h</span>
+                <span className="bar-row-value">{formatHours(r.total)}{t('h')}</span>
               </Link>
             ))}
-            {byStudent.length === 0 && <p className="muted">No students yet.</p>}
+            {byStudent.length === 0 && <p className="muted">{t('No students yet.')}</p>}
           </div>
         </div>
       </div>
 
-      <h3>Who did what</h3>
+      <h3>{t('Who did what')}</h3>
       <DataTable cards
         columns={[
           {
             key: 'student',
-            header: 'Student',
+            header: t('Student'),
             sticky: 'left',
             cell: (r) => <Link to={`/students/${r.id}`}>{studentName(r.id)}</Link>,
           },
-          ...shownTypes.map((t) => ({
-            key: `type-${t}`,
-            header: t,
+          ...shownTypes.map((tx) => ({
+            key: `type-${tx}`,
+            header: tx,
             phoneHide: true,
             align: 'center',
-            cell: (r) => (r.byType[t] ? formatHours(r.byType[t]) : <span className="muted">—</span>),
-            footerCell: (data) => formatHours(data.byType[t] || 0),
+            cell: (r) => (r.byType[tx] ? formatHours(r.byType[tx]) : <span className="muted">—</span>),
+            footerCell: (data) => formatHours(data.byType[tx] || 0),
           })),
           {
             key: 'total',
-            header: 'Total',
+            header: t('Total'),
             align: 'center',
             cell: (r) => <strong>{formatHours(r.total)}</strong>,
             footerCell: (data) => <strong>{formatHours(data.total)}</strong>,
@@ -279,7 +280,7 @@ export default function Community() {
             ? [
                 {
                   key: 'target',
-                  header: 'All-time vs target',
+                  header: t('All-time vs target'),
                   phoneHide: true,
                   nowrap: true,
                   cell: (r) => {
@@ -296,7 +297,7 @@ export default function Community() {
             : []),
           {
             key: 'last',
-            header: 'Last logged',
+            header: t('Last logged'),
             phoneHide: true,
             nowrap: true,
             cellClassName: 'muted',
@@ -309,35 +310,35 @@ export default function Community() {
           total: totalHours,
           byType: Object.fromEntries(byType.map((r) => [r.type, r.hours])),
         }}
-        emptyMessage="No students yet."
+        emptyMessage={t('No students yet.')}
       />
 
-      <h3>All entries</h3>
+      <h3>{t('All entries')}</h3>
       <DataTable cards
         columns={[
-          { key: 'date', header: 'Date', nowrap: true, cell: (l) => formatDate(l.date) },
+          { key: 'date', header: t('Date'), nowrap: true, cell: (l) => formatDate(l.date) },
           {
             key: 'student',
-            header: 'Student',
+            header: t('Student'),
             sticky: 'left',
             cell: (l) => <Link to={`/students/${l.studentId}`}>{studentName(l.studentId)}</Link>,
           },
-          { key: 'type', header: 'Type', cell: (l) => l.type },
-          { key: 'hours', header: 'Hours', cell: (l) => l.hours },
-          { key: 'notes', header: 'Notes', spread: true, cellClassName: 'muted', cell: (l) => l.notes || '—' },
+          { key: 'type', header: t('Type'), cell: (l) => l.type },
+          { key: 'hours', header: t('Hours'), cell: (l) => l.hours },
+          { key: 'notes', header: t('Notes'), spread: true, cellClassName: 'muted', cell: (l) => l.notes || '—' },
           {
             key: 'actions',
             header: '',
             sticky: 'right',
             cell: (l) => (
               <button className="link-btn danger" onClick={() => handleDelete(l)}>
-                Delete
+                {t('Delete')}
               </button>
             ),
           },
         ]}
         rows={filtered}
-        emptyMessage="No hours logged for these filters."
+        emptyMessage={t('No hours logged for these filters.')}
       />
     </div>
   )

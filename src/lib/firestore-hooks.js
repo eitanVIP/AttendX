@@ -121,7 +121,9 @@ const migrationFailed = new Set()
 
 export function useSessions(teamId) {
   const result = useCollection(teamId ? ['teams', teamId, 'sessions'] : null)
-  const data = useMemo(() => sortByOrder(result.data, byDate), [result.data])
+  // By date - the Attendance page has no way to move a meeting by hand, so the
+  // list always follows the calendar (same day: the order they were added).
+  const data = useMemo(() => [...result.data].sort((a, b) => byDate(a, b) || (a.order ?? 0) - (b.order ?? 0)), [result.data])
   const [, retick] = useState(0)
   const unmigrated = useMemo(() => (result.loading ? [] : data.filter((s) => !s.attendanceMigrated)), [result.loading, data])
 

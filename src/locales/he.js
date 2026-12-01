@@ -5,5 +5,13 @@
 import common from './he/common'
 import student from './he/student'
 import tasks from './he/tasks'
+import admin1 from './he/admin1'
+import admin2 from './he/admin2'
+import admin3 from './he/admin3'
+import admin4 from './he/admin4'
+import admin5 from './he/admin5'
+import admin6 from './he/admin6'
+import admin7 from './he/admin7'
+import admin8 from './he/admin8'
 
-export default { ...common, ...student, ...tasks }
+export default { ...common, ...student, ...tasks, ...admin1, ...admin2, ...admin3, ...admin4, ...admin5, ...admin6, ...admin7, ...admin8 }

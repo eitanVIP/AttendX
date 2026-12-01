@@ -1,7 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 
-// Must match the animation duration of .panel-closing in index.css.
-const EXIT_MS = 160
+// Must match the animation duration of .panel-closing in index.css. Short on
+// purpose: these forms are opened all the time, so the motion should only hint
+// at where they came from, not make anyone wait.
+const EXIT_MS = 120
+
+// Where the last tap or click landed, so a form can grow out of the thing that
+// opened it instead of appearing in the middle of the screen. Only trusted for
+// a moment: opening by keyboard or from code should not use an old position.
+let lastPress = null
+if (typeof window !== 'undefined') {
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      lastPress = { x: e.clientX, y: e.clientY, at: Date.now() }
+    },
+    true
+  )
+}
+const PRESS_FRESH_MS = 1000
 
 // An add/edit form shown as a modal dialog. Stays mounted for the length
 // of its exit animation so closing fades out instead of vanishing
@@ -26,7 +43,15 @@ export default function FormPanel({ open, onClose, children, ...formProps }) {
   // dialog its focus trap and puts the rest of the page behind it.
   useEffect(() => {
     const dialog = dialogRef.current
-    if (open && dialog && !dialog.open) dialog.showModal()
+    if (!open || !dialog || dialog.open) return
+    dialog.showModal()
+    const card = cardRef.current
+    if (card && lastPress && Date.now() - lastPress.at < PRESS_FRESH_MS) {
+      const box = card.getBoundingClientRect()
+      card.style.setProperty('--grow-from', `${lastPress.x - box.left}px ${lastPress.y - box.top}px`)
+    } else {
+      card?.style.removeProperty('--grow-from')
+    }
   }, [open, visible])
 
   if (!visible) return null

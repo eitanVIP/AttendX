@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import Logo from '../components/Logo'
 import { waitForQuota } from '../lib/quotaStatus'
+import { t } from '../lib/i18n'
 
 const RETRY_MS = 30000
 
@@ -39,18 +40,15 @@ export default function QuotaExceeded() {
     <div className="login-page">
       <div className="login-card" style={{ maxWidth: 420 }}>
         <Logo className="auth-logo" />
-        <h1>Temporarily unavailable</h1>
+        <h1>{t('Temporarily unavailable')}</h1>
         <p className="login-sub">
-          AttendX has hit its Firestore usage limit for the day. This isn't something you can fix
-          from here - the limit resets on Google's own schedule (midnight, US Pacific time).
+          {t('AttendX has hit its Firestore usage limit for the day. This isn\'t something you can fix from here - the limit resets on Google\'s own schedule (midnight, US Pacific time).')}
         </p>
         <p className="login-sub">
-          Changes you made just before this appeared are held in this browser and will be saved
-          once the limit resets - as long as you come back in this same browser. Check them then.
+          {t('Changes you made just before this appeared are held in this browser and will be saved once the limit resets - as long as you come back in this same browser. Check them then.')}
         </p>
         <p className="muted">
-          Waiting for Firestore to accept requests again… this page will take you back by itself,
-          usually within a minute of the limit resetting.
+          {t('Waiting for Firestore to accept requests again… this page will take you back by itself, usually within a minute of the limit resetting.')}
         </p>
       </div>
     </div>

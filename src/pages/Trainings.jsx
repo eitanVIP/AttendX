@@ -18,6 +18,8 @@ import {
 } from '../lib/calc'
 import { addTraining, deleteTraining, reorderDocs, setTrainingCompletion, updateTraining } from '../lib/actions'
 import { rememberForm, withLastValues } from '../lib/formMemory'
+import { t } from '../lib/i18n'
+import { dataLabel, localName } from '../lib/dataLabels'
 
 // Same breakpoint DataTable's own stickyBudget uses (and index.css's
 // @media queries) - so "mobile" means the same width everywhere. Below it
@@ -41,6 +43,7 @@ function useIsMobile() {
 
 const emptyForm = {
   name: '',
+  nameEn: '',
   scopeDivision: '',
   scopeSubdivision: '',
   targetDate: '',
@@ -50,7 +53,7 @@ const emptyForm = {
 // scope of its own (see startEditSub below for why): it's only ever shown
 // nested under its parent's row, in whichever scoped table the parent
 // itself already sorted into.
-const emptySubForm = { name: '', targetDate: '' }
+const emptySubForm = { name: '', nameEn: '', targetDate: '' }
 
 // Cards (one per training, tap to tick students) is the default everywhere; a
 // computer can switch to the older grid with a column per student.
@@ -94,7 +97,7 @@ export default function Trainings() {
   // its parent (see subTrainingsByParent/groups below). Also excludes
   // certifications, same as before.
   const trainings = useMemo(
-    () => allTrainings.filter((t) => t.category !== 'professional' && !t.parentTrainingId),
+    () => allTrainings.filter((tx) => tx.category !== 'professional' && !tx.parentTrainingId),
     [allTrainings]
   )
   // Every sub-training, bucketed by the parent it belongs to.
@@ -110,7 +113,7 @@ export default function Trainings() {
 
   const visible = useMemo(() => {
     if (!divisionFilter) return trainings
-    return trainings.filter((t) => !t.scopeDivision || t.scopeDivision === divisionFilter)
+    return trainings.filter((tx) => !tx.scopeDivision || tx.scopeDivision === divisionFilter)
   }, [trainings, divisionFilter])
 
   // One table per scope - a division, or a subdivision within it - so each
@@ -126,7 +129,7 @@ export default function Trainings() {
     const knownDivisions = divisionFilter ? [divisionFilter] : divisions
     return groupByScope(visible, knownDivisions, subdivisionsByDivision).map(({ key, division: d, subdivision: s, items }) => ({
       key,
-      title: d ? (s ? `${d} / ${s}` : d) : 'General (all students)',
+      title: d ? dataLabel(s ? `${d} / ${s}` : d) : t('General (all students)'),
       trainings: items,
       subTrainingsByParent,
       columnStudents: students.filter((st) =>
@@ -139,12 +142,13 @@ export default function Trainings() {
     e.preventDefault()
     const payload = {
       name: form.name,
+      nameEn: form.nameEn.trim(),
       scopeDivision: form.scopeDivision || null,
       scopeSubdivision: form.scopeSubdivision || null,
       targetDate: form.targetDate || null,
     }
     if (editingId) {
-      updateTraining(team.id, editingId, payload, allTrainings.find((t) => t.id === editingId))
+      updateTraining(team.id, editingId, payload, allTrainings.find((tx) => tx.id === editingId))
     } else {
       rememberForm('trainings', form, 'name')
       addTraining(team.id, { ...payload, category: 'training', targetCount: null })
@@ -159,6 +163,7 @@ export default function Trainings() {
     }
     setForm({
       name: training.name,
+      nameEn: training.nameEn || '',
       scopeDivision: training.scopeDivision || '',
       scopeSubdivision: training.scopeSubdivision || '',
       targetDate: training.targetDate || '',
@@ -170,10 +175,12 @@ export default function Trainings() {
   async function handleDelete(training) {
     const subs = subTrainingsByParent.get(training.id) || []
     const message = training.parentTrainingId
-      ? 'Delete this sub-training?'
+      ? t('Delete this sub-training?')
       : subs.length > 0
-        ? `Delete this training and its ${subs.length} sub-training${subs.length === 1 ? '' : 's'}?`
-        : 'Delete this training?'
+        ? subs.length === 1
+          ? t('Delete this training and its 1 sub-training?')
+          : t('Delete this training and its {n} sub-trainings?', { n: subs.length })
+        : t('Delete this training?')
     if (!confirm(message)) return
     await deleteTraining(team.id, training, subs)
   }
@@ -186,17 +193,17 @@ export default function Trainings() {
   }
 
   function startEditSub(sub) {
-    setSubParent(allTrainings.find((t) => t.id === sub.parentTrainingId) || null)
+    setSubParent(allTrainings.find((tx) => tx.id === sub.parentTrainingId) || null)
     setEditingSubId(sub.id)
-    setSubForm({ name: sub.name, targetDate: sub.targetDate || '' })
+    setSubForm({ name: sub.name, nameEn: sub.nameEn || '', targetDate: sub.targetDate || '' })
     setShowSubForm(true)
   }
 
   function handleSubSubmit(e) {
     e.preventDefault()
-    const payload = { name: subForm.name, targetDate: subForm.targetDate || null }
+    const payload = { name: subForm.name, nameEn: subForm.nameEn.trim(), targetDate: subForm.targetDate || null }
     if (editingSubId) {
-      updateTraining(team.id, editingSubId, payload, allTrainings.find((t) => t.id === editingSubId))
+      updateTraining(team.id, editingSubId, payload, allTrainings.find((tx) => tx.id === editingSubId))
     } else {
       addTraining(team.id, { ...payload, category: 'training', targetCount: null, parentTrainingId: subParent.id })
     }
@@ -217,13 +224,13 @@ export default function Trainings() {
     reorderDocs(team.id, 'trainings', movedWithinGroup(allTrainings, groupTrainings, groupTrainings[index].id, toIndex))
   }
 
-  if (loading) return <div className="page-loading">Loading trainings…</div>
+  if (loading) return <div className="page-loading">{t('Loading trainings…')}</div>
 
   return (
     <div className="page">
       <div className="page-toolbar">
         <div className="page-header">
-          <h1>Trainings</h1>
+          <h1>{t('Trainings')}</h1>
           <button
             onClick={() => {
               setEditingId(null)
@@ -231,7 +238,7 @@ export default function Trainings() {
               setShowForm(true)
             }}
           >
-            + Add training
+            {t('+ Add training')}
           </button>
         </div>
 
@@ -239,7 +246,7 @@ export default function Trainings() {
 
         <div className="filter-row">
           <button className={!divisionFilter ? 'chip active' : 'chip'} onClick={() => setDivisionFilter('')}>
-            All ({trainings.length})
+            {t('All ({n})', { n: trainings.length })}
           </button>
           {divisions.map((d) => (
             <button
@@ -247,7 +254,7 @@ export default function Trainings() {
               className={divisionFilter === d ? 'chip active' : 'chip'}
               onClick={() => setDivisionFilter(d)}
             >
-              {d} ({trainings.filter((t) => t.scopeDivision === d).length})
+              {dataLabel(d)} ({trainings.filter((tx) => tx.scopeDivision === d).length})
             </button>
           ))}
         </div>
@@ -255,22 +262,26 @@ export default function Trainings() {
 
       <div className="tview-switch">
         <button type="button" className={view === 'cards' ? 'chip active' : 'chip'} onClick={() => setView('cards')}>
-          Cards
+          {t('Cards')}
         </button>
         <button type="button" className={view === 'grid' ? 'chip active' : 'chip'} onClick={() => setView('grid')}>
-          Grid
+          {t('Grid')}
         </button>
       </div>
 
       <FormPanel open={showForm} onClose={() => setShowForm(false)} onSubmit={handleSubmit}>
-        <h2>{editingId ? 'Edit training' : 'New training'}</h2>
+        <h2>{editingId ? t('Edit training') : t('New training')}</h2>
         <div className="form-grid">
           <label className="span-2">
-            Name
+            {t('Name')}
             <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           </label>
+          <label className="span-2">
+            {t('English name (optional)')}
+            <input value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} />
+          </label>
           <label>
-            Target date
+            {t('Target date')}
             <input
               type="date"
               value={form.targetDate}
@@ -278,30 +289,30 @@ export default function Trainings() {
             />
           </label>
           <label>
-            Division (leave blank for "applies to everyone")
+            {t('Division (leave blank for "applies to everyone")')}
             <select
               value={form.scopeDivision}
               onChange={(e) => setForm({ ...form, scopeDivision: e.target.value, scopeSubdivision: '' })}
             >
-              <option value="">All students</option>
+              <option value="">{t('All students')}</option>
               {divisions.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {dataLabel(d)}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Subdivision (optional)
+            {t('Subdivision (optional)')}
             <select
               value={form.scopeSubdivision}
               onChange={(e) => setForm({ ...form, scopeSubdivision: e.target.value })}
               disabled={!form.scopeDivision}
             >
-              <option value="">Any</option>
+              <option value="">{t('Any')}</option>
               {subdivisions.map((sd) => (
                 <option key={sd} value={sd}>
-                  {sd}
+                  {dataLabel(sd)}
                 </option>
               ))}
             </select>
@@ -309,30 +320,31 @@ export default function Trainings() {
         </div>
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">{editingId ? 'Save' : 'Add'}</button>
+          <button type="submit">{editingId ? t('Save') : t('Add')}</button>
         </div>
       </FormPanel>
 
       <FormPanel open={showSubForm} onClose={() => setShowSubForm(false)} onSubmit={handleSubSubmit}>
         <h2>
-          {editingSubId ? 'Edit sub-training' : 'New sub-training'}
+          {editingSubId ? t('Edit sub-training') : t('New sub-training')}
           {subParent && <span className="muted"> - {subParent.name}</span>}
         </h2>
         <p className="muted" style={{ marginTop: -8 }}>
-          A smaller piece of "{subParent?.name}" tracked on its own row. It doesn't count toward streaks,
-          certifications, or the dashboard's completion charts by itself - only completing every one of a
-          training's sub-trainings finishes the training itself (and finishing the training finishes all of
-          them), same as checking it off directly always has.
+          {t('A smaller piece of "')}{subParent?.name}{t('" tracked on its own row. It doesn\'t count toward streaks, certifications, or the dashboard\'s completion charts by itself - only completing every one of a training\'s sub-trainings finishes the training itself (and finishing the training finishes all of them), same as checking it off directly always has.')}
         </p>
         <div className="form-grid">
           <label className="span-2">
-            Name
+            {t('Name')}
             <input value={subForm.name} onChange={(e) => setSubForm({ ...subForm, name: e.target.value })} required />
           </label>
+          <label className="span-2">
+            {t('English name (optional)')}
+            <input value={subForm.nameEn} onChange={(e) => setSubForm({ ...subForm, nameEn: e.target.value })} />
+          </label>
           <label>
-            Target date
+            {t('Target date')}
             <input
               type="date"
               value={subForm.targetDate}
@@ -342,9 +354,9 @@ export default function Trainings() {
         </div>
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowSubForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">{editingSubId ? 'Save' : 'Add'}</button>
+          <button type="submit">{editingSubId ? t('Save') : t('Add')}</button>
         </div>
       </FormPanel>
 
@@ -367,7 +379,7 @@ export default function Trainings() {
           onMoveTo={(index, toIndex) => moveTo(group.trainings, index, toIndex)}
         />
       ))}
-      {groups.length === 0 && <p className="muted">No trainings yet.</p>}
+      {groups.length === 0 && <p className="muted">{t('No trainings yet.')}</p>}
     </div>
   )
 }
@@ -401,15 +413,15 @@ function TrainingGroupTable({
   // date), so on its own it would "apply to everyone" and its target would be
   // every active student on the team - not just the parent's division. It
   // inherits the parent's scope for the target instead.
-  const toRow = (t, parent) => {
-    const scoped = parent ? { ...t, scopeDivision: parent.scopeDivision, scopeSubdivision: parent.scopeSubdivision } : t
+  const toRow = (tx, parent) => {
+    const scoped = parent ? { ...tx, scopeDivision: parent.scopeDivision, scopeSubdivision: parent.scopeSubdivision } : tx
     const progress = trainingProgress(scoped, allStudents, allTrainings)
-    const overdue = !!t.targetDate && t.targetDate < today && progress.missing > 0
-    const subs = subTrainingsByParent.get(t.id)
-    return { training: t, progress, overdue, children: subs?.map((sub) => toRow(sub, t)) }
+    const overdue = !!tx.targetDate && tx.targetDate < today && progress.missing > 0
+    const subs = subTrainingsByParent.get(tx.id)
+    return { training: tx, progress, overdue, children: subs?.map((sub) => toRow(sub, tx)) }
   }
   const rows = useMemo(
-    () => trainings.map((t) => toRow(t)),
+    () => trainings.map((tx) => toRow(tx)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [trainings, subTrainingsByParent, allStudents, allTrainings, today]
   )
@@ -422,7 +434,7 @@ function TrainingGroupTable({
     () => [
       {
         key: 'name',
-        header: 'Training',
+        header: t('Training'),
         sticky: 'left',
         // See ProductTable.jsx's Name column for why this needs to be
         // explicit and high, not left at its default.
@@ -435,12 +447,12 @@ function TrainingGroupTable({
         // reveal needs at least two neighbouring cells to tell which edge
         // a tap is actually closer to (see reveal() in DataTable.jsx).
         maxWidth: isMobile ? 140 : 300,
-        cell: ({ training }) => <strong>{training.name}</strong>,
-        subCell: ({ training }) => training.name,
+        cell: ({ training }) => <strong>{localName(training)}</strong>,
+        subCell: ({ training }) => localName(training),
       },
       {
         key: 'due',
-        header: 'Due',
+        header: t('Due'),
         // Part of the frozen left block with the name - drops just before
         // it on a phone (see the Progress column's note on priorities).
         sticky: 'left',
@@ -448,12 +460,12 @@ function TrainingGroupTable({
         nowrap: true,
         cellClassName: 'muted due-cell',
         cell: ({ training, overdue }) => (
-          <span title={overdue ? 'Past due with students still missing' : undefined}>{formatDate(training.targetDate)}</span>
+          <span title={overdue ? t('Past due with students still missing') : undefined}>{formatDate(training.targetDate)}</span>
         ),
       },
       ...students.map((s) => ({
         key: `student-${s.id}`,
-        header: s.active ? s.fullName : <span title="Inactive">{s.fullName}</span>,
+        header: s.active ? s.fullName : <span title={t('Inactive')}>{s.fullName}</span>,
         headerAlign: 'center',
         align: 'center',
         // An even grid: every student column the same width, sharing
@@ -476,7 +488,7 @@ function TrainingGroupTable({
       })),
       {
         key: 'progress',
-        header: 'Progress',
+        header: t('Progress'),
         align: 'center',
         sticky: 'right',
         // Otherwise defaults to just below Actions' own default (see
@@ -512,24 +524,24 @@ function TrainingGroupTable({
               onMoveTo={(toIndex) => onMoveTo(index, toIndex)}
               label="training"
             />
-            <button className="link-btn" onClick={() => onAddSub(training)} title="Add sub-training" aria-label="Add sub-training">
+            <button className="link-btn" onClick={() => onAddSub(training)} title={t('Add sub-training')} aria-label={t('Add sub-training')}>
               +
             </button>
             <button className="link-btn" onClick={() => onEdit(training)}>
-              Edit
+              {t('Edit')}
             </button>
             <button className="link-btn danger" onClick={() => onDelete(training)}>
-              Delete
+              {t('Delete')}
             </button>
           </div>
         ),
         subCell: ({ training }) => (
           <div className="row-actions">
             <button className="link-btn" onClick={() => onEdit(training)}>
-              Edit
+              {t('Edit')}
             </button>
             <button className="link-btn danger" onClick={() => onDelete(training)}>
-              Delete
+              {t('Delete')}
             </button>
           </div>
         ),

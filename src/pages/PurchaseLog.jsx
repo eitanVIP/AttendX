@@ -7,6 +7,7 @@ import { usePurchases } from '../lib/firestore-hooks'
 import { formatDate, formatPurchasedQuantity, purchasedUnits, todayISO, totalSpent } from '../lib/calc'
 import { convertPrice, DEFAULT_CURRENCY_RATES } from '../lib/currency'
 import { logFakePurchase, revertPurchase } from '../lib/actions'
+import { t } from '../lib/i18n'
 
 const emptyForm = { productName: '', category: '', quantity: '1', unitPrice: '', currency: 'NIS', date: '', supplier: '' }
 
@@ -75,63 +76,62 @@ export default function PurchaseLog() {
 
   async function handleRemove(purchase) {
     const message = purchase.productId
-      ? `Remove this purchase? ${purchasedUnits(purchase)} × ${purchase.productName} will come back out of stock.`
-      : `Remove this entry? It'll come off the total paid below.`
+      ? t('Remove this purchase? {units} × {name} will come back out of stock.', { units: purchasedUnits(purchase), name: purchase.productName })
+      : t("Remove this entry? It'll come off the total paid below.")
     if (!confirm(message)) return
     await revertPurchase(team.id, purchase)
   }
 
-  if (loading) return <div className="page-loading">Loading bought items…</div>
+  if (loading) return <div className="page-loading">{t('Loading bought items…')}</div>
 
   return (
     <div className="page">
       <Link to="/orders" className="back-link">
-        ← Orders
+        {t('← Orders')}
       </Link>
       <div className="page-header">
         <div>
-          <h1>Bought items</h1>
+          <h1>{t('Bought items')}</h1>
           <p className="muted" style={{ marginTop: -12 }}>
-            Every logged purchase and manual expense, including ones dismissed from Orders' Bought table
-            - dismissing only hides a row there, the money still counts here and on the dashboard.
+            {t('Every logged purchase and manual expense, including ones dismissed from Orders\' Bought table - dismissing only hides a row there, the money still counts here and on the dashboard.')}
           </p>
         </div>
         <div className="page-header-actions">
           <button className="secondary" onClick={() => openForm('shipping')}>
-            + Add shipping
+            {t('+ Add shipping')}
           </button>
           <button className="secondary" onClick={() => openForm('discount')}>
-            + Add a discount
+            {t('+ Add a discount')}
           </button>
-          <button onClick={() => openForm('expense')}>+ Add a manual expense</button>
+          <button onClick={() => openForm('expense')}>{t('+ Add a manual expense')}</button>
         </div>
       </div>
 
       <div className="stat-cards">
         <div className="card stat-card">
-          <span className="stat-label">Total paid</span>
+          <span className="stat-label">{t('Total paid')}</span>
           <span className="stat-value">
             {total.toFixed(2)} {preferred}
           </span>
           <span className="muted">
-            {purchases.length} entr{purchases.length === 1 ? 'y' : 'ies'}
+            {purchases.length === 1 ? t('1 entry') : t('{n} entries', { n: purchases.length })}
           </span>
         </div>
       </div>
 
       <FormPanel open={showForm} onClose={() => setShowForm(false)} onSubmit={handleSubmit}>
-        <h2>{isDiscount ? 'Add a discount' : isShipping ? 'Add shipping' : 'Add a manual expense'}</h2>
+        <h2>{isDiscount ? t('Add a discount') : isShipping ? t('Add shipping') : t('Add a manual expense')}</h2>
         <p className="muted" style={{ marginTop: -8 }}>
           {isShipping
-            ? 'Shipping paid on an order - pick the supplier it came from so the dashboard can show what each supplier really costs. It adds to the total paid here and on the dashboard.'
+            ? t('Shipping paid on an order - pick the supplier it came from so the dashboard can show what each supplier really costs. It adds to the total paid here and on the dashboard.')
             : isDiscount
-            ? 'For money taken off an order you already logged at full price - e.g. an order that came to 2575 but you paid 2000: enter 575. It comes off the total paid here and on the dashboard (and off the category you pick), without changing any product.'
-            : "For money spent on something that isn't a real product and doesn't need to become one - it won't touch Inventory or Orders, it only adds to the total paid here and on the dashboard."}
+            ? t('For money taken off an order you already logged at full price - e.g. an order that came to 2575 but you paid 2000: enter 575. It comes off the total paid here and on the dashboard (and off the category you pick), without changing any product.')
+            : t('For money spent on something that isn\'t a real product and doesn\'t need to become one - it won\'t touch Inventory or Orders, it only adds to the total paid here and on the dashboard.')}
         </p>
         <div className="form-grid">
           {(isDiscount || isShipping) && (
             <label>
-              From supplier (optional)
+              {t('From supplier (optional)')}
               <select value={form.supplier} onChange={(e) => setForm({ ...form, supplier: e.target.value })}>
                 <option value="">—</option>
                 {suppliers.map((s) => (
@@ -143,26 +143,26 @@ export default function PurchaseLog() {
             </label>
           )}
           <label className={isDiscount || isShipping ? undefined : 'span-2'}>
-            {isDiscount || isShipping ? 'Description (optional)' : 'What for'}
+            {isDiscount || isShipping ? t('Description (optional)') : t('What for')}
             <input
               value={form.productName}
               onChange={(e) => setForm({ ...form, productName: e.target.value })}
               placeholder={
                 isDiscount || isShipping
                   ? form.supplier
-                    ? `${isDiscount ? 'Discount' : 'Shipping'} from ${form.supplier}`
+                    ? t('{v1} from {supplier}', { v1: isDiscount ? 'Discount' : 'Shipping', supplier: form.supplier })
                     : isDiscount
-                      ? 'e.g. Discount on the screws order'
-                      : 'e.g. Shipping on the screws order'
-                  : 'e.g. Competition registration fee'
+                      ? t('e.g. Discount on the screws order')
+                      : t('e.g. Shipping on the screws order')
+                  : t('e.g. Competition registration fee')
               }
               required={kind === 'expense'}
             />
           </label>
           <label>
-            Category (optional)
+            {t('Category (optional)')}
             <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-              <option value="">Uncategorized</option>
+              <option value="">{t('Uncategorized')}</option>
               {categories.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -171,7 +171,7 @@ export default function PurchaseLog() {
             </select>
           </label>
           <label>
-            Date
+            {t('Date')}
             <input
               type="date"
               value={form.date}
@@ -181,7 +181,7 @@ export default function PurchaseLog() {
           </label>
           {kind === 'expense' && (
             <label>
-              Quantity
+              {t('Quantity')}
               <input
                 type="number"
                 min="1"
@@ -193,7 +193,7 @@ export default function PurchaseLog() {
             </label>
           )}
           <label>
-            {isDiscount ? 'Discount amount' : isShipping ? 'Shipping cost' : 'Unit price'}
+            {isDiscount ? t('Discount amount') : isShipping ? t('Shipping cost') : t('Unit price')}
             <input
               type="number"
               min="0"
@@ -204,7 +204,7 @@ export default function PurchaseLog() {
             />
           </label>
           <label>
-            Currency
+            {t('Currency')}
             <select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
               {currencyCodes.map((c) => (
                 <option key={c} value={c}>
@@ -216,18 +216,18 @@ export default function PurchaseLog() {
         </div>
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => setShowForm(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button type="submit">Add</button>
+          <button type="submit">{t('Add')}</button>
         </div>
       </FormPanel>
 
       <DataTable cards
         columns={[
-          { key: 'date', header: 'Date', nowrap: true, cell: (p) => formatDate(p.date) },
+          { key: 'date', header: t('Date'), nowrap: true, cell: (p) => formatDate(p.date) },
           {
             key: 'item',
-            header: 'Item',
+            header: t('Item'),
             sticky: 'left',
             cell: (p) => (
               <>
@@ -236,11 +236,11 @@ export default function PurchaseLog() {
               </>
             ),
           },
-          { key: 'category', header: 'Category', cellClassName: 'muted', cell: (p) => p.category || 'Uncategorized' },
-          { key: 'quantity', header: 'Quantity', cell: (p) => formatPurchasedQuantity(p) },
+          { key: 'category', header: t('Category'), cellClassName: 'muted', cell: (p) => p.category || 'Uncategorized' },
+          { key: 'quantity', header: t('Quantity'), cell: (p) => formatPurchasedQuantity(p) },
           {
             key: 'cost',
-            header: 'Cost',
+            header: t('Cost'),
             cell: (p) => {
               const converted = convertPrice(p.unitPrice, p.currency, preferred, rates)
               const cost = converted !== null ? converted * p.quantity : null
@@ -253,13 +253,13 @@ export default function PurchaseLog() {
             sticky: 'right',
             cell: (p) => (
               <button className="link-btn danger" onClick={() => handleRemove(p)}>
-                Remove
+                {t('Remove')}
               </button>
             ),
           },
         ]}
         rows={purchases}
-        emptyMessage="Nothing logged yet."
+        emptyMessage={t('Nothing logged yet.')}
       />
     </div>
   )

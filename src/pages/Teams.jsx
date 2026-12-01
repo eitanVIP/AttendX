@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import Logo from '../components/Logo'
 import PasswordInput from '../components/PasswordInput'
 import TeamNumberInput from '../components/TeamNumberInput'
+import { t } from '../lib/i18n'
 
 export default function Teams() {
   const { user, team, loading, logout } = useAuth()
@@ -15,7 +16,7 @@ export default function Teams() {
     document.title = 'AttendX | Teams'
   }, [])
 
-  if (loading) return <div className="page-loading">Loading…</div>
+  if (loading) return <div className="page-loading">{t('Loading…')}</div>
   // Also where "Sign in as another account" lands: logout clears `user`,
   // and this redirect takes over.
   if (!user) return <Navigate to="/login" replace />
@@ -25,14 +26,14 @@ export default function Teams() {
       <div className="login-card" style={{ maxWidth: 420 }}>
         <Logo className="auth-logo" />
         <p className="login-sub" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span>Signed in as {user.email}</span>
+          <span>{t('Signed in as')} {user.email}</span>
           <button type="button" className="link-btn" onClick={logout}>
-            Sign in as another account
+            {t('Sign in as another account')}
           </button>
         </p>
         {team && (
           <p>
-            <Link to="/">← Back to {team.name || team.id}</Link>
+            <Link to="/">{t('← Back to')} {team.name || team.id}</Link>
           </p>
         )}
 
@@ -40,13 +41,13 @@ export default function Teams() {
 
         <div className="login-tabs">
           <button className={mode === 'join' ? 'chip active' : 'chip'} onClick={() => setMode('join')}>
-            Join a team
+            {t('Join a team')}
           </button>
           <button className={mode === 'create' ? 'chip active' : 'chip'} onClick={() => setMode('create')}>
-            Create a team
+            {t('Create a team')}
           </button>
           <button className={mode === 'clone' ? 'chip active' : 'chip'} onClick={() => setMode('clone')}>
-            Clone a team
+            {t('Clone a team')}
           </button>
         </div>
         {mode === 'join' && <JoinForm />}
@@ -79,13 +80,13 @@ function MembershipsList() {
   if (memberships.length === 0) return null
 
   async function handleLeave(teamId, name) {
-    if (!confirm(`Leave ${name}? You'll need the team code again to rejoin.`)) return
+    if (!confirm(t('Leave {name}? You\'ll need the team code again to rejoin.', { name }))) return
     await leaveTeam(teamId)
   }
 
   return (
     <div>
-      <h2 style={{ marginTop: 0 }}>Your teams</h2>
+      <h2 style={{ marginTop: 0 }}>{t('Your teams')}</h2>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {memberships.map((teamId) => {
           const name = teamsById[teamId]?.name || teamId
@@ -99,14 +100,14 @@ function MembershipsList() {
               <span>{name}</span>
               <span className="row-actions">
                 {isActive ? (
-                  <span className="badge badge-ok">Active</span>
+                  <span className="badge badge-ok">{t('Active')}</span>
                 ) : (
                   <button className="link-btn" onClick={() => switchTeam(teamId)}>
-                    Switch to this team
+                    {t('Switch to this team')}
                   </button>
                 )}
                 <button className="link-btn danger" onClick={() => handleLeave(teamId, name)}>
-                  Leave
+                  {t('Leave')}
                 </button>
               </span>
             </li>
@@ -133,7 +134,7 @@ function JoinForm() {
       setTeamNumber('')
       setCode('')
     } catch {
-      setError('Team number or code is incorrect.')
+      setError(t('Team number or code is incorrect.'))
     } finally {
       setSubmitting(false)
     }
@@ -142,19 +143,19 @@ function JoinForm() {
   return (
     <form onSubmit={handleSubmit}>
       <label>
-        Team number
+        {t('Team number')}
         <TeamNumberInput value={teamNumber} onChange={setTeamNumber} />
       </label>
       <label>
-        Admin code
+        {t('Admin code')}
         <PasswordInput value={code} onChange={(e) => setCode(e.target.value)} required />
       </label>
       <p className="muted" style={{ margin: '-6px 0 0' }}>
-        This is the admin code, not the student code from the hour-logging page.
+        {t('This is the admin code, not the student code from the hour-logging page.')}
       </p>
       {error && <p className="form-error">{error}</p>}
       <button type="submit" disabled={submitting}>
-        {submitting ? 'Joining…' : 'Join team'}
+        {submitting ? t('Joining…') : t('Join team')}
       </button>
     </form>
   )
@@ -173,18 +174,18 @@ function CreateForm() {
     e.preventDefault()
     setError('')
     if (code.length < 4 || studentCode.length < 4) {
-      setError('Both codes must be at least 4 characters.')
+      setError(t('Both codes must be at least 4 characters.'))
       return
     }
     if (code === studentCode) {
-      setError('Admin and student codes must be different.')
+      setError(t('Admin and student codes must be different.'))
       return
     }
     setSubmitting(true)
     try {
       await createTeam(teamNumber, code, studentCode, { name: name.trim() || `Team ${teamNumber}` })
     } catch {
-      setError(`Team ${teamNumber} already exists on AttendX - ask its admin for the code and join it instead.`)
+      setError(t('Team {teamNumber} already exists on AttendX - ask its admin for the code and join it instead.', { teamNumber }))
     } finally {
       setSubmitting(false)
     }
@@ -193,31 +194,30 @@ function CreateForm() {
   return (
     <form onSubmit={handleSubmit}>
       <label>
-        FRC team number
-        <TeamNumberInput value={teamNumber} onChange={setTeamNumber} placeholder="e.g. 4744" />
+        {t('FRC team number')}
+        <TeamNumberInput value={teamNumber} onChange={setTeamNumber} placeholder={t('e.g. 4744')} />
       </label>
       <label>
-        Team name
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. DaVinci 4744" />
+        {t('Team name')}
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('e.g. DaVinci 4744')} />
       </label>
       <label>
-        Choose an admin code
+        {t('Choose an admin code')}
         <PasswordInput value={code} onChange={(e) => setCode(e.target.value)} minLength={4} required />
       </label>
       <label>
-        Choose a student code
+        {t('Choose a student code')}
         <PasswordInput value={studentCode} onChange={(e) => setStudentCode(e.target.value)} minLength={4} required />
       </label>
       <p className="muted" style={{ margin: '-6px 0 0' }}>
-        The admin code opens the full dashboard. The student code only unlocks the community-hours
-        logging page - give that one out to students.
+        {t('The admin code opens the full dashboard. The student code only unlocks the community-hours logging page - give that one out to students.')}
       </p>
       <p className="muted" style={{ margin: '-6px 0 0' }}>
-        You'll set up the team's divisions in Settings right after.
+        {t('You\'ll set up the team\'s divisions in Settings right after.')}
       </p>
       {error && <p className="form-error">{error}</p>}
       <button type="submit" disabled={submitting}>
-        {submitting ? 'Creating…' : 'Create team'}
+        {submitting ? t('Creating…') : t('Create team')}
       </button>
     </form>
   )
@@ -254,10 +254,10 @@ function CloneForm() {
       } catch (err) {
         setError(
           err.message === 'source-access'
-            ? 'Source team number or admin code is incorrect.'
+            ? t('Source team number or admin code is incorrect.')
             : err.message === 'same-team'
-              ? "Can't overwrite a team with itself - pick a different team to clone from."
-              : `Team ${teamNumber}'s number or admin code is incorrect.`
+              ? t('Can\'t overwrite a team with itself - pick a different team to clone from.')
+              : t('Team {teamNumber}\'s number or admin code is incorrect.', { teamNumber })
         )
       } finally {
         setSubmitting(false)
@@ -266,11 +266,11 @@ function CloneForm() {
     }
 
     if (code.length < 4 || studentCode.length < 4) {
-      setError('Both codes must be at least 4 characters.')
+      setError(t('Both codes must be at least 4 characters.'))
       return
     }
     if (code === studentCode) {
-      setError('Admin and student codes must be different.')
+      setError(t('Admin and student codes must be different.'))
       return
     }
     setSubmitting(true)
@@ -286,8 +286,8 @@ function CloneForm() {
     } catch (err) {
       setError(
         err.message === 'source-access'
-          ? 'Source team number or admin code is incorrect.'
-          : `Team ${teamNumber} already exists on AttendX - ask its admin for the code and join it instead.`
+          ? t('Source team number or admin code is incorrect.')
+          : t('Team {teamNumber} already exists on AttendX - ask its admin for the code and join it instead.', { teamNumber })
       )
     } finally {
       setSubmitting(false)
@@ -297,62 +297,59 @@ function CloneForm() {
   return (
     <form onSubmit={handleSubmit}>
       <p className="muted" style={{ margin: '-6px 0 0' }}>
-        Copies trainings, certifications, events, community-hours settings, divisions, and the
-        auto-inactive threshold from an existing team. Not its students, number, accent, name, or
-        codes.
+        {t('Copies trainings, certifications, events, community-hours settings, divisions, and the auto-inactive threshold from an existing team. Not its students, number, accent, name, or codes.')}
       </p>
       <label>
-        Team to clone from - number
-        <TeamNumberInput value={sourceTeamNumber} onChange={setSourceTeamNumber} placeholder="e.g. 4744" />
+        {t('Team to clone from - number')}
+        <TeamNumberInput value={sourceTeamNumber} onChange={setSourceTeamNumber} placeholder={t('e.g. 4744')} />
       </label>
       <label>
-        Team to clone from - admin code
+        {t('Team to clone from - admin code')}
         <PasswordInput value={sourceCode} onChange={(e) => setSourceCode(e.target.value)} required />
       </label>
 
       <label style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <input type="checkbox" checked={overwrite} onChange={(e) => toggleOverwrite(e.target.checked)} />
-        Overwrite an existing team instead of creating a new one
+        {t('Overwrite an existing team instead of creating a new one')}
       </label>
 
       {overwrite ? (
         <>
           <div className="notice-danger">
-            <strong>This permanently replaces the target team's data.</strong>
-            Its trainings, certifications, events, and community-hours settings are deleted and
-            replaced with the source's above. Its roster, name, number, accent, and codes stay as
-            they are. There is no undo.
+            <strong>{t('This permanently replaces the target team\'s data.')}</strong>
+            {t('Its trainings, certifications, events, and community-hours settings are deleted and replaced with the source\'s above. Its roster, name, number, accent, and codes stay as they are. There is no undo.')}
           </div>
           <label>
-            Team to overwrite - number
-            <TeamNumberInput value={teamNumber} onChange={setTeamNumber} placeholder="e.g. 4744" />
+            {t('Team to overwrite - number')}
+            <TeamNumberInput value={teamNumber} onChange={setTeamNumber} placeholder={t('e.g. 4744')} />
           </label>
           <label>
-            Team to overwrite - admin code
+            {t('Team to overwrite - admin code')}
             <PasswordInput value={destinationCode} onChange={(e) => setDestinationCode(e.target.value)} required />
           </label>
           <label style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-            I understand this permanently deletes {teamNumber ? `team ${teamNumber}'s` : "the target team's"}{' '}
-            existing trainings, certifications, events, and community-hours settings.
+            {teamNumber
+              ? t("I understand this permanently deletes team {teamNumber}'s existing trainings, certifications, events, and community-hours settings.", { teamNumber })
+              : t("I understand this permanently deletes the target team's existing trainings, certifications, events, and community-hours settings.")}
           </label>
         </>
       ) : (
         <>
           <label>
-            New team's FRC number
-            <TeamNumberInput value={teamNumber} onChange={setTeamNumber} placeholder="e.g. 4744" />
+            {t('New team\'s FRC number')}
+            <TeamNumberInput value={teamNumber} onChange={setTeamNumber} placeholder={t('e.g. 4744')} />
           </label>
           <label>
-            New team's name
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. DaVinci 4744" />
+            {t('New team\'s name')}
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('e.g. DaVinci 4744')} />
           </label>
           <label>
-            Choose an admin code
+            {t('Choose an admin code')}
             <PasswordInput value={code} onChange={(e) => setCode(e.target.value)} minLength={4} required />
           </label>
           <label>
-            Choose a student code
+            {t('Choose a student code')}
             <PasswordInput value={studentCode} onChange={(e) => setStudentCode(e.target.value)} minLength={4} required />
           </label>
         </>
@@ -360,7 +357,7 @@ function CloneForm() {
 
       {error && <p className="form-error">{error}</p>}
       <button type="submit" className={overwrite ? 'danger' : undefined} disabled={submitting || (overwrite && !confirmed)}>
-        {submitting ? (overwrite ? 'Overwriting…' : 'Cloning…') : overwrite ? 'Overwrite team' : 'Clone team'}
+        {submitting ? (overwrite ? t('Overwriting…') : t('Cloning…')) : overwrite ? t('Overwrite team') : t('Clone team')}
       </button>
     </form>
   )

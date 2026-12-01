@@ -11,6 +11,7 @@ import {
   useTrainings,
 } from '../lib/firestore-hooks'
 import { deleteCommunityLog, updateStudentStreak } from '../lib/actions'
+import { t } from '../lib/i18n'
 
 // The admin's own view of one student - full access (can delete a
 // mis-logged community-hours entry), fetched through the normal admin
@@ -29,7 +30,7 @@ export default function StudentProfile() {
   const student = students.find((s) => s.id === studentId)
 
   async function handleDeleteLog(log) {
-    if (!confirm(`Delete this entry (${log.hours}h, ${log.type}, ${formatDate(log.date)})?`)) return
+    if (!confirm(t('Delete this entry ({hours}h, {type}, {v3})?', { hours: log.hours, type: log.type, v3: formatDate(log.date) }))) return
     await deleteCommunityLog(team.id, log)
   }
 
@@ -37,7 +38,7 @@ export default function StudentProfile() {
     await updateStudentStreak(team.id, student, kind, changes)
   }
 
-  if (!student) return <div className="page-loading">Loading student…</div>
+  if (!student) return <div className="page-loading">{t('Loading student…')}</div>
 
   return (
     <StudentProfileView
@@ -53,7 +54,7 @@ export default function StudentProfile() {
       streakResetDays={team?.streakResetDays}
       onDeleteLog={handleDeleteLog}
       onUpdateStreak={handleUpdateStreak}
-      backLink={{ to: '/students', label: 'Students' }}
+      backLink={{ to: '/students', label: t('Students') }}
     />
   )
 }

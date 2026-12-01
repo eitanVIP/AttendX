@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import FormPanel from './FormPanel'
+import { t } from '../lib/i18n'
 
 const LONG_PRESS_MS = 500
 
@@ -33,9 +34,9 @@ export default function MoveButtons({
   const horizontal = orientation === 'horizontal'
   const backSymbol = horizontal ? '←' : '↑'
   const forwardSymbol = horizontal ? '→' : '↓'
-  const backLabel = horizontal ? 'Move left' : 'Move up'
-  const forwardLabel = horizontal ? 'Move right' : 'Move down'
-  const edgeLabels = horizontal ? ['the left', 'the right'] : ['the top', 'the bottom']
+  const backLabel = t(horizontal ? 'Move left' : 'Move up')
+  const forwardLabel = t(horizontal ? 'Move right' : 'Move down')
+  const edgeLabels = horizontal ? [t('the left'), t('the right')] : [t('the top'), t('the bottom')]
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState('1')
   const timerRef = useRef(null)
@@ -95,7 +96,7 @@ export default function MoveButtons({
       onClick={() => handleClick(onUp)}
       disabled={!canUp}
       aria-label={backLabel}
-      title={canJump ? `${backLabel} (hold to choose a position)` : backLabel}
+      title={canJump ? t('{backLabel} (hold to choose a position)', { backLabel }) : backLabel}
       {...pressHandlers}
     >
       {backSymbol}
@@ -108,7 +109,7 @@ export default function MoveButtons({
       onClick={() => handleClick(onDown)}
       disabled={!canDown}
       aria-label={forwardLabel}
-      title={canJump ? `${forwardLabel} (hold to choose a position)` : forwardLabel}
+      title={canJump ? t('{forwardLabel} (hold to choose a position)', { forwardLabel }) : forwardLabel}
       {...pressHandlers}
     >
       {forwardSymbol}
@@ -132,13 +133,13 @@ export default function MoveButtons({
 
       {canJump && (
         <FormPanel open={open} onClose={() => setOpen(false)} onSubmit={handleSubmit}>
-          <h2>Move {label}</h2>
+          <h2>{t('Move {label}', { label: t(label) })}</h2>
           <p className="muted">
-            Choose where this {label} belongs in the list: 1 is {edgeLabels[0]}, {count} is {edgeLabels[1]}.
+            {t('Choose where this {label} belongs in the list: 1 is {first}, {count} is {last}.', { label: t(label), first: edgeLabels[0], count, last: edgeLabels[1] })}
           </p>
           <div className="form-grid" style={{ gridTemplateColumns: '1fr' }}>
             <label>
-              Position (1–{count})
+              {t('Position (1–{count})', { count })}
               <input
                 type="number"
                 inputMode="numeric"
@@ -154,9 +155,9 @@ export default function MoveButtons({
           </div>
           <div className="form-actions">
             <button type="button" className="secondary" onClick={() => setOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </button>
-            <button type="submit">Move</button>
+            <button type="submit">{t('Move')}</button>
           </div>
         </FormPanel>
       )}

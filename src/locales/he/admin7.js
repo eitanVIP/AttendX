@@ -1,0 +1,20 @@
+// The admin side, part 7: messages and labels that sit in the code rather than on a page.
+export default {
+  'No products yet.': 'אין מוצרים עדיין.',
+  'Lent to': 'הושאל אל',
+  'Borrowed from': 'נשאל מ',
+  'Removed student': 'תלמיד שהוסר',
+  'No supplier': 'ללא ספק',
+  'Email or password is incorrect.': 'האימייל או הסיסמה שגויים.',
+  'An account already exists for that email - sign in instead.': 'כבר קיים חשבון עם האימייל הזה - היכנסו אליו.',
+  'Password must be at least 6 characters.': 'הסיסמה צריכה להכיל לפחות 6 תווים.',
+  'No item lines were found in that file.': 'לא נמצאו שורות פריטים בקובץ הזה.',
+  'Remove this purchase? {units} × {name} will come back out of stock.': 'להסיר את הרכישה? {units} × {name} יורדו מהמלאי.',
+  "Remove this entry? It'll come off the total paid below.": 'להסיר את הרישום? הוא יירד מסך ששולם שלמטה.',
+  'Unknown': 'לא ידוע',
+  'Unknown student': 'תלמיד לא ידוע',
+  'Delete this sub-training?': 'למחוק את תת-ההדרכה?',
+  'Delete this training and its 1 sub-training?': 'למחוק את ההדרכה ואת תת-ההדרכה שלה?',
+  'Delete this training and its {n} sub-trainings?': 'למחוק את ההדרכה ואת {n} תתי-ההדרכות שלה?',
+  'Delete this training?': 'למחוק את ההדרכה?',
+}

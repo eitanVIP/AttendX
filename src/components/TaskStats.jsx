@@ -1,4 +1,6 @@
 import { divisionColor, taskStats } from '../lib/tasks'
+import { t } from '../lib/i18n'
+import { dataLabel } from '../lib/dataLabels'
 
 const Stat = ({ label, value }) => (
   <div className="card" style={{ padding: 10, minWidth: 110 }}>
@@ -19,14 +21,14 @@ export default function TaskStats({ tasks, statuses, students, divisions }) {
   return (
     <div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
-        <Stat label="Open" value={stats.open} />
-        <Stat label="Overdue" value={stats.overdue} />
-        <Stat label="Finished (30 days)" value={stats.recent} />
-        <Stat label="Avg days to finish" value={stats.avgDays ?? '-'} />
+        <Stat label={t('Open')} value={stats.open} />
+        <Stat label={t('Overdue')} value={stats.overdue} />
+        <Stat label={t('Finished (30 days)')} value={stats.recent} />
+        <Stat label={t('Avg days to finish')} value={stats.avgDays ?? '-'} />
       </div>
 
-      <h3>Finished per week</h3>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', height: 130, marginBottom: 6 }} role="img" aria-label="Tasks finished per week">
+      <h3>{t('Finished per week')}</h3>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', height: 130, marginBottom: 6 }} role="img" aria-label={t('Tasks finished per week')}>
         {stats.weekly.map((w) => (
           <div key={w.start} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
             <span style={{ fontSize: 12 }}>{w.count}</span>
@@ -42,14 +44,14 @@ export default function TaskStats({ tasks, statuses, students, divisions }) {
         ))}
       </div>
 
-      <h3>By division</h3>
+      <h3>{t('By division')}</h3>
       <div className="card" style={{ overflowX: 'auto', marginBottom: 16 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ textAlign: 'start' }}>
-              <th>Division</th>
-              <th>Open</th>
-              <th>Finished</th>
+              <th>{t('Division')}</th>
+              <th>{t('Open')}</th>
+              <th>{t('Finished')}</th>
             </tr>
           </thead>
           <tbody>
@@ -57,7 +59,7 @@ export default function TaskStats({ tasks, statuses, students, divisions }) {
               <tr key={name || 'none'}>
                 <td>
                   <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: divisionColor(name, divisions), marginInlineEnd: 6 }} />
-                  {name || 'No division'}
+                  {name ? dataLabel(name) : t('No division')}
                 </td>
                 <td>{v.open}</td>
                 <td>{v.done}</td>
@@ -65,23 +67,23 @@ export default function TaskStats({ tasks, statuses, students, divisions }) {
             ))}
             {divisionRows.length === 0 && (
               <tr>
-                <td colSpan={3} className="muted">No tasks.</td>
+                <td colSpan={3} className="muted">{t('No tasks.')}</td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
 
-      <h3>By student</h3>
+      <h3>{t('By student')}</h3>
       <div className="card phone-cards-wrap" style={{ overflowX: 'auto' }}>
         <table className="phone-cards" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ textAlign: 'start' }}>
-              <th>Student</th>
-              <th>Open</th>
-              <th>Overdue</th>
-              <th>Finished (30 days)</th>
-              <th>Finished (all)</th>
+              <th>{t('Student')}</th>
+              <th>{t('Open')}</th>
+              <th>{t('Overdue')}</th>
+              <th>{t('Finished (30 days)')}</th>
+              <th>{t('Finished (all)')}</th>
             </tr>
           </thead>
           <tbody>
@@ -96,7 +98,7 @@ export default function TaskStats({ tasks, statuses, students, divisions }) {
             ))}
             {studentRows.length === 0 && (
               <tr>
-                <td colSpan={5} className="muted">No assigned tasks.</td>
+                <td colSpan={5} className="muted">{t('No assigned tasks.')}</td>
               </tr>
             )}
           </tbody>

@@ -4,6 +4,7 @@ import TaskHistory from './TaskHistory'
 import DateField from './DateField'
 import { REPEATS, TASK_PRIORITIES, isWebLink } from '../lib/tasks'
 import { dateLocale, t } from '../lib/i18n'
+import { dataLabel, taskTitle } from '../lib/dataLabels'
 
 // Create / edit a task - used by the admin Tasks page and by task leads on
 // My Tasks. `onDelete` is passed only where deleting is allowed (admins).
@@ -57,6 +58,10 @@ export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, 
           <input value={form.title} onChange={set('title')} required autoFocus />
         </label>
         <label className="span-2">
+          {t('English title (optional)')}
+          <input value={form.titleEn || ''} onChange={set('titleEn')} />
+        </label>
+        <label className="span-2">
           {t('Description')}
           <textarea value={form.description} onChange={set('description')} rows={3} />
         </label>
@@ -73,7 +78,7 @@ export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, 
         </label>
         <label>
           {t('Due date')}
-          <DateField value={form.dueDate} min={form.startDate || undefined} onChange={(dueDate) => setForm({ ...form, dueDate })} ariaLabel="Due date" />
+          <DateField value={form.dueDate} min={form.startDate || undefined} onChange={(dueDate) => setForm({ ...form, dueDate })} ariaLabel={t('Due date')} />
         </label>
         <label>
           {t('Status')}
@@ -102,7 +107,7 @@ export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, 
               <option value="">{t('None')}</option>
               {divisions.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {dataLabel(d)}
                 </option>
               ))}
             </select>
@@ -119,7 +124,7 @@ export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, 
           <div className="form-grid" style={{ marginTop: 8 }}>
         <label>
           {t('Start date')}
-          <DateField value={form.startDate} onChange={(startDate) => setForm({ ...form, startDate })} ariaLabel="Start date" />
+          <DateField value={form.startDate} onChange={(startDate) => setForm({ ...form, startDate })} ariaLabel={t('Start date')} />
         </label>
         <label>
           {t('Repeats')}
@@ -283,7 +288,7 @@ export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, 
                       })
                     }
                   />
-                  {t.title}
+                  {taskTitle(t)}
                 </label>
               ))}
             </div>

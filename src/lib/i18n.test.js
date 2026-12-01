@@ -58,13 +58,15 @@ describe('language settings', () => {
 })
 
 describe('which pages are translated', () => {
-  it('covers the student pages only', () => {
-    for (const path of ['/student-login', '/log-hours', '/my-tasks', '/my-profile', '/streaks', '/help']) expect(isTranslatedPath(path), path).toBe(true)
-    for (const path of ['/', '/login', '/tasks', '/students', '/students/abc', '/settings', '/guide', '/orders/purchases']) expect(isTranslatedPath(path), path).toBe(false)
+  it('covers the student pages and the admin pages', () => {
+    const student = ['/student-login', '/log-hours', '/my-tasks', '/my-profile', '/streaks', '/help']
+    const admin = ['/', '/login', '/tasks', '/students', '/students/abc', '/settings', '/settings/log', '/guide', '/orders/purchases', '/sessions']
+    for (const path of [...student, ...admin]) expect(isTranslatedPath(path), path).toBe(true)
   })
 
   it('does not match a path that merely starts with the same letters', () => {
     expect(isTranslatedPath('/helpdesk')).toBe(false)
+    expect(isTranslatedPath('/studentsfoo')).toBe(false)
   })
 })
 

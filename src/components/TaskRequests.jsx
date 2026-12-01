@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import FormPanel from './FormPanel'
+import Chevron from './Chevron'
 import { t } from '../lib/i18n'
+import { dataLabel } from '../lib/dataLabels'
 
 const DAY_MS = 86400000
 
@@ -17,7 +19,7 @@ export function TaskRequestList({ requests, onAccept, onDecline, embedded = fals
     <div className={embedded ? undefined : 'card'} style={embedded ? undefined : { padding: 12, marginBottom: 12 }}>
       {!embedded && (
         <button type="button" className="link-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)} style={{ padding: 0, fontWeight: 600 }}>
-          📝 {pending.length === 1 ? t('1 task request from students') : t('{n} task requests from students', { n: pending.length })} {open ? '▾' : '▸'}
+          📝 {pending.length === 1 ? t('1 task request from students') : t('{n} task requests from students', { n: pending.length })} <Chevron open={open} />
         </button>
       )}
       {open && (
@@ -25,7 +27,7 @@ export function TaskRequestList({ requests, onAccept, onDecline, embedded = fals
         {pending.map((r) => (
           <li key={r.id}>
             <div>
-              <strong>{r.title}</strong> <span className="muted">from {r.requestedByName}{r.division ? ` - ${r.division}` : ''}</span>
+              <strong>{r.title}</strong> <span className="muted">from {r.requestedByName}{r.division ? ` - ${dataLabel(r.division)}` : ''}</span>
             </div>
             {r.description && <div className="muted" style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{r.description}</div>}
             {declining === r.id ? (
@@ -129,7 +131,7 @@ export function RequestTaskPanel({ open, onClose, onSubmit, divisions = [] }) {
               <option value="">{t('None')}</option>
               {divisions.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {dataLabel(d)}
                 </option>
               ))}
             </select>

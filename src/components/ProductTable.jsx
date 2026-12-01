@@ -13,6 +13,7 @@ import {
 } from '../lib/calc'
 import { convertPrice, DEFAULT_CURRENCY_RATES } from '../lib/currency'
 import usePhone from '../lib/usePhone'
+import { t } from '../lib/i18n'
 
 // The SKU rides in the name cell on a phone (see the Name column), so it has
 // no column of its own there - but it is still something you can sort by.
@@ -56,7 +57,7 @@ export default function ProductTable({
   showTotal,
   showRequestedBy,
   usedQuantities,
-  emptyMessage = 'No products yet.',
+  emptyMessage = t('No products yet.'),
 }) {
   const phone = usePhone()
   const [viewingNotes, setViewingNotes] = useState(null)
@@ -141,7 +142,7 @@ export default function ProductTable({
     const cols = [
       {
         key: 'name',
-        header: 'Name',
+        header: t('Name'),
         sticky: 'left',
         // Higher than the right columns' own default priority (~500), so
         // on a narrow screen the name is the last thing to unfreeze, not
@@ -160,7 +161,7 @@ export default function ProductTable({
         // of stretching the column (and everything after it) out further.
         minWidth: 240,
         maxWidth: 340,
-        footerCell: () => (showTotal ? <strong>Total</strong> : null),
+        footerCell: () => (showTotal ? <strong>{t('Total')}</strong> : null),
         cell: (p) => {
           const name = p.link ? (
             <a href={p.link} target="_blank" rel="noreferrer">
@@ -180,10 +181,10 @@ export default function ProductTable({
         },
       },
       { key: 'sku', header: 'SKU', cell: (p) => p.sku },
-      { key: 'category', header: 'Category', cell: (p) => p.category },
+      { key: 'category', header: t('Category'), cell: (p) => p.category },
       {
         key: 'price',
-        header: 'Price',
+        header: t('Price'),
         minWidth: 110,
         cell: (p) => {
           const { converted } = rowValuesById.get(p.id) || {}
@@ -192,26 +193,26 @@ export default function ProductTable({
           const label = converted !== null ? `${converted.toFixed(2)} ${preferred}` : paid ? `${paid} ${p.currency}` : '—'
           const markup = multiplier !== 1 ? ` ×${multiplier} via ${p.supplier}` : ''
           return (
-            <span title={converted !== null || markup ? `Listed at ${p.price} ${p.currency}${markup}` : undefined}>
+            <span title={converted !== null || markup ? t('Listed at {price} {currency}{markup}', { price: p.price, currency: p.currency, markup }) : undefined}>
               {label}
             </span>
           )
         },
       },
     ]
-    if (showCurrency) cols.push({ key: 'currency', header: 'Currency', cell: (p) => p.currency })
-    cols.push({ key: 'supplier', header: 'Supplier', cell: (p) => p.supplier })
+    if (showCurrency) cols.push({ key: 'currency', header: t('Currency'), cell: (p) => p.currency })
+    cols.push({ key: 'supplier', header: t('Supplier'), cell: (p) => p.supplier })
     if (showInStock || phone)
       cols.push({
         key: 'inStock',
-        header: 'In stock',
+        header: t('In stock'),
         nowrap: true,
         cell: (p) => (
           <>
             {p.countInInventory}
             {p.lentOut > 0 && (
-              <span className="badge badge-warn" style={{ marginInlineStart: 6 }} title="Lent to another team - see Borrowing">
-                {p.lentOut} lent out
+              <span className="badge badge-warn" style={{ marginInlineStart: 6 }} title={t('Lent to another team - see Borrowing')}>
+                {p.lentOut} {t('lent out')}
               </span>
             )}
           </>
@@ -220,12 +221,12 @@ export default function ProductTable({
     // Stock minus what systems claim and what's lent out - only where the
     // page passes the systems' usedQuantities (Inventory).
     if (usedQuantities)
-      cols.push({ key: 'available', header: 'Available', cell: (p) => availableForProduct(p, usedQuantities) })
-    if (showWanted || phone) cols.push({ key: 'wanted', header: 'Wanted', cell: (p) => p.wantedCount })
+      cols.push({ key: 'available', header: t('Available'), cell: (p) => availableForProduct(p, usedQuantities) })
+    if (showWanted || phone) cols.push({ key: 'wanted', header: t('Wanted'), cell: (p) => p.wantedCount })
     if (showToBuy)
       cols.push({
         key: 'toBuy',
-        header: 'To buy',
+        header: t('To buy'),
         cell: (p) => {
           const { toBuy } = rowValuesById.get(p.id) || {}
           return <span title={toBuy?.error || undefined}>{toBuy?.value !== null ? toBuy.value : '—'}</span>
@@ -234,7 +235,7 @@ export default function ProductTable({
     if (showTotal)
       cols.push({
         key: 'total',
-        header: 'Total',
+        header: t('Total'),
         cell: (p) => {
           const { total } = rowValuesById.get(p.id) || {}
           return (
@@ -249,34 +250,34 @@ export default function ProductTable({
           </strong>
         ),
       })
-    if (showRequestedBy) cols.push({ key: 'requestedBy', header: 'Requested by', cell: (p) => p.requestedBy })
+    if (showRequestedBy) cols.push({ key: 'requestedBy', header: t('Requested by'), cell: (p) => p.requestedBy })
     if (showConsumable)
       cols.push({
         key: 'consumable',
-        header: 'Consumable',
+        header: t('Consumable'),
         align: 'center',
         cell: (p) => (
           <input
             type="checkbox"
             checked={!!p.consumable}
             disabled
-            title="Consumable - claiming it on a system lowers its real stock. Change it from Edit."
+            title={t('Consumable - claiming it on a system lowers its real stock. Change it from Edit.')}
           />
         ),
       })
     cols.push({
       key: 'info',
-      header: 'Info',
+      header: t('Info'),
       cell: (p) => (
         <div className="row-actions">
           {p.notes && (
             <button type="button" className="link-btn" onClick={() => setViewingNotes(p)}>
-              Notes
+              {t('Notes')}
             </button>
           )}
           {hasCustomData(p) && (
             <button type="button" className="link-btn" onClick={() => setViewingData(p)}>
-              Data
+              {t('Data')}
             </button>
           )}
         </div>
@@ -292,19 +293,19 @@ export default function ProductTable({
           {onAccept ? (
             <>
               <button className="link-btn" onClick={() => onAccept(p)}>
-                Accept
+                {t('Accept')}
               </button>
               <button className="link-btn danger" onClick={() => onDecline(p)}>
-                Decline
+                {t('Decline')}
               </button>
             </>
           ) : (
             <>
               <button className="link-btn" onClick={() => onEdit(p)}>
-                Edit
+                {t('Edit')}
               </button>
               <button className="link-btn danger" onClick={() => onDelete(p)}>
-                Delete
+                {t('Delete')}
               </button>
             </>
           )}
@@ -324,7 +325,7 @@ export default function ProductTable({
                 type="button"
                 className="dt-sort-btn"
                 onClick={() => toggleSort(col.key)}
-                title="Sort by this column"
+                title={t('Sort by this column')}
                 aria-sort={sort?.key === col.key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
               >
                 {col.header}
@@ -361,7 +362,7 @@ export default function ProductTable({
       {/* Phones show cards, which have no column headers to click - so the
           same sort is offered as a dropdown (hidden on a wider screen). */}
       <label className="sort-picker">
-        Sort by
+        {t('Sort by')}
         <select
           value={sort ? `${sort.key}:${sort.dir}` : ''}
           onChange={(e) => {
@@ -369,13 +370,13 @@ export default function ProductTable({
             setSort(key ? { key, dir: Number(dir) } : null)
           }}
         >
-          <option value="">Default order</option>
+          <option value="">{t('Default order')}</option>
           {Object.keys(sortValues)
             .filter((key) => !phone || PHONE_SORTS.includes(key))
             .map((key) => (
-            <optgroup key={key} label={SORT_LABELS[key] || key}>
-              <option value={`${key}:1`}>{SORT_LABELS[key] || key} (low to high)</option>
-              <option value={`${key}:-1`}>{SORT_LABELS[key] || key} (high to low)</option>
+            <optgroup key={key} label={t(SORT_LABELS[key] || key)}>
+              <option value={`${key}:1`}>{t(SORT_LABELS[key] || key)} {t('(low to high)')}</option>
+              <option value={`${key}:-1`}>{t(SORT_LABELS[key] || key)} {t('(high to low)')}</option>
             </optgroup>
           ))}
         </select>
@@ -393,7 +394,7 @@ export default function ProductTable({
         <h2>{viewingNotes?.name}</h2>
         <p style={{ whiteSpace: 'pre-wrap' }}>{viewingNotes?.notes}</p>
         <div className="form-actions">
-          <button type="submit">Close</button>
+          <button type="submit">{t('Close')}</button>
         </div>
       </FormPanel>
 
@@ -412,14 +413,14 @@ export default function ProductTable({
           stickyHeader={false}
           style={{ margin: 0 }}
           columns={[
-            { key: 'field', header: 'Field', cell: ([field]) => field },
-            { key: 'value', header: 'Value', cell: ([, value]) => value },
+            { key: 'field', header: t('Field'), cell: ([field]) => field },
+            { key: 'value', header: t('Value'), cell: ([, value]) => value },
           ]}
           rows={Object.entries(viewingData?.customData || {}).filter(([field]) => field !== 'type')}
           getRowId={([field]) => field}
         />
         <div className="form-actions">
-          <button type="submit">Close</button>
+          <button type="submit">{t('Close')}</button>
         </div>
       </FormPanel>
     </>
