@@ -24,6 +24,7 @@ import {
   trainingAppliesToStudent,
 } from '../lib/calc'
 import { t } from '../lib/i18n'
+import { sessionTitle } from '../lib/sessionTitle'
 
 const percent = (value) => (value === null ? '—' : `${value}%`)
 
@@ -300,7 +301,7 @@ export default function StudentProfileView({
         <DataTable cards
           columns={[
             { key: 'date', header: t('Date'), nowrap: true, cell: (r) => formatDate(r.session.date) },
-            { key: 'session', header: t('Session'), spread: true, cell: (r) => r.session.name },
+            { key: 'session', header: t('Session'), spread: true, cell: (r) => sessionTitle(r.session, t('General')) },
             {
               key: 'status',
               header: t('Status'),
