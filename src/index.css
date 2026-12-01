@@ -3323,3 +3323,58 @@ th.col-inactive {
 [dir='rtl'] .data-table td {
   unicode-bidi: plaintext;
 }
+
+/* Attendance: the tasks done at a meeting (SessionTasksPanel.jsx). */
+.session-tasks-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.session-tasks-choices {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+.session-task-choice {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  background: none;
+  color: var(--text);
+  padding: 8px 6px;
+  border-radius: 6px;
+  text-align: start;
+}
+.session-task-choice:hover {
+  background: var(--accent-soft);
+}
+.session-tasks-list {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+  font-size: 13px;
+}
+.session-tasks-block {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.session-tasks-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.session-tasks-title {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.session-task-create {
+  color: var(--accent);
+}
+.session-task-new {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--accent);
+}
