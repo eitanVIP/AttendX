@@ -7,6 +7,7 @@ import { logStudentChange } from '../lib/communityLog'
 import FormPanel from '../components/FormPanel'
 import NeedsTable from '../components/NeedsTable'
 import { t } from '../lib/i18n'
+import IconButton, { PencilIcon, TrashIcon } from '../components/IconButton'
 
 // A StudentLayout tab - sign-in (including which student this is) already
 // happened at /student-login (see StudentAuthContext). Products and every
@@ -194,12 +195,8 @@ function SystemCard({ system, products, onEdit, onDelete }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <h3 style={{ margin: 0 }}>{system.name}</h3>
         <div className="row-actions">
-          <button type="button" className="link-btn" onClick={onEdit}>
-            {t('Edit')}
-          </button>
-          <button type="button" className="link-btn danger" onClick={onDelete}>
-            {t('Delete')}
-          </button>
+          <IconButton icon={PencilIcon} label={t('Edit')} onClick={onEdit} />
+          <IconButton icon={TrashIcon} label={t('Delete')} onClick={onDelete} danger />
         </div>
       </div>
       {rows.length === 0 ? (
