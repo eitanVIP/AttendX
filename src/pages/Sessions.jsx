@@ -2,15 +2,15 @@ import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import FormPanel from '../components/FormPanel'
 import NoDivisionsNotice from '../components/NoDivisionsNotice'
-import MoveButtons from '../components/MoveButtons'
+import IconButton, { ChecklistIcon, PencilIcon, TrashIcon } from '../components/IconButton'
 import DataTable from '../components/DataTable'
 import PhoneSessionList from '../components/PhoneSessionList'
 import SessionTasksPanel from '../components/SessionTasksPanel'
 import SessionTaskPicker from '../components/SessionTaskPicker'
 import usePhone from '../lib/usePhone'
 import { useAllAttendance, useSessions, useStudents } from '../lib/firestore-hooks'
-import { ATTENDANCE_STATUSES, formatDate, isSessionRelevantToStudent, movedWithinGroup, swappedRows, todayISO } from '../lib/calc'
-import { addSession, clearAttendance, createPendingTasks, deleteSession, reorderDocs, setAttendance, setSessionTasks, updateSession } from '../lib/actions'
+import { ATTENDANCE_STATUSES, formatDate, isSessionRelevantToStudent, todayISO } from '../lib/calc'
+import { addSession, clearAttendance, createPendingTasks, deleteSession, setAttendance, setSessionTasks, updateSession } from '../lib/actions'
 import { db } from '../firebase'
 import { useTaskData } from '../lib/tasks'
 import { tasksDoneLabel } from '../lib/sessionTasks'
@@ -128,18 +128,6 @@ export default function Sessions() {
   async function handleStatusChange(session, student, next) {
     if (next) await setAttendance(team.id, session, student, next)
     else await clearAttendance(team.id, session, student)
-  }
-
-  // Swaps with the neighbour within the group's rows; the full collection
-  // is what gets renumbered.
-  function move(groupSessions, index, direction) {
-    const neighbour = groupSessions[index + direction]
-    if (!neighbour) return
-    reorderDocs(team.id, 'sessions', swappedRows(sessions, groupSessions[index].id, neighbour.id))
-  }
-
-  function moveTo(groupSessions, index, toIndex) {
-    reorderDocs(team.id, 'sessions', movedWithinGroup(sessions, groupSessions, groupSessions[index].id, toIndex))
   }
 
   if (loading || studentsLoading || attLoading) return <div className="page-loading">{t('Loading sessions…')}</div>
@@ -278,8 +266,6 @@ export default function Sessions() {
           onEdit={startEdit}
           onTasks={openTasks}
           onDelete={handleDelete}
-          onMove={(index, direction) => move(group.sessions, index, direction)}
-          onMoveTo={(index, toIndex) => moveTo(group.sessions, index, toIndex)}
           onStatusChange={handleStatusChange}
         />
       ))}
@@ -296,8 +282,6 @@ function SessionGroupTable({
   onEdit,
   onTasks,
   onDelete,
-  onMove,
-  onMoveTo,
   onStatusChange,
 }) {
   const phone = usePhone()
@@ -366,32 +350,16 @@ function SessionGroupTable({
         header: '',
         sticky: 'right',
         nowrap: true,
-        cell: (session, { index }) => (
+        cell: (session) => (
           <div className="row-actions">
-            <MoveButtons
-              onUp={() => onMove(index, -1)}
-              onDown={() => onMove(index, 1)}
-              canUp={index > 0}
-              canDown={index < sessions.length - 1}
-              index={index}
-              count={sessions.length}
-              onMoveTo={(toIndex) => onMoveTo(index, toIndex)}
-              label="session"
-            />
-            <button className="link-btn" onClick={() => onTasks(session)}>
-              {t('Tasks')}
-            </button>
-            <button className="link-btn" onClick={() => onEdit(session)}>
-              {t('Edit')}
-            </button>
-            <button className="link-btn danger" onClick={() => onDelete(session)}>
-              {t('Delete')}
-            </button>
+            <IconButton icon={ChecklistIcon} label={t('Tasks done')} onClick={() => onTasks(session)} />
+            <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => onEdit(session)} />
+            <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => onDelete(session)} danger />
           </div>
         ),
       },
     ],
-    [students, statusBySessionAndStudent, onStatusChange, onMove, onMoveTo, onEdit, onTasks, onDelete, sessions.length]
+    [students, statusBySessionAndStudent, onStatusChange, onEdit, onTasks, onDelete]
   )
 
   return (
