@@ -1,3 +1,6 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import he from '../locales/he'
 import { dateLocale, getLang, isLang, isTranslatedPath, langDir, setLang, t } from './i18n'
@@ -72,5 +75,27 @@ describe('Hebrew dictionary', () => {
 
   it('keeps the same {variables} as the English text', () => {
     for (const [key, value] of Object.entries(he)) expect(placeholders(value), key).toEqual(placeholders(key))
+  })
+})
+
+// A file that calls t() without importing it only fails when that page is
+// opened (the build and the linter do not notice), so check every source file.
+describe('every file that calls t() imports it', () => {
+  const walk = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = join(dir, e.name)
+      return e.isDirectory() ? walk(p) : /\.(jsx?|mjs)$/.test(e.name) && !/\.test\./.test(e.name) ? [p] : []
+    })
+  const srcDir = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+  it('has the import wherever t( is used', () => {
+    const missing = walk(srcDir).filter((file) => {
+      if (file.endsWith(join('lib', 'i18n.js'))) return false
+      const text = readFileSync(file, 'utf8')
+      const usesT = /[^\w.$]t\(\s*['"`]/.test(text)
+      const imports = /import\s*\{[^}]*\bt\b[^}]*\}\s*from\s*['"][^'"]*i18n['"]/.test(text)
+      return usesT && !imports
+    })
+    expect(missing).toEqual([])
   })
 })
