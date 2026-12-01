@@ -4,6 +4,7 @@ import { formatDate, trainingAppliesToStudent } from '../lib/calc'
 import { setTrainingCompletion } from '../lib/actions'
 import { t } from '../lib/i18n'
 import { localName } from '../lib/dataLabels'
+import IconButton, { PencilIcon, TrashIcon } from './IconButton'
 
 // The Trainings page on a phone (Trainings.jsx swaps this in for the
 // student-per-column grid below 640px - the grid is unchanged on a computer).
@@ -79,12 +80,8 @@ function TrainingCard({ row, students, teamId, allTrainings, streakResetDays, op
       <button type="button" className="link-btn" onClick={() => onAddSub(training)}>
         {t('+ Sub-training')}
       </button>
-      <button type="button" className="link-btn" onClick={() => onEdit(training)}>
-        {t('Edit')}
-      </button>
-      <button type="button" className="link-btn danger" onClick={() => onDelete(training)}>
-        {t('Delete')}
-      </button>
+      <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => onEdit(training)} />
+      <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => onDelete(training)} danger />
     </>
   )
 
@@ -139,12 +136,8 @@ function TrainingCard({ row, students, teamId, allTrainings, streakResetDays, op
                       streakResetDays={streakResetDays}
                     />
                     <div className="tcard-actions">
-                      <button type="button" className="link-btn" onClick={() => onEdit(sub.training)}>
-                        {t('Edit')}
-                      </button>
-                      <button type="button" className="link-btn danger" onClick={() => onDelete(sub.training)}>
-                        {t('Delete')}
-                      </button>
+                      <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => onEdit(sub.training)} />
+                      <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => onDelete(sub.training)} danger />
                     </div>
                   </div>
                 )}
