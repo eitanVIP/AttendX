@@ -5,6 +5,8 @@ import { effectiveStreak, formatDate, studentCommunityHours, todayISO } from '..
 import { logStudentChange } from '../lib/communityLog'
 import { useStudentAuth } from '../context/StudentAuthContext'
 import { t } from '../lib/i18n'
+import { useFlash } from '../lib/useFlash'
+import CheckMark from '../components/CheckMark'
 
 // A StudentLayout tab - sign-in (including which student this is) already
 // happened at /student-login (see StudentAuthContext), so this only has to
@@ -22,6 +24,7 @@ export default function CommunityHours() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [justSubmitted, setJustSubmitted] = useState(false)
+  const [logged, flashLogged] = useFlash()
 
   useEffect(() => {
     document.title = `AttendX | ${t('Log hours')}`
@@ -41,6 +44,38 @@ export default function CommunityHours() {
 
   const loggedHours = useMemo(() => studentCommunityHours(logs, studentId), [logs, studentId])
 
+  // Advances the community streak the same way a completed training
+  // advances the training one (see setTrainingCompletion in actions.js) -
+  // one contribution per logged entry, reset the same `streakResetDays` days
+  // after the last one. Re-reads the student doc fresh rather than trusting
+  // StudentAuthContext's cached `verified.students` snapshot (fetched once at
+  // sign-in), since that's the only way to know the CURRENT streak to add 1
+  // to. Runs after the student already sees "Logged", so a slow or failed
+  // streak write never holds up (or, on a retry, duplicates) the entry.
+  async function recordStreakAndLog(entry) {
+    const studentSnap = await getDoc(doc(communityDb, 'teams', verified.teamId, 'students', studentId))
+    const currentStudent = studentSnap.exists() ? studentSnap.data() : {}
+    const contribution = {
+      id: crypto.randomUUID(),
+      type: 'log',
+      hours: entry.hours,
+      communityType: entry.type,
+      at: new Date().toISOString(),
+    }
+    await updateDoc(doc(communityDb, 'teams', verified.teamId, 'students', studentId), {
+      communityStreak: effectiveStreak(currentStudent, verified.streakResetDays, 'community') + 1,
+      communityStreakUpdatedAt: contribution.at,
+      communityStreakContributions: arrayUnion(contribution),
+    })
+    await logStudentChange(
+      verified.teamId,
+      'communityLog',
+      'create',
+      `Logged ${entry.hours}h of ${entry.type} (${formatDate(entry.date)})`,
+      student?.fullName
+    )
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
@@ -49,42 +84,13 @@ export default function CommunityHours() {
       const entry = { studentId, type, hours: Number(hours), notes: notes.trim(), date }
       await addDoc(collection(communityDb, 'teams', verified.teamId, 'communityLogs'), entry)
       setLogs((prev) => [...prev, entry])
-
-      // Advances the community streak the same way a completed training
-      // advances the training one (see setTrainingCompletion in
-      // actions.js) - one contribution per logged entry, reset the same
-      // `streakResetDays` days after the last one. Re-reads the student
-      // doc fresh rather than trusting StudentAuthContext's cached
-      // `verified.students` snapshot (fetched once at sign-in), since
-      // that's the only way to know the CURRENT streak to add 1 to.
-      const studentSnap = await getDoc(doc(communityDb, 'teams', verified.teamId, 'students', studentId))
-      const currentStudent = studentSnap.exists() ? studentSnap.data() : {}
-      const contribution = {
-        id: crypto.randomUUID(),
-        type: 'log',
-        hours: entry.hours,
-        communityType: entry.type,
-        at: new Date().toISOString(),
-      }
-      await updateDoc(doc(communityDb, 'teams', verified.teamId, 'students', studentId), {
-        communityStreak: effectiveStreak(currentStudent, verified.streakResetDays, 'community') + 1,
-        communityStreakUpdatedAt: contribution.at,
-        communityStreakContributions: arrayUnion(contribution),
-      })
-
-      await logStudentChange(
-        verified.teamId,
-        'communityLog',
-        'create',
-        `Logged ${entry.hours}h of ${entry.type} (${formatDate(entry.date)})`,
-        student?.fullName
-      )
-
       setJustSubmitted(true)
+      flashLogged()
       setType('')
       setHours('')
       setDate(todayISO())
       setNotes('')
+      recordStreakAndLog(entry).catch((err) => console.warn('Could not update the streak after logging hours', err))
     } catch {
       setError(t('Something went wrong submitting that - please try again.'))
     } finally {
@@ -142,8 +148,17 @@ export default function CommunityHours() {
           <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('What did you do?')} />
         </label>
         {error && <p className="form-error">{error}</p>}
-        <button type="submit" disabled={submitting || verified.communityTypes.length === 0}>
-          {submitting ? t('Submitting…') : t('Submit')}
+        <button type="submit" className={logged ? 'btn-confirmed' : undefined} disabled={submitting || verified.communityTypes.length === 0}>
+          {logged ? (
+            <>
+              <CheckMark />
+              {t('Logged')}
+            </>
+          ) : submitting ? (
+            t('Submitting…')
+          ) : (
+            t('Submit')
+          )}
         </button>
       </form>
     </div>
