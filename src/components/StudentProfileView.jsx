@@ -24,6 +24,7 @@ import {
   trainingAppliesToStudent,
 } from '../lib/calc'
 import { t } from '../lib/i18n'
+import { dataLabel, gradeLabel, localName } from '../lib/dataLabels'
 import { sessionTitle } from '../lib/sessionTitle'
 
 const percent = (value) => (value === null ? '—' : `${value}%`)
@@ -144,7 +145,7 @@ export default function StudentProfileView({
     const order = groupByScope([...applicableCerts, ...otherTrainings], divisions, subdivisionsByDivision)
     return order.map(({ key, division: d, subdivision: s }) => ({
       key,
-      title: d ? (s ? `${d} / ${s}` : d) : t('General'),
+      title: d ? dataLabel(s ? `${d} / ${s}` : d) : t('General'),
       certs: certsByKey.get(key) || [],
       otherTrainings: trainingsByKey.get(key) || [],
     }))
@@ -176,7 +177,7 @@ export default function StudentProfileView({
         <h1>{student.fullName}</h1>
       </div>
       <p className="muted">
-        {describeStudentDivisions(student) || t('No division')} · {t('Grade')} {student.grade || '—'} ·{' '}
+        {dataLabel(describeStudentDivisions(student)) || t('No division')} · {t('Grade')} {gradeLabel(student.grade) || '—'} ·{' '}
         <span className={`badge ${student.active ? 'badge-ok' : 'badge-muted'}`}>{t(activityLabel(student))}</span>
       </p>
 
@@ -357,7 +358,7 @@ export default function StudentProfileView({
             return (
               <TrainingGroup
                 key={cert.id}
-                title={cert.name}
+                title={localName(cert)}
                 badge={
                   <span className={`badge ${earned ? 'badge-ok' : 'badge-warn'}`}>
                     {earned ? t('Earned') : `${done}/${required.length}`}
@@ -450,7 +451,7 @@ function TrainingGroup({ title, badge, trainings, studentId, defaultOpen, emptyT
       {open && (
         <DataTable cards
           columns={[
-            { key: 'name', header: t('Training'), spread: true, cell: (tr) => tr.name },
+            { key: 'name', header: t('Training'), spread: true, cell: (tr) => localName(tr) },
             { key: 'category', header: t('Category'), cellClassName: 'muted', cell: (tr) => tr.category },
             {
               key: 'status',

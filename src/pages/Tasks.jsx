@@ -15,6 +15,7 @@ import BlockedPrompt from '../components/BlockedPrompt'
 import SendBackPrompt from '../components/SendBackPrompt'
 import { EMPTY_TASK, becameDone, completionFields, firstDoneStatus, isBlockedStatus, moveBlockedReason, prerequisiteCandidates, scheduleBlockedReason, statusOf, taskDateLabel, useTaskData, useTaskRequests, waitingOn, waitingParts, isOldDone, duplicateOf, projectNames } from '../lib/tasks'
 import { t } from '../lib/i18n'
+import { dataLabel, taskTitle } from '../lib/dataLabels'
 
 // Admin task management: a board (a column per status) or a list over the
 // same tasks. Students see their own on My Tasks; students flagged as task
@@ -100,6 +101,7 @@ export default function Tasks() {
     setEditing(task)
     setForm({
       title: task.title || '',
+      titleEn: task.titleEn || '',
       description: task.description || '',
       assigneeId: task.assigneeId || '',
       startDate: task.startDate || '',
@@ -144,7 +146,7 @@ export default function Tasks() {
       return
     }
     setFormError('')
-    const waiting = [...waitingOn({ ...task, id: editing?.id }, tasks, statuses).map((tx) => `"${tx.title}"`), ...partsFor(task).map((p) => `the part "${p.name}"`)]
+    const waiting = [...waitingOn({ ...task, id: editing?.id }, tasks, statuses).map((tx) => `"${taskTitle(tx)}"`), ...partsFor(task).map((p) => `the part "${p.name}"`)]
     if (!statusChanged && waiting.length > 0 && task.statusId !== statuses[0].id) {
       task.statusId = statuses[0].id
       setNotice(t('"{title}" is waiting on {v2}, so it was moved back to {name}.', { title: task.title, v2: waiting.join(', '), name: statuses[0].name }))
@@ -386,7 +388,7 @@ export default function Tasks() {
             <option value="none">{t('No division')}</option>
             {divisions.map((d) => (
               <option key={d} value={d}>
-                {d}
+                {dataLabel(d)}
               </option>
             ))}
           </select>

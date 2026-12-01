@@ -1,5 +1,6 @@
 import { divisionColor, statusOf, taskDateLabel, waitingOn } from '../lib/tasks'
 import { dateLocale, t } from '../lib/i18n'
+import { taskTitle } from '../lib/dataLabels'
 
 const pad = (n) => String(n).padStart(2, '0')
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -50,7 +51,7 @@ export default function TaskAgenda({ tasks, cursor, today, allTasks, statuses, s
       >
         <span className="agenda-title" style={done ? { textDecoration: 'line-through' } : undefined}>
           {waiting && '🔒 '}
-          {task.title}
+          {taskTitle(task)}
         </span>
         <span className="agenda-meta">
           {[assignee ? assignee.fullName : t('Unassigned'), taskDateLabel(task), task.division].filter(Boolean).join(' · ')}

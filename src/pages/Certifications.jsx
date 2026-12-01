@@ -16,6 +16,7 @@ import {
 import { addTraining, deleteTraining, reorderDocs, updateTraining } from '../lib/actions'
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { t } from '../lib/i18n'
+import { dataLabel, localName } from '../lib/dataLabels'
 
 // The trainings offered in the required-trainings picker: every training
 // that actually matches the given scope, PLUS whichever of `selectedIds`
@@ -34,6 +35,7 @@ function requirableTrainingsFor(all, scopeDivision, scopeSubdivision, selectedId
 
 const emptyForm = {
   name: '',
+  nameEn: '',
   targetCount: '',
   targetDate: '',
   scopeDivision: '',
@@ -83,7 +85,7 @@ export default function Certifications() {
     const knownDivisions = divisionFilter ? [divisionFilter] : divisions
     return groupByScope(visible, knownDivisions, subdivisionsByDivision).map(({ key, division: d, subdivision: s, items }) => ({
       key,
-      title: d ? (s ? `${d} / ${s}` : d) : t('General'),
+      title: d ? dataLabel(s ? `${d} / ${s}` : d) : t('General'),
       certs: items,
     }))
   }, [visible, divisions, subdivisionsByDivision, divisionFilter])
@@ -106,6 +108,7 @@ export default function Certifications() {
     rememberForm('certifications', form, 'name')
     addTraining(team.id, {
       name: form.name,
+      nameEn: form.nameEn.trim(),
       category: 'professional',
       scopeDivision: form.scopeDivision || null,
       scopeSubdivision: form.scopeSubdivision || null,
@@ -143,7 +146,7 @@ export default function Certifications() {
                 className={divisionFilter === d ? 'chip active' : 'chip'}
                 onClick={() => setDivisionFilter(d)}
               >
-                {d} ({certifications.filter((c) => c.scopeDivision === d).length})
+                {dataLabel(d)} ({certifications.filter((c) => c.scopeDivision === d).length})
               </button>
             ))}
           </div>
@@ -161,6 +164,10 @@ export default function Certifications() {
               placeholder={t('e.g. CNC Router')}
               required
             />
+          </label>
+          <label className="span-2">
+            {t('English name (optional)')}
+            <input value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} />
           </label>
           <label>
             {t('Target headcount')}
@@ -189,7 +196,7 @@ export default function Certifications() {
               <option value="">{t('General (no division)')}</option>
               {divisions.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {dataLabel(d)}
                 </option>
               ))}
             </select>
@@ -204,7 +211,7 @@ export default function Certifications() {
               <option value="">{t('Any')}</option>
               {formSubdivisions.map((sd) => (
                 <option key={sd} value={sd}>
-                  {sd}
+                  {dataLabel(sd)}
                 </option>
               ))}
             </select>
@@ -266,7 +273,7 @@ function RequiredTrainingsPicker({ trainings, divisions, subdivisionsByDivision,
     () =>
       groupByScope(trainings, divisions, subdivisionsByDivision).map((g) => ({
         ...g,
-        title: g.division ? (g.subdivision ? `${g.division} / ${g.subdivision}` : g.division) : t('General'),
+        title: g.division ? dataLabel(g.subdivision ? `${g.division} / ${g.subdivision}` : g.division) : t('General'),
       })),
     [trainings, divisions, subdivisionsByDivision]
   )
@@ -289,7 +296,7 @@ function RequiredTrainingsPicker({ trainings, divisions, subdivisionsByDivision,
                 <li key={tx.id}>
                   <label>
                     <input type="checkbox" checked={selected.includes(tx.id)} onChange={() => toggle(tx.id)} />
-                    {tx.name}
+                    {localName(tx)}
                     {tx.outOfScope && <span className="muted"> {t('(out of scope - won\'t be offered once unchecked)')}</span>}
                   </label>
                 </li>
@@ -322,7 +329,7 @@ function CertCard({
   const percent = Math.min(progress.percent ?? 0, 100)
   const holders = certHolders(cert, students, trainings)
   const requiredNames = (cert.requiredTrainingIds || [])
-    .map((id) => trainings.find((tx) => tx.id === id)?.name)
+    .map((id) => localName(trainings.find((tx) => tx.id === id)))
     .filter(Boolean)
   const editFormSubdivisions = editForm?.scopeDivision ? subdivisionsByDivision[editForm.scopeDivision] || [] : []
   const editFormRequirableTrainings = useMemo(
@@ -341,6 +348,7 @@ function CertCard({
   function startEdit() {
     setEditForm({
       name: cert.name,
+      nameEn: cert.nameEn || '',
       targetCount: cert.targetCount ?? '',
       targetDate: cert.targetDate || '',
       scopeDivision: cert.scopeDivision || '',
@@ -357,6 +365,7 @@ function CertCard({
       cert.id,
       {
         name: editForm.name,
+        nameEn: editForm.nameEn.trim(),
         targetCount: editForm.targetCount ? Number(editForm.targetCount) : students.filter((s) => s.active).length,
         targetDate: editForm.targetDate || null,
         scopeDivision: editForm.scopeDivision || null,
@@ -379,6 +388,10 @@ function CertCard({
         <label>
           {t('Name')}
           <input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} required />
+        </label>
+        <label>
+          {t('English name (optional)')}
+          <input value={editForm.nameEn} onChange={(e) => setEditForm({ ...editForm, nameEn: e.target.value })} />
         </label>
         <label>
           {t('Target headcount')}
@@ -406,7 +419,7 @@ function CertCard({
             <option value="">{t('General (no division)')}</option>
             {divisions.map((d) => (
               <option key={d} value={d}>
-                {d}
+                {dataLabel(d)}
               </option>
             ))}
           </select>
@@ -421,7 +434,7 @@ function CertCard({
             <option value="">{t('Any')}</option>
             {editFormSubdivisions.map((sd) => (
               <option key={sd} value={sd}>
-                {sd}
+                {dataLabel(sd)}
               </option>
             ))}
           </select>
@@ -453,7 +466,7 @@ function CertCard({
           <path d="M9 14.5L7 21l5-2.5 5 2.5-2-6.5" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
         </svg>
         <div className="cert-title">
-          <h3>{cert.name}</h3>
+          <h3>{localName(cert)}</h3>
           {cert.targetDate && <span className="muted">{t('Target')} {formatDate(cert.targetDate)}</span>}
         </div>
       </div>

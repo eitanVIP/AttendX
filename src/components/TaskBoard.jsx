@@ -9,6 +9,7 @@ import usePhone from '../lib/usePhone'
 import { TASK_PRIORITIES, checklistProgress, divisionColor, isOverdue, repeatLabel, sortTasks, sortTasksByDate, statusOf, taskDateLabel, waitingOn } from '../lib/tasks'
 import { todayISO } from '../lib/calc'
 import { t } from '../lib/i18n'
+import { dataLabel, taskTitle } from '../lib/dataLabels'
 
 const PRIORITY_NAME = Object.fromEntries(TASK_PRIORITIES.map((p) => [p.id, p.name]))
 
@@ -68,16 +69,16 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
       className="card task-card"
       draggable={canMove}
       onDragStart={(e) => e.dataTransfer.setData('text/plain', task.id)}
-      title={task.division || undefined}
+      title={dataLabel(task.division) || undefined}
       style={{ padding: 10, marginBottom: 8, cursor: canMove ? 'grab' : 'default', borderInlineStart: `4px solid ${divisionColor(task.division, divisions)}` }}
     >
       <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
         {onOpen ? (
           <button type="button" className="link-btn" style={{ textAlign: 'start', fontWeight: 600, padding: 0 }} onClick={() => onOpen(task)}>
-            {task.title}
+            {taskTitle(task)}
           </button>
         ) : (
-          <strong>{task.title}</strong>
+          <strong>{taskTitle(task)}</strong>
         )}
         {task.priority === 'high' && <span style={{ color: 'var(--danger)', fontSize: 12 }}>{t('High')}</span>}
       </div>
@@ -87,7 +88,7 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
         {steps > 0 && <span title={t('Checklist')}>☑ {stepsDone}/{steps}</span>}
       </div>
       {waiting.length > 0 && (
-        <div style={{ fontSize: 12, color: 'var(--danger)' }}>🔒 {t('Waiting on {names}', { names: waiting.map((w) => w.title).join(', ') })}</div>
+        <div style={{ fontSize: 12, color: 'var(--danger)' }}>🔒 {t('Waiting on {names}', { names: waiting.map((w) => taskTitle(w)).join(', ') })}</div>
       )}
       {partsWaiting.length > 0 && (
         <div style={{ fontSize: 12, color: 'var(--danger)' }}>🛒 {t('Waiting for parts:')} {partsWaiting.map((p) => p.name).join(', ')}</div>
@@ -100,7 +101,7 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
         <select
           value={statusOf(task, statuses).id}
           onChange={(e) => onMove(task, e.target.value)}
-          aria-label={t('Status of {title}', { title: task.title })}
+          aria-label={t('Status of {title}', { title: taskTitle(task) })}
           className="task-status-select"
           style={{ marginTop: 6, fontSize: 12, padding: '3px 6px' }}
         >
@@ -156,7 +157,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
       {divisions.map((d) => (
         <span key={d} style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
           <span style={{ width: 10, height: 10, borderRadius: 2, background: divisionColor(d, divisions) }} />
-          {d}
+          {dataLabel(d)}
         </span>
       ))}
     </div>
@@ -242,16 +243,16 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
                   <td>
                     {onOpen ? (
                       <button type="button" className="link-btn" style={{ padding: 0 }} onClick={() => onOpen(task)}>
-                        {task.title}
+                        {taskTitle(task)}
                       </button>
                     ) : (
-                      task.title
+                      taskTitle(task)
                     )}
                     <div className="muted" style={{ fontSize: 12 }}>
                       <TaskExtras task={task} />
                     </div>
                     {waitingOn(task, allTasks, statuses).length > 0 && (
-                      <div style={{ fontSize: 12, color: 'var(--danger)' }}>🔒 {t('Waiting on {names}', { names: waitingOn(task, allTasks, statuses).map((w) => w.title).join(', ') })}</div>
+                      <div style={{ fontSize: 12, color: 'var(--danger)' }}>🔒 {t('Waiting on {names}', { names: waitingOn(task, allTasks, statuses).map((w) => taskTitle(w)).join(', ') })}</div>
                     )}
                     {partsFor(task).length > 0 && (
                       <div style={{ fontSize: 12, color: 'var(--danger)' }}>🛒 {t('Waiting for parts:')} {partsFor(task).map((p) => p.name).join(', ')}</div>
@@ -263,7 +264,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
                       <select
                         value={statusOf(task, statuses).id}
                         onChange={(e) => onMove(task, e.target.value)}
-                        aria-label={t('Status of {title}', { title: task.title })}
+                        aria-label={t('Status of {title}', { title: taskTitle(task) })}
                         style={{ fontSize: 13, padding: '3px 6px' }}
                       >
                         {moveOptions.map((s) => (
@@ -276,7 +277,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
                       statusOf(task, statuses).name
                     )}
                   </td>
-                  <td data-label={t('Division')}>{task.division || '—'}</td>
+                  <td data-label={t('Division')}>{dataLabel(task.division) || '—'}</td>
                   <td data-label={t('Priority')}>{t(PRIORITY_NAME[task.priority] || 'Normal')}</td>
                   <td data-label={t('Dates')} style={overdue ? { color: 'var(--danger)' } : undefined}>{taskDateLabel(task) || '—'}</td>
                 </tr>

@@ -47,6 +47,7 @@ import {
 } from '../lib/calc'
 import { DEFAULT_CURRENCY_RATES } from '../lib/currency'
 import { t } from '../lib/i18n'
+import { dataLabel, gradeLabel, localName } from '../lib/dataLabels'
 
 // Cycled by each category's position in the team's own category order, so
 // a given category keeps the same colour across both pie charts (and across
@@ -119,7 +120,7 @@ export default function Dashboard() {
       .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
       .map(([division, rows]) => ({
         key: division || 'general',
-        title: division || t('General'),
+        title: division ? dataLabel(division) : t('General'),
         rows,
         overdueCount: rows.filter((r) => r.overdue).length,
       }))
@@ -343,7 +344,7 @@ export default function Dashboard() {
       <h3>{t('By division')}</h3>
       <DataTable cards
         columns={[
-          { key: 'division', header: t('Division'), cell: (d) => d.division },
+          { key: 'division', header: t('Division'), cell: (d) => dataLabel(d.division) },
           { key: 'count', header: t('Students'), cell: (d) => d.count },
           {
             key: 'avg',
@@ -442,14 +443,14 @@ export default function Dashboard() {
           <div className="card bar-chart grade-chart">
             {completionByGrade.map(({ division, rows }) => (
               <div key={division} className="grade-chart-block">
-                <div className="grade-chart-division">{division}</div>
+                <div className="grade-chart-division">{dataLabel(division)}</div>
                 {rows.map((row) => (
                   <div
                     key={row.grade}
                     className="bar-row"
                     title={row.students === 1 ? t('{completed} of {total} trainings completed across 1 student', { completed: row.completed, total: row.total }) : t('{completed} of {total} trainings completed across {students} students', { completed: row.completed, total: row.total, students: row.students })}
                   >
-                    <span className="bar-row-name">{row.grade}</span>
+                    <span className="bar-row-name">{gradeLabel(row.grade)}</span>
                     <span className="bar-row-track">
                       <span className="bar-row-fill" style={{ width: `${row.percent ?? 0}%` }} />
                     </span>
@@ -487,7 +488,7 @@ export default function Dashboard() {
                   with a long list would otherwise stretch that whole row. */}
               <DataTable cards
                 columns={[
-                  { key: 'name', header: t('Certification'), cell: ({ cert }) => cert.name },
+                  { key: 'name', header: t('Certification'), cell: ({ cert }) => localName(cert) },
                   {
                     key: 'targetDate',
                     header: t('Target date'),

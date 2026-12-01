@@ -1,6 +1,7 @@
 import { dueSoon, taskDateLabel } from '../lib/tasks'
 import { todayISO } from '../lib/calc'
 import { t } from '../lib/i18n'
+import { taskTitle } from '../lib/dataLabels'
 
 // A student's own unfinished tasks that are overdue or due in the next 7 days.
 export default function DueSoon({ tasks, statuses, studentId }) {
@@ -17,7 +18,7 @@ export default function DueSoon({ tasks, statuses, studentId }) {
             const overdue = (task.dueDate || task.startDate) < today
             return (
               <li key={task.id} style={overdue ? { color: 'var(--danger)' } : undefined}>
-                {task.title} <span className="muted">{taskDateLabel(task)}</span>
+                {taskTitle(task)} <span className="muted">{taskDateLabel(task)}</span>
                 {overdue && ` - ${t('overdue')}`}
               </li>
             )

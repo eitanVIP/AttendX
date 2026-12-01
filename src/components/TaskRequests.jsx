@@ -2,6 +2,7 @@ import { useState } from 'react'
 import FormPanel from './FormPanel'
 import Chevron from './Chevron'
 import { t } from '../lib/i18n'
+import { dataLabel } from '../lib/dataLabels'
 
 const DAY_MS = 86400000
 
@@ -26,7 +27,7 @@ export function TaskRequestList({ requests, onAccept, onDecline, embedded = fals
         {pending.map((r) => (
           <li key={r.id}>
             <div>
-              <strong>{r.title}</strong> <span className="muted">from {r.requestedByName}{r.division ? ` - ${r.division}` : ''}</span>
+              <strong>{r.title}</strong> <span className="muted">from {r.requestedByName}{r.division ? ` - ${dataLabel(r.division)}` : ''}</span>
             </div>
             {r.description && <div className="muted" style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{r.description}</div>}
             {declining === r.id ? (
@@ -130,7 +131,7 @@ export function RequestTaskPanel({ open, onClose, onSubmit, divisions = [] }) {
               <option value="">{t('None')}</option>
               {divisions.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {dataLabel(d)}
                 </option>
               ))}
             </select>
