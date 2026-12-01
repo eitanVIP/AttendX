@@ -3,6 +3,7 @@ import MoveButtons from './MoveButtons'
 import { formatDate, trainingAppliesToStudent } from '../lib/calc'
 import { setTrainingCompletion } from '../lib/actions'
 import { t } from '../lib/i18n'
+import { localName } from '../lib/dataLabels'
 
 // The Trainings page on a phone (Trainings.jsx swaps this in for the
 // student-per-column grid below 640px - the grid is unchanged on a computer).
@@ -90,7 +91,7 @@ function TrainingCard({ row, students, teamId, allTrainings, streakResetDays, op
   return (
     <section className={overdue ? 'tcard tcard-overdue' : 'tcard'}>
       <button type="button" className="tcard-head" aria-expanded={isOpen} onClick={() => toggle(training.id)}>
-        <span className="tcard-title">{training.name}</span>
+        <span className="tcard-title">{localName(training)}</span>
         <span className="tcard-meta">
           {training.targetDate && (
             <span className={overdue ? 'tcard-due tcard-due-late' : 'tcard-due'}>{t('Due')} {formatDate(training.targetDate)}</span>
@@ -117,7 +118,7 @@ function TrainingCard({ row, students, teamId, allTrainings, streakResetDays, op
             return (
               <div key={sub.training.id} className="tcard-sub">
                 <button type="button" className="tcard-head tcard-sub-head" aria-expanded={subOpen} onClick={() => toggle(sub.training.id)}>
-                  <span className="tcard-title">{sub.training.name}</span>
+                  <span className="tcard-title">{localName(sub.training)}</span>
                   <span className="tcard-meta">
                     {sub.training.targetDate && (
                       <span className={sub.overdue ? 'tcard-due tcard-due-late' : 'tcard-due'}>{t('Due')} {formatDate(sub.training.targetDate)}</span>

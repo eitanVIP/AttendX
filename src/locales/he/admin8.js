@@ -11,4 +11,7 @@ export default {
   '1 task done': 'משימה אחת בוצעה',
   '{n} tasks done': '{n} משימות בוצעו',
   '{shown} +{n} more': '{shown} ועוד {n}',
+  'English name (optional)': 'שם באנגלית (לא חובה)',
+  'English title (optional)': 'כותרת באנגלית (לא חובה)',
+  'English description (optional)': 'תיאור באנגלית (לא חובה)',
 }

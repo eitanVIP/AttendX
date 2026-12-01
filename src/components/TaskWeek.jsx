@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { divisionColor, formatDMY, statusOf, taskDateLabel, weekPlan } from '../lib/tasks'
 import { todayISO } from '../lib/calc'
 import { dateLocale, t } from '../lib/i18n'
+import { taskTitle } from '../lib/dataLabels'
 
 const dayHeading = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'short' })
 
@@ -14,10 +15,10 @@ function Row({ task, students, statuses, divisions, onOpen, onAssign }) {
       <div className="needs-row-text">
         {onOpen ? (
           <button type="button" className="link-btn" style={{ padding: 0, fontWeight: 600, textAlign: 'start' }} onClick={() => onOpen(task)}>
-            {task.title}
+            {taskTitle(task)}
           </button>
         ) : (
-          <strong>{task.title}</strong>
+          <strong>{taskTitle(task)}</strong>
         )}{' '}
         {task.priority === 'high' && <span style={{ color: 'var(--danger)', fontSize: 12 }}>High</span>}
         <div className="muted" style={{ fontSize: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -30,7 +31,7 @@ function Row({ task, students, statuses, divisions, onOpen, onAssign }) {
       </div>
       {onAssign && !task.assigneeId && (
         <div className="needs-row-actions">
-          <select value="" onChange={(e) => e.target.value && onAssign(task, e.target.value)} aria-label={t('Assign {title}', { title: task.title })} style={{ fontSize: 12, padding: '3px 6px', width: 'auto' }}>
+          <select value="" onChange={(e) => e.target.value && onAssign(task, e.target.value)} aria-label={t('Assign {title}', { title: taskTitle(task) })} style={{ fontSize: 12, padding: '3px 6px', width: 'auto' }}>
             <option value="">{t('Assign to…')}</option>
             {students.map((s) => (
               <option key={s.id} value={s.id}>

@@ -19,6 +19,7 @@ import {
 import { addTraining, deleteTraining, reorderDocs, setTrainingCompletion, updateTraining } from '../lib/actions'
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { t } from '../lib/i18n'
+import { dataLabel, localName } from '../lib/dataLabels'
 
 // Same breakpoint DataTable's own stickyBudget uses (and index.css's
 // @media queries) - so "mobile" means the same width everywhere. Below it
@@ -42,6 +43,7 @@ function useIsMobile() {
 
 const emptyForm = {
   name: '',
+  nameEn: '',
   scopeDivision: '',
   scopeSubdivision: '',
   targetDate: '',
@@ -51,7 +53,7 @@ const emptyForm = {
 // scope of its own (see startEditSub below for why): it's only ever shown
 // nested under its parent's row, in whichever scoped table the parent
 // itself already sorted into.
-const emptySubForm = { name: '', targetDate: '' }
+const emptySubForm = { name: '', nameEn: '', targetDate: '' }
 
 // Cards (one per training, tap to tick students) is the default everywhere; a
 // computer can switch to the older grid with a column per student.
@@ -127,7 +129,7 @@ export default function Trainings() {
     const knownDivisions = divisionFilter ? [divisionFilter] : divisions
     return groupByScope(visible, knownDivisions, subdivisionsByDivision).map(({ key, division: d, subdivision: s, items }) => ({
       key,
-      title: d ? (s ? `${d} / ${s}` : d) : t('General (all students)'),
+      title: d ? dataLabel(s ? `${d} / ${s}` : d) : t('General (all students)'),
       trainings: items,
       subTrainingsByParent,
       columnStudents: students.filter((st) =>
@@ -140,6 +142,7 @@ export default function Trainings() {
     e.preventDefault()
     const payload = {
       name: form.name,
+      nameEn: form.nameEn.trim(),
       scopeDivision: form.scopeDivision || null,
       scopeSubdivision: form.scopeSubdivision || null,
       targetDate: form.targetDate || null,
@@ -160,6 +163,7 @@ export default function Trainings() {
     }
     setForm({
       name: training.name,
+      nameEn: training.nameEn || '',
       scopeDivision: training.scopeDivision || '',
       scopeSubdivision: training.scopeSubdivision || '',
       targetDate: training.targetDate || '',
@@ -191,13 +195,13 @@ export default function Trainings() {
   function startEditSub(sub) {
     setSubParent(allTrainings.find((tx) => tx.id === sub.parentTrainingId) || null)
     setEditingSubId(sub.id)
-    setSubForm({ name: sub.name, targetDate: sub.targetDate || '' })
+    setSubForm({ name: sub.name, nameEn: sub.nameEn || '', targetDate: sub.targetDate || '' })
     setShowSubForm(true)
   }
 
   function handleSubSubmit(e) {
     e.preventDefault()
-    const payload = { name: subForm.name, targetDate: subForm.targetDate || null }
+    const payload = { name: subForm.name, nameEn: subForm.nameEn.trim(), targetDate: subForm.targetDate || null }
     if (editingSubId) {
       updateTraining(team.id, editingSubId, payload, allTrainings.find((tx) => tx.id === editingSubId))
     } else {
@@ -250,7 +254,7 @@ export default function Trainings() {
               className={divisionFilter === d ? 'chip active' : 'chip'}
               onClick={() => setDivisionFilter(d)}
             >
-              {d} ({trainings.filter((tx) => tx.scopeDivision === d).length})
+              {dataLabel(d)} ({trainings.filter((tx) => tx.scopeDivision === d).length})
             </button>
           ))}
         </div>
@@ -272,6 +276,10 @@ export default function Trainings() {
             {t('Name')}
             <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           </label>
+          <label className="span-2">
+            {t('English name (optional)')}
+            <input value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} />
+          </label>
           <label>
             {t('Target date')}
             <input
@@ -289,7 +297,7 @@ export default function Trainings() {
               <option value="">{t('All students')}</option>
               {divisions.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {dataLabel(d)}
                 </option>
               ))}
             </select>
@@ -304,7 +312,7 @@ export default function Trainings() {
               <option value="">{t('Any')}</option>
               {subdivisions.map((sd) => (
                 <option key={sd} value={sd}>
-                  {sd}
+                  {dataLabel(sd)}
                 </option>
               ))}
             </select>
@@ -330,6 +338,10 @@ export default function Trainings() {
           <label className="span-2">
             {t('Name')}
             <input value={subForm.name} onChange={(e) => setSubForm({ ...subForm, name: e.target.value })} required />
+          </label>
+          <label className="span-2">
+            {t('English name (optional)')}
+            <input value={subForm.nameEn} onChange={(e) => setSubForm({ ...subForm, nameEn: e.target.value })} />
           </label>
           <label>
             {t('Target date')}
@@ -435,8 +447,8 @@ function TrainingGroupTable({
         // reveal needs at least two neighbouring cells to tell which edge
         // a tap is actually closer to (see reveal() in DataTable.jsx).
         maxWidth: isMobile ? 140 : 300,
-        cell: ({ training }) => <strong>{training.name}</strong>,
-        subCell: ({ training }) => training.name,
+        cell: ({ training }) => <strong>{localName(training)}</strong>,
+        subCell: ({ training }) => localName(training),
       },
       {
         key: 'due',

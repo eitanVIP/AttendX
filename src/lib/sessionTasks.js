@@ -6,7 +6,8 @@ import { t } from './i18n'
 // the task is later renamed or deleted from the Tasks tab.
 
 export function taskSnapshot(task) {
-  return { id: task.id, title: task.title || '' }
+  // The English title travels with it so the meeting can show that in English mode.
+  return { id: task.id, title: task.title || '', ...(task.titleEn ? { titleEn: task.titleEn } : {}) }
 }
 
 // The tasks to offer when adding to a session: not already chosen, matching

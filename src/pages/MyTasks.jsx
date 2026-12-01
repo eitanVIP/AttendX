@@ -1,4 +1,5 @@
 import { t } from '../lib/i18n'
+import { dataLabel, taskTitle } from '../lib/dataLabels'
 import { useEffect, useMemo, useState } from 'react'
 import { communityDb } from '../firebase'
 import { useStudentAuth } from '../context/StudentAuthContext'
@@ -91,6 +92,7 @@ export default function MyTasks() {
     setEditing(task)
     setForm({
       title: task.title || '',
+      titleEn: task.titleEn || '',
       description: task.description || '',
       assigneeId: task.assigneeId || '',
       startDate: task.startDate || '',
@@ -131,7 +133,7 @@ export default function MyTasks() {
       return
     }
     setFormError('')
-    const waiting = [...waitingOn({ ...task, id: editing?.id }, allTasks, statuses).map((t) => `"${t.title}"`), ...partsFor(task).map((p) => t('the part "{name}"', { name: p.name }))]
+    const waiting = [...waitingOn({ ...task, id: editing?.id }, allTasks, statuses).map((t) => `"${taskTitle(t)}"`), ...partsFor(task).map((p) => t('the part "{name}"', { name: p.name }))]
     if (!statusChanged && waiting.length > 0 && task.statusId !== statuses[0].id) {
       task.statusId = statuses[0].id
       setNotice(t('"{title}" is waiting on {waiting}, so it was moved back to {status}.', { title: task.title, waiting: waiting.join(', '), status: statuses[0].name }))
@@ -334,7 +336,7 @@ export default function MyTasks() {
             <option value="none">{t('No division')}</option>
             {divisions.map((d) => (
               <option key={d} value={d}>
-                {d}
+                {dataLabel(d)}
               </option>
             ))}
           </select>

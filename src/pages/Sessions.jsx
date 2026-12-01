@@ -17,8 +17,9 @@ import { tasksDoneLabel } from '../lib/sessionTasks'
 import { sessionTitle } from '../lib/sessionTitle'
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { t } from '../lib/i18n'
+import { dataLabel } from '../lib/dataLabels'
 
-const emptyForm = { date: todayISO(), name: '', targetDivision: 'all', notes: '', optional: false, nameFromTasks: false, tasksDone: [] }
+const emptyForm = { date: todayISO(), name: '', targetDivision: 'all', notes: '', optional: false, nameFromTasks: false, tasksDone: [], nameEn: '' }
 
 const STATUS_LABELS = { present: 'Present', late: 'Late', absent: 'Absent', excused: 'Excused' }
 
@@ -71,7 +72,7 @@ export default function Sessions() {
     return order
       .filter((key, i) => order.indexOf(key) === i && byDivision.has(key))
       .map((key) => ({
-        title: key || t('General (all students)'),
+        title: key ? dataLabel(key) : t('General (all students)'),
         sessions: byDivision.get(key),
         columnStudents: key ? students.filter((s) => s.divisions.includes(key)) : students,
       }))
@@ -102,6 +103,7 @@ export default function Sessions() {
       notes: session.notes || '',
       optional: !!session.optional,
       nameFromTasks: !!session.nameFromTasks,
+      nameEn: session.nameEn || '',
       tasksDone: session.tasksDone || [],
     })
     setEditingId(session.id)
@@ -170,7 +172,7 @@ export default function Sessions() {
               className={divisionFilter === d ? 'chip active' : 'chip'}
               onClick={() => setDivisionFilter(d)}
             >
-              {d} ({sessions.filter((s) => s.targetDivision === d).length})
+              {dataLabel(d)} ({sessions.filter((s) => s.targetDivision === d).length})
             </button>
           ))}
         </div>
@@ -198,6 +200,10 @@ export default function Sessions() {
             />
           </label>
           <label>
+            {t('English description (optional)')}
+            <input value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} />
+          </label>
+          <label>
             {t('Applies to')}
             <select
               value={form.targetDivision}
@@ -206,7 +212,7 @@ export default function Sessions() {
               <option value="all">{t('Everyone')}</option>
               {divisions.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {dataLabel(d)}
                 </option>
               ))}
             </select>
