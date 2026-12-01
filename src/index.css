@@ -3589,3 +3589,38 @@ button.btn-confirmed {
   font-size: 11px;
   color: var(--accent);
 }
+
+/* Buttons that are only a symbol (IconButton.jsx), e.g. the row actions on the
+   Attendance page: they keep the frozen action column narrow. */
+button.icon-btn {
+  background: none;
+  color: var(--muted);
+  padding: 6px;
+  border-radius: 6px;
+  line-height: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button.icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+button.icon-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+button.icon-btn-danger:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+@media (pointer: coarse) {
+  button.icon-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
