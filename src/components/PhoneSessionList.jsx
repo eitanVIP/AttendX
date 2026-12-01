@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ATTENDANCE_STATUSES, formatDate, isSessionRelevantToStudent } from '../lib/calc'
+import { tasksDoneLabel } from '../lib/sessionTasks'
+import { sessionTitle } from '../lib/sessionTitle'
 
 const STATUS_LABELS = { present: 'Present', late: 'Late', absent: 'Absent', excused: 'Excused' }
 
@@ -8,7 +10,7 @@ const STATUS_LABELS = { present: 'Present', late: 'Late', absent: 'Absent', excu
 // name, date and a count of how it went; tap it to mark each student with one
 // tap on Present / Late / Absent / Excused. Tapping the status a student
 // already has clears it again.
-export default function PhoneSessionList({ sessions, students, statusBySessionAndStudent, onStatusChange, onEdit, onDelete }) {
+export default function PhoneSessionList({ sessions, students, statusBySessionAndStudent, onStatusChange, onEdit, onTasks, onDelete }) {
   const [open, setOpen] = useState(() => new Set())
 
   function toggle(id) {
@@ -34,6 +36,7 @@ export default function PhoneSessionList({ sessions, students, statusBySessionAn
           onToggle={() => toggle(session.id)}
           onStatusChange={onStatusChange}
           onEdit={onEdit}
+          onTasks={onTasks}
           onDelete={onDelete}
         />
       ))}
@@ -41,7 +44,7 @@ export default function PhoneSessionList({ sessions, students, statusBySessionAn
   )
 }
 
-function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onToggle, onStatusChange, onEdit, onDelete }) {
+function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onToggle, onStatusChange, onEdit, onTasks, onDelete }) {
   const [query, setQuery] = useState('')
   const [unmarkedOnly, setUnmarkedOnly] = useState(false)
 
@@ -75,7 +78,7 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
     <section className={session.optional ? 'tcard tcard-optional' : 'tcard'}>
       <button type="button" className="tcard-head" aria-expanded={isOpen} onClick={onToggle}>
         <span className="tcard-title">
-          {session.name}
+          {sessionTitle(session)}
           {session.optional && <span className="optional-badge">Optional</span>}
         </span>
         <span className="tcard-meta">
@@ -89,6 +92,7 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
               )
           )}
           {counts.unmarked > 0 && <span className="tcard-due">{counts.unmarked} not marked</span>}
+          {session.tasksDone?.length > 0 && <span className="tcard-due">{tasksDoneLabel(session.tasksDone.length)}</span>}
           <span className="tcard-chevron" aria-hidden="true">
             {isOpen ? '▲' : '▼'}
           </span>
@@ -98,6 +102,25 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
 
       {isOpen && (
         <div className="tcard-body">
+          {/* Above the students so it is not buried under a long list of them. */}
+          <div className="session-tasks-block">
+            <div className="session-tasks-head">
+              <strong>Tasks done</strong>
+              <button type="button" className="link-btn" onClick={() => onTasks(session)}>
+                {session.tasksDone?.length > 0 ? 'Change' : '+ Add'}
+              </button>
+            </div>
+            {session.tasksDone?.length > 0 ? (
+              <ul className="session-tasks-list">
+                {session.tasksDone.map((tk) => (
+                  <li key={tk.id}>{tk.title}</li>
+                ))}
+              </ul>
+            ) : (
+              <span className="muted">None recorded.</span>
+            )}
+          </div>
+
           {relevant.length === 0 ? (
             <p className="muted tcard-empty">This session does not apply to any student.</p>
           ) : (

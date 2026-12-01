@@ -30,8 +30,9 @@ import {
   trainingCompletionCascade,
 } from './calc'
 import { DEFAULT_CURRENCY_RATES } from './currency'
+import { sessionTitle } from './sessionTitle'
 import { deleteCalendarEvent, ensureGoogleCalendarToken, upsertCalendarEvent } from './googleCalendar'
-import { addTaskComment, decideTaskRequest as writeTaskRequestDecision, describeChange, historyUnion, moveTask, removeTask, saveTaskStatuses, spawnNextOccurrence, writeTask } from './tasks'
+import { EMPTY_TASK, addTaskComment, decideTaskRequest as writeTaskRequestDecision, describeChange, historyUnion, moveTask, removeTask, saveTaskStatuses, spawnNextOccurrence, writeTask } from './tasks'
 
 // --- System log ---------------------------------------------------------
 // Every meaningful write below ends with one of these, so Settings' System
@@ -759,7 +760,7 @@ export function updateStudentStreak(teamId, student, kind, changes) {
 export function addSession(teamId, session) {
   return Promise.all([
     addDoc(collection(db, 'teams', teamId, 'sessions'), { ...session, order: Date.now(), attendanceMigrated: true }),
-    logChange(teamId, 'session', 'create', `Added session "${session.name}" (${session.date})`),
+    logChange(teamId, 'session', 'create', `Added session "${sessionTitle(session)}" (${session.date})`),
   ])
 }
 
@@ -770,12 +771,24 @@ export function updateSession(teamId, sessionId, changes) {
   ])
 }
 
+// Records which tasks were done at a meeting: `tasksDone` is a list of
+// { id, title } (see lib/sessionTasks.js). It only notes them on the session -
+// it never changes the tasks themselves, which keep their own status and
+// finish-approval flow on the Tasks tab.
+export function setSessionTasks(teamId, session, tasksDone) {
+  const what = tasksDone.length === 1 ? '1 task' : `${tasksDone.length} tasks`
+  return Promise.all([
+    updateDoc(doc(db, 'teams', teamId, 'sessions', session.id), { tasksDone }),
+    logChange(teamId, 'session', 'update', tasksDone.length ? `Recorded ${what} done at "${sessionTitle(session)}"` : `Cleared the tasks done at "${sessionTitle(session)}"`),
+  ])
+}
+
 // Takes the whole session (not just its id) - Sessions.jsx already has it
 // at the call site, so the log can name it without an extra read.
 export function deleteSession(teamId, session) {
   return Promise.all([
     deleteDoc(doc(db, 'teams', teamId, 'sessions', session.id)),
-    logChange(teamId, 'session', 'delete', `Deleted session "${session.name}" (${session.date}) and its attendance`),
+    logChange(teamId, 'session', 'delete', `Deleted session "${sessionTitle(session)}" (${session.date}) and its attendance`),
   ])
 }
 
@@ -808,7 +821,7 @@ export function setAttendance(teamId, session, student, status) {
   return Promise.all([
     updateDoc(sessionRef, new FieldPath('attendance', student.id), status),
     setDoc(doc(sessionRef, 'attendance', student.id), { status, studentId: student.id }),
-    logChange(teamId, 'attendance', 'update', `Marked ${student.fullName} ${status} for "${session.name}"`),
+    logChange(teamId, 'attendance', 'update', `Marked ${student.fullName} ${status} for "${sessionTitle(session)}"`),
   ])
 }
 
@@ -817,7 +830,7 @@ export function clearAttendance(teamId, session, student) {
   return Promise.all([
     updateDoc(sessionRef, new FieldPath('attendance', student.id), deleteField()),
     deleteDoc(doc(sessionRef, 'attendance', student.id)),
-    logChange(teamId, 'attendance', 'update', `Cleared ${student.fullName}'s attendance for "${session.name}"`),
+    logChange(teamId, 'attendance', 'update', `Cleared ${student.fullName}'s attendance for "${sessionTitle(session)}"`),
   ])
 }
 
@@ -1269,6 +1282,24 @@ export async function createTask(teamId, task, assigneeName) {
     logChange(teamId, 'task', 'create', `Added task "${task.title}"`),
   ])
   await syncTaskCalendar(teamId, { ...task, id: ref.id }, assigneeName)
+  return ref.id
+}
+
+// Turns the placeholders for tasks that did not exist yet (see pendingTask in
+// lib/sessionTasks.js) into real tasks, in the first status and - when the
+// meeting is for one division - that division, and returns the list as it is
+// stored on the meeting: { id, title } each.
+export async function createPendingTasks(teamId, entries, { statusId, division }) {
+  const saved = []
+  for (const entry of entries) {
+    if (!entry.isNew) {
+      saved.push({ id: entry.id, title: entry.title })
+      continue
+    }
+    const id = await createTask(teamId, { ...EMPTY_TASK, title: entry.title, statusId, division: division && division !== 'all' ? division : '' }, '')
+    saved.push({ id, title: entry.title })
+  }
+  return saved
 }
 
 // `previous` is the task as it was (it carries the linked calendar event).
