@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { statusOf } from '../lib/tasks'
 import { newTaskTitle, pendingTask, taskChoices, taskSnapshot } from '../lib/sessionTasks'
 import { t } from '../lib/i18n'
+import { taskTitle } from '../lib/dataLabels'
 
 // Choose the tasks done at a meeting: the chosen ones as chips, a search box
 // and the tasks that match. A name that matches no task offers "Create task",
@@ -24,9 +25,9 @@ export default function SessionTaskPicker({ tasks, statuses, value, onChange }) 
         {value.length === 0 && <span className="muted">{t('No tasks recorded yet.')}</span>}
         {value.map((c) => (
           <span key={c.id} className="badge badge-muted">
-            {c.title || t('(untitled)')}
+            {taskTitle(c) || t('(untitled)')}
             {c.isNew && <em className="session-task-new"> {t('new')}</em>}{' '}
-            <button type="button" className="link-btn" aria-label={t('Remove {title}', { title: c.title })} onClick={() => onChange(value.filter((x) => x.id !== c.id))}>
+            <button type="button" className="link-btn" aria-label={t('Remove {title}', { title: taskTitle(c) })} onClick={() => onChange(value.filter((x) => x.id !== c.id))}>
               ✕
             </button>
           </span>
@@ -57,7 +58,7 @@ export default function SessionTaskPicker({ tasks, statuses, value, onChange }) 
         )}
         {choices.map((task) => (
           <button key={task.id} type="button" className="session-task-choice" onClick={() => add(taskSnapshot(task))}>
-            <span>{task.title}</span>
+            <span>{taskTitle(task)}</span>
             <span className="muted">{statusOf(task, statuses).name}</span>
           </button>
         ))}

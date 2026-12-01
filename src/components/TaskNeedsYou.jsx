@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { TaskRequestList } from './TaskRequests'
 import { needsYou, taskDateLabel } from '../lib/tasks'
 import { t } from '../lib/i18n'
+import { taskTitle } from '../lib/dataLabels'
 
 const SHOWN = 3
 
@@ -30,7 +31,7 @@ function Row({ task, detail, detailColor, onOpen, children }) {
     <li className="needs-row">
       <div className="needs-row-text">
         <button type="button" className="link-btn" style={{ padding: 0, fontWeight: 600, textAlign: 'start' }} onClick={() => onOpen(task)}>
-          {task.title}
+          {taskTitle(task)}
         </button>{' '}
         <span className="muted" style={detailColor ? { color: detailColor } : undefined}>
           {detail}
@@ -99,7 +100,7 @@ export default function TaskNeedsYou({ tasks, statuses, students, requests, toda
         <Group icon="👤" title={t('Not assigned')} count={unassigned.length}>
           {unassigned.map((tx) => (
             <Row key={tx.id} task={tx} detail={taskDateLabel(tx)} onOpen={onOpen}>
-              <select value="" onChange={(e) => e.target.value && onAssign(tx, e.target.value)} aria-label={t('Assign {title}', { title: tx.title })} style={{ fontSize: 12, padding: '3px 6px', width: 'auto' }}>
+              <select value="" onChange={(e) => e.target.value && onAssign(tx, e.target.value)} aria-label={t('Assign {title}', { title: taskTitle(tx) })} style={{ fontSize: 12, padding: '3px 6px', width: 'auto' }}>
                 <option value="">{t('Assign to…')}</option>
                 {students.map((s) => (
                   <option key={s.id} value={s.id}>

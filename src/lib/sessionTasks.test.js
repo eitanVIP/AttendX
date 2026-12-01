@@ -33,6 +33,10 @@ describe('task snapshots and labels', () => {
     expect(taskSnapshot({ id: 'a', title: 'Wire the panel', statusId: 'doing', assigneeId: 'x' })).toEqual({ id: 'a', title: 'Wire the panel' })
   })
 
+  it('keeps the English title when the task has one', () => {
+    expect(taskSnapshot({ id: 'a', title: 'חיווט', titleEn: 'Wiring', statusId: 'doing' })).toEqual({ id: 'a', title: 'חיווט', titleEn: 'Wiring' })
+  })
+
   it('says how many tasks were done', () => {
     expect(tasksDoneLabel(1)).toBe('1 task done')
     expect(tasksDoneLabel(3)).toBe('3 tasks done')
@@ -78,6 +82,26 @@ describe('meeting titles', () => {
   it('shows the tasks when there is no description at all, and Meeting when there is nothing', () => {
     expect(sessionBody({ name: '', tasksDone: [{ id: 'a', title: 'Cut the plates' }] })).toBe('Cut the plates')
     expect(sessionBody({ name: '  ' })).toBe('Meeting')
+  })
+
+  it('shows a division typed in Hebrew by its English name in English mode, but not in the log', () => {
+    expect(sessionTitle({ targetDivision: 'מכאניקה', name: 'Build day' }, (text) => text)).toBe('Mechanics: Build day')
+    expect(sessionTitle({ targetDivision: 'מכאניקה', name: 'Build day' })).toBe('מכאניקה: Build day')
+  })
+
+  it('does not repeat a division prefix typed in Hebrew', () => {
+    expect(sessionTitle({ targetDivision: 'מכאניקה', name: 'מכאניקה: תגבור' }, (text) => text)).toBe('מכאניקה: תגבור')
+  })
+
+  it('names a meeting by its English description in English mode, but not in the log', () => {
+    const session = { targetDivision: 'all', name: 'פגישה שבועית', nameEn: 'Weekly meeting' }
+    expect(sessionTitle(session, (text) => text)).toBe('General: Weekly meeting')
+    expect(sessionTitle(session)).toBe('General: פגישה שבועית')
+  })
+
+  it('uses the English titles of the tasks done in the meeting name', () => {
+    const session = { name: 'x', nameFromTasks: true, tasksDone: [{ id: 'a', title: 'חיווט', titleEn: 'Wiring' }] }
+    expect(sessionTitle(session, (text) => text)).toBe('General: Wiring')
   })
 
   it('can say General in another language', () => {

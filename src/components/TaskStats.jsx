@@ -1,5 +1,6 @@
 import { divisionColor, taskStats } from '../lib/tasks'
 import { t } from '../lib/i18n'
+import { dataLabel } from '../lib/dataLabels'
 
 const Stat = ({ label, value }) => (
   <div className="card" style={{ padding: 10, minWidth: 110 }}>
@@ -58,7 +59,7 @@ export default function TaskStats({ tasks, statuses, students, divisions }) {
               <tr key={name || 'none'}>
                 <td>
                   <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: divisionColor(name, divisions), marginInlineEnd: 6 }} />
-                  {name || t('No division')}
+                  {name ? dataLabel(name) : t('No division')}
                 </td>
                 <td>{v.open}</td>
                 <td>{v.done}</td>

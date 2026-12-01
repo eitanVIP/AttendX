@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { addDays, assigneeOptions, filterTasksByAssignee, statusOf, taskDateLabel } from '../lib/tasks'
 import { todayISO } from '../lib/calc'
 import { t } from '../lib/i18n'
+import { taskTitle } from '../lib/dataLabels'
 
 const STORAGE_KEY = 'attendx.attentionWho'
 
@@ -40,7 +41,7 @@ export default function TaskAttention({ tasks, statuses, requests, students = []
   const soon = open.filter((tx) => tx.dueDate && tx.dueDate >= today && tx.dueDate <= addDays(today, 3))
   const anyTaskItems = allOpen.some((tx) => tx.doneRequested || (tx.dueDate && tx.dueDate <= addDays(today, 3)))
   if (!anyTaskItems && pendingRequests.length === 0) return null
-  const names = (list) => list.slice(0, 4).map((tx) => tx.title).join(', ') + (list.length > 4 ? ` and ${list.length - 4} more` : '')
+  const names = (list) => list.slice(0, 4).map((tx) => taskTitle(tx)).join(', ') + (list.length > 4 ? ` and ${list.length - 4} more` : '')
   const nothing = approvals.length + pendingRequests.length + overdue.length + soon.length === 0
   return (
     <div className="card" style={{ padding: 12, marginBottom: 12 }}>
@@ -78,7 +79,7 @@ export default function TaskAttention({ tasks, statuses, requests, students = []
         {soon.length > 0 && (
           <li>
             ⏰ <Link to="/tasks">{soon.length} {t('due in the next 3 days')}</Link>{' '}
-            <span className="muted">{soon.slice(0, 3).map((tx) => `${tx.title} (${taskDateLabel(tx)})`).join(', ')}</span>
+            <span className="muted">{soon.slice(0, 3).map((tx) => `${taskTitle(tx)} (${taskDateLabel(tx)})`).join(', ')}</span>
           </li>
         )}
       </ul>

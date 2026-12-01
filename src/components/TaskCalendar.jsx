@@ -7,6 +7,7 @@ import TaskAgenda from './TaskAgenda'
 const pad = (n) => String(n).padStart(2, '0')
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 import { dateLocale, langDir, t } from '../lib/i18n'
+import { dataLabel, taskTitle } from '../lib/dataLabels'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -79,7 +80,7 @@ export default function TaskCalendar({ tasks, allTasks = tasks, statuses, studen
         key={task.id}
         draggable={!!onSchedule}
         onDragStart={onSchedule ? (e) => startDrag(e, task, 'move', day) : undefined}
-        title={`${task.title}${assignee ? ` - ${assignee.fullName}` : ''}${task.division ? ` (${task.division})` : ''}`}
+        title={`${taskTitle(task)}${assignee ? ` - ${assignee.fullName}` : ''}${task.division ? ` (${dataLabel(task.division)})` : ''}`}
         style={{
           display: 'flex',
           alignItems: 'stretch',
@@ -119,7 +120,7 @@ export default function TaskCalendar({ tasks, allTasks = tasks, statuses, studen
           }}
         >
           {waiting && '🔒 '}
-          {first ? task.title : `↳ ${task.title}`}
+          {first ? taskTitle(task) : `↳ ${taskTitle(task)}`}
         </button>
         {onSchedule && last && (
           <span
@@ -234,7 +235,7 @@ export default function TaskCalendar({ tasks, allTasks = tasks, statuses, studen
                 onClick={onOpen ? () => onOpen(t) : undefined}
                 style={{ fontSize: 12, padding: '2px 8px', borderInlineStart: `3px solid ${divisionColor(t.division, divisions)}`, cursor: 'inherit' }}
               >
-                {t.title}
+                {taskTitle(t)}
               </button>
             </span>
           ))}

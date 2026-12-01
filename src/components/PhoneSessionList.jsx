@@ -3,6 +3,7 @@ import { ATTENDANCE_STATUSES, formatDate, isSessionRelevantToStudent } from '../
 import { tasksDoneLabel } from '../lib/sessionTasks'
 import { sessionTitle } from '../lib/sessionTitle'
 import { t } from '../lib/i18n'
+import { taskTitle } from '../lib/dataLabels'
 
 const STATUS_LABELS = { present: 'Present', late: 'Late', absent: 'Absent', excused: 'Excused' }
 
@@ -114,7 +115,7 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
             {session.tasksDone?.length > 0 ? (
               <ul className="session-tasks-list">
                 {session.tasksDone.map((tk) => (
-                  <li key={tk.id}>{tk.title}</li>
+                  <li key={tk.id}>{taskTitle(tk)}</li>
                 ))}
               </ul>
             ) : (

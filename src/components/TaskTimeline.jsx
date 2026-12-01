@@ -1,4 +1,5 @@
 import { t } from '../lib/i18n'
+import { taskTitle } from '../lib/dataLabels'
 import { addDays, daysBetween, divisionColor, formatDMY, isOverdue, sortTasksByDate, statusOf, waitingOn } from '../lib/tasks'
 import { todayISO } from '../lib/calc'
 import usePhone from '../lib/usePhone'
@@ -57,7 +58,7 @@ export default function TaskTimeline({ tasks, allTasks = tasks, statuses, studen
         {dated.map((t) => (
           <div key={t.id} style={{ height: ROW_H, display: 'flex', alignItems: 'center', padding: '0 8px', fontSize: 13, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }} title={t.title}>
             {waitingOn(t, allTasks, statuses).length > 0 && '🔒 '}
-            {t.title}
+            {taskTitle(t)}
           </div>
         ))}
       </div>
@@ -86,7 +87,7 @@ export default function TaskTimeline({ tasks, allTasks = tasks, statuses, studen
                   type="button"
                   onClick={onOpen ? () => onOpen(t) : undefined}
                   disabled={!onOpen}
-                  title={`${t.title}${assignee ? ` - ${assignee.fullName}` : ''} (${formatDMY(s)}${e !== s ? ` → ${formatDMY(e)}` : ''})`}
+                  title={`${taskTitle(t)}${assignee ? ` - ${assignee.fullName}` : ''} (${formatDMY(s)}${e !== s ? ` → ${formatDMY(e)}` : ''})`}
                   style={{
                     position: 'absolute',
                     top: rowOf[t.id] * ROW_H + 4,
@@ -128,7 +129,7 @@ export default function TaskTimeline({ tasks, allTasks = tasks, statuses, studen
     </div>
     {undated.length > 0 && (
       <p className="muted" style={{ fontSize: 13 }}>
-        {t('No dates')} ({undated.length}): {undated.map((task) => task.title).join(', ')}
+        {t('No dates')} ({undated.length}): {undated.map((task) => taskTitle(task)).join(', ')}
       </p>
     )}
     </>

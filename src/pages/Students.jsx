@@ -10,6 +10,7 @@ import { GRADES, activityLabel, movedWithinGroup, swappedRows } from '../lib/cal
 import { addStudent, deleteStudent, reorderDocs, updateStudent } from '../lib/actions'
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { t } from '../lib/i18n'
+import { dataLabel, gradeLabel } from '../lib/dataLabels'
 
 const emptyForm = { fullName: '', divisions: [], subdivisions: {}, grade: '', status: 'active', plan: '', notes: '', taskLead: false }
 
@@ -128,7 +129,7 @@ export default function Students() {
           </button>
           {divisions.map((d) => (
             <button key={d} className={filterDivision === d ? 'chip active' : 'chip'} onClick={() => setFilterDivision(d)}>
-              {d} ({students.filter((s) => s.divisions.includes(d)).length})
+              {dataLabel(d)} ({students.filter((s) => s.divisions.includes(d)).length})
             </button>
           ))}
         </div>
@@ -156,7 +157,7 @@ export default function Students() {
                     <li key={d}>
                       <label>
                         <input type="checkbox" checked={inDivision} onChange={() => toggleDivision(d)} />
-                        {d}
+                        {dataLabel(d)}
                       </label>
                       {inDivision && subs.length > 0 && (
                         <ul className="division-picker-subs">
@@ -168,7 +169,7 @@ export default function Students() {
                                   checked={(form.subdivisions[d] || []).includes(sd)}
                                   onChange={() => toggleSubdivision(d, sd)}
                                 />
-                                {sd}
+                                {dataLabel(sd)}
                               </label>
                             </li>
                           ))}
@@ -186,7 +187,7 @@ export default function Students() {
               <option value="">—</option>
               {GRADES.map((g) => (
                 <option key={g} value={g}>
-                  {g}
+                  {gradeLabel(g)}
                 </option>
               ))}
             </select>
@@ -246,13 +247,13 @@ export default function Students() {
             stickyPriority: 2000,
             cell: (s) => <Link to={`/students/${s.id}`}>{s.fullName}</Link>,
           },
-          { key: 'division', header: t('Division'), cell: (s) => s.divisions.join(', ') },
+          { key: 'division', header: t('Division'), cell: (s) => s.divisions.map((d) => dataLabel(d)).join(', ') },
           {
             key: 'subdivision',
             header: t('Subdivision'),
-            cell: (s) => s.divisions.flatMap((d) => s.subdivisions[d] || []).join(', '),
+            cell: (s) => s.divisions.flatMap((d) => s.subdivisions[d] || []).map((sd) => dataLabel(sd)).join(', '),
           },
-          { key: 'grade', header: t('Grade'), cell: (s) => s.grade },
+          { key: 'grade', header: t('Grade'), cell: (s) => gradeLabel(s.grade) },
           ...(plans.length > 0
             ? [
                 {
