@@ -46,6 +46,8 @@ export default {
   'Request a product': 'בקשת מוצר',
   'Requested! An admin will review it. You can request another below.': 'נשלח! מנהל יבדוק את הבקשה. אפשר לבקש עוד מוצר למטה.',
   '+ Request product': '+ בקשת מוצר',
+  'Logged': 'נרשם',
+  'Requested': 'נשלח',
   'Wanted count': 'כמות מבוקשת',
 
   // Streaks and profile

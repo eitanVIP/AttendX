@@ -6,6 +6,8 @@ import { logStudentChange } from '../lib/communityLog'
 import { useStudentAuth } from '../context/StudentAuthContext'
 import ProductForm from '../components/ProductForm'
 import { t } from '../lib/i18n'
+import { useFlash } from '../lib/useFlash'
+import CheckMark from '../components/CheckMark'
 
 // A StudentLayout tab - sign-in (including which student this is) already
 // happened at /student-login (see StudentAuthContext), so `verified`/
@@ -19,6 +21,7 @@ export default function RequestOrder() {
   const [form, setForm] = useState(DEFAULT_PRODUCT)
   const [error, setError] = useState('')
   const [justSubmitted, setJustSubmitted] = useState(false)
+  const [requested, flashRequested] = useFlash()
 
   useEffect(() => {
     document.title = `AttendX | ${t('Request Order')}`
@@ -52,6 +55,7 @@ export default function RequestOrder() {
       )
       setShowForm(false)
       setJustSubmitted(true)
+      flashRequested()
     } catch {
       setError(t('Something went wrong submitting that - please try again.'))
     }
@@ -63,8 +67,15 @@ export default function RequestOrder() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 420 }}>
         {justSubmitted && <p className="muted">{t('Requested! An admin will review it. You can request another below.')}</p>}
         {error && <p className="form-error">{error}</p>}
-        <button type="button" onClick={startNew}>
-          {t('+ Request product')}
+        <button type="button" className={requested ? 'btn-confirmed' : undefined} onClick={startNew}>
+          {requested ? (
+            <>
+              <CheckMark />
+              {t('Requested')}
+            </>
+          ) : (
+            t('+ Request product')
+          )}
         </button>
       </div>
 

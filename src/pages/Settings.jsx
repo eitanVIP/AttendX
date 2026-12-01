@@ -5,6 +5,7 @@ import FormPanel from '../components/FormPanel'
 import MoveButtons from '../components/MoveButtons'
 import PasswordInput, { RevealButton } from '../components/PasswordInput'
 import DataTable from '../components/DataTable'
+import Chevron from '../components/Chevron'
 import { DEFAULT_ACCENT } from '../lib/theme'
 import { useCommunitySettings, useEvents, useProducts, usePurchases, useTrainings } from '../lib/firestore-hooks'
 import { DEFAULT_LOG_RETENTION_DAYS, DEFAULT_STREAK_RESET_DAYS, formatDate, movedTo, oldPackPurchases, todayISO, weekStartISO } from '../lib/calc'
@@ -1013,7 +1014,7 @@ function SuppliersSection({ team }) {
               aria-expanded={!!r.showRange}
               onClick={() => updateRow(r.key, { showRange: !r.showRange })}
             >
-              {r.showRange ? '▾' : '▸'} Order range
+              <Chevron open={!!r.showRange} /> Order range
               {!r.showRange && (r.orderMin || r.orderMax) ? ` · ${r.orderMin || 0}-${r.orderMax || '∞'} ${r.orderCurrency}` : ''}
             </button>
             {r.showRange && (

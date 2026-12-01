@@ -278,7 +278,7 @@ a {
   z-index: 50;
   display: flex;
   pointer-events: none;
-  transition: background 0.25s ease;
+  transition: background 0.15s ease;
 }
 
 .nav-drawer-overlay.open {
@@ -297,7 +297,7 @@ a {
   gap: 4px;
   box-shadow: 2px 0 16px rgba(0, 0, 0, 0.2);
   transform: translateX(-100%);
-  transition: transform 0.25s ease;
+  transition: transform 0.15s ease-out;
 }
 
 .nav-drawer-overlay.open .nav-drawer {
@@ -725,33 +725,67 @@ body:has(dialog.modal[open]) {
   }
 }
 
+/* The card grows out of the spot that was tapped (FormPanel.jsx sets
+   --grow-from to that point; without one it grows from the middle). The
+   durations are short on purpose - these forms open constantly - and the
+   exit is mirrored by EXIT_MS in FormPanel.jsx. */
 @keyframes panel-in {
   from {
-    transform: translateY(-8px);
+    transform: scale(0.94);
+    opacity: 0;
   }
 }
 
 @keyframes panel-out {
   to {
-    transform: translateY(-8px);
+    transform: scale(0.97);
+    opacity: 0;
   }
 }
 
+/* On a phone the form is a full-screen sheet, so it slides up instead. */
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+.modal-card {
+  transform-origin: var(--grow-from, 50% 50%);
+}
+
 .panel-open {
-  animation: fade-in 0.16s ease-out;
+  animation: fade-in 0.12s ease-out;
 }
 
 .panel-open .modal-card {
-  animation: panel-in 0.16s ease-out;
+  animation: panel-in 0.12s ease-out;
 }
 
 .panel-closing {
-  animation: fade-out 0.16s ease-in forwards;
+  animation: fade-out 0.12s ease-in forwards;
   pointer-events: none;
 }
 
 .panel-closing .modal-card {
-  animation: panel-out 0.16s ease-in forwards;
+  animation: panel-out 0.12s ease-in forwards;
+}
+
+@media (max-width: 640px) {
+  .panel-open .modal-card {
+    animation-name: sheet-in;
+  }
+  .panel-closing .modal-card {
+    animation-name: sheet-out;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2431,6 +2465,36 @@ th.col-inactive {
   overflow: hidden;
 }
 
+/* Stage the focus: the page dims for a moment so the note and the confetti are
+   the only things competing for attention. */
+.celebration::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.28);
+  animation: celebration-dim 2.8s ease-in-out forwards;
+}
+
+@keyframes celebration-dim {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes celebration-note-in {
+  from {
+    transform: translateX(-50%) translateY(-12px) scale(0.92);
+    opacity: 0;
+  }
+}
+
 .confetti-piece {
   position: absolute;
   top: -12px;
@@ -2465,6 +2529,7 @@ th.col-inactive {
   color: var(--ok-text);
   font-weight: 600;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  animation: celebration-note-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 
 .status-cell-select {
@@ -3322,4 +3387,144 @@ th.col-inactive {
 [dir='rtl'] .data-table th,
 [dir='rtl'] .data-table td {
   unicode-bidi: plaintext;
+}
+
+/* ---- Motion and touch polish --------------------------------------------
+   Small, short animations that confirm what just happened. Everything here is
+   switched off under prefers-reduced-motion at the bottom of the section. */
+
+/* A button swaps its label for a check mark that draws itself in, with one
+   soft pulse (CheckMark.jsx; the colour is fixed so it reads in dark mode). */
+button.btn-confirmed {
+  background: #16a34a;
+  color: #fff;
+  animation: confirm-pulse 0.5s ease-out;
+}
+
+@keyframes confirm-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
+  }
+  to {
+    box-shadow: 0 0 0 12px rgba(22, 163, 74, 0);
+  }
+}
+
+.check-draw {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-inline-end: 6px;
+}
+
+.check-draw path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: check-draw 0.28s ease-out 0.05s forwards;
+}
+
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Two icons that trade places: the old one fades, shrinks and blurs out while
+   the new one does the reverse, so a toggle reads as one icon changing. */
+.swap-icon {
+  position: relative;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+}
+
+.swap-icon > svg {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease, filter 0.18s ease;
+}
+
+.swap-icon > .swap-b,
+.swap-icon[data-on='true'] > .swap-a {
+  opacity: 0;
+  transform: scale(0.6);
+  filter: blur(3px);
+}
+
+.swap-icon[data-on='true'] > .swap-b {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* The inline expand arrow (Chevron.jsx). */
+.chev {
+  width: 12px;
+  height: 12px;
+  vertical-align: -1px;
+  transition: transform 0.15s ease;
+}
+
+.chev[data-open='true'] {
+  transform: rotate(90deg);
+}
+
+[dir='rtl'] .chev {
+  transform: scaleX(-1);
+}
+
+[dir='rtl'] .chev[data-open='true'] {
+  transform: rotate(90deg);
+}
+
+/* Fitts's law: on a touch screen the things people tap constantly are at least
+   44px, so they are easy to hit with a thumb. */
+@media (pointer: coarse) {
+  .nav-toggle {
+    width: 44px;
+    height: 44px;
+  }
+  .nav-drawer-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .nav-drawer a {
+    padding-block: 13px;
+  }
+  .password-field input {
+    padding-inline-end: 48px;
+  }
+  .password-field .reveal-btn {
+    inset-inline-end: 0;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+  .task-views button,
+  .task-more-views,
+  .chip,
+  .modal-card .form-actions button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-drawer,
+  .nav-drawer-overlay,
+  .swap-icon > svg,
+  .chev {
+    transition-duration: 0.01ms;
+  }
+  button.btn-confirmed,
+  .celebration-note {
+    animation: none;
+  }
+  .celebration::before {
+    display: none;
+  }
+  .check-draw path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
