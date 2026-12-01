@@ -3377,16 +3377,22 @@ th.col-inactive {
 [dir='rtl'] .disclosure[aria-expanded='true'] svg {
   transform: rotate(90deg);
 }
-/* Tables with frozen columns and sideways scrolling keep their columns in the
-   same order in both languages (the first column stays on the left); the text
-   inside each cell still reads and aligns by its own language. */
-[dir='rtl'] .dt-scroller,
-[dir='rtl'] .dt-clone {
-  direction: ltr;
-}
+/* Tables run right to left in Hebrew: the first column (usually the name) is on
+   the right and the frozen action columns (Edit, Delete...) are on the left -
+   DataTable swaps the frozen sides itself. Each cell's text still reads by its
+   own language (an English product name stays left to right) but sits against
+   the right edge like the rest of the column. A column marked `align: right`
+   (numbers) goes to the end of the line, which is the left in Hebrew. */
 [dir='rtl'] .data-table th,
 [dir='rtl'] .data-table td {
   unicode-bidi: plaintext;
+  text-align: right;
+}
+[dir='rtl'] .data-table .dt-align-center {
+  text-align: center;
+}
+[dir='rtl'] .data-table .dt-align-right {
+  text-align: left;
 }
 
 /* ---- Motion and touch polish --------------------------------------------
