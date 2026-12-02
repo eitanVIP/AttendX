@@ -14,7 +14,7 @@ import {
 import { convertPrice, DEFAULT_CURRENCY_RATES } from '../lib/currency'
 import usePhone from '../lib/usePhone'
 import { t } from '../lib/i18n'
-import IconButton, { PencilIcon, TrashIcon } from './IconButton'
+import IconButton, { CheckIcon, PencilIcon, TrashIcon } from './IconButton'
 
 // The SKU rides in the name cell on a phone (see the Name column), so it has
 // no column of its own there - but it is still something you can sort by.
@@ -293,12 +293,8 @@ export default function ProductTable({
         <div className="row-actions">
           {onAccept ? (
             <>
-              <button className="link-btn" onClick={() => onAccept(p)}>
-                {t('Accept')}
-              </button>
-              <button className="link-btn danger" onClick={() => onDecline(p)}>
-                {t('Decline')}
-              </button>
+              <IconButton icon={CheckIcon} label={t('Accept')} onClick={() => onAccept(p)} />
+              <IconButton icon={TrashIcon} label={t('Decline')} onClick={() => onDecline(p)} danger />
             </>
           ) : (
             <>

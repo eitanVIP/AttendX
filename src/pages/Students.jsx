@@ -3,22 +3,29 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import FormPanel from '../components/FormPanel'
 import NoDivisionsNotice from '../components/NoDivisionsNotice'
-import MoveButtons from '../components/MoveButtons'
 import DataTable from '../components/DataTable'
 import { useStudents } from '../lib/firestore-hooks'
-import { GRADES, activityLabel, movedWithinGroup, swappedRows } from '../lib/calc'
-import { addStudent, deleteStudent, reorderDocs, updateStudent } from '../lib/actions'
+import { GRADES, activityLabel } from '../lib/calc'
+import { addStudent, deleteStudent, restoreFromTrash, updateStudent } from '../lib/actions'
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { t } from '../lib/i18n'
 import { dataLabel, gradeLabel } from '../lib/dataLabels'
+import SortHeader from '../components/SortHeader'
+import { nextSort, sortStudents } from '../lib/studentOrder'
 import IconButton, { PencilIcon, TrashIcon } from '../components/IconButton'
+import UndoBar from '../components/UndoBar'
+import useUndo from '../lib/useUndo'
 
 const emptyForm = { fullName: '', divisions: [], subdivisions: {}, grade: '', status: 'active', plan: '', notes: '', taskLead: false }
 
 export default function Students() {
   const { team } = useAuth()
+  const undoBar = useUndo()
   const { data: students, loading } = useStudents(team)
   const [filterDivision, setFilterDivision] = useState('all')
+  // Which column the list is sorted by (click a heading); none = stored order.
+  const [sort, setSort] = useState({ key: null, dir: 'asc' })
+  const sortHeader = (label, key) => <SortHeader label={label} sortKey={key} sort={sort} onSort={(k) => setSort((current) => nextSort(current, k))} />
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState(null)
@@ -29,9 +36,9 @@ export default function Students() {
   const plans = team?.attendancePlans || []
 
   const filtered = useMemo(() => {
-    if (filterDivision === 'all') return students
-    return students.filter((s) => s.divisions.includes(filterDivision))
-  }, [students, filterDivision])
+    const inDivision = filterDivision === 'all' ? students : students.filter((s) => s.divisions.includes(filterDivision))
+    return sortStudents(inDivision, sort.key, sort.dir)
+  }, [students, filterDivision, sort])
 
   function startEdit(student) {
     setEditingId(student.id)
@@ -97,25 +104,15 @@ export default function Students() {
 
   async function handleDelete(student) {
     if (!confirm(t('Remove this student? This does not delete their past attendance records.'))) return
-    await deleteStudent(team.id, student)
-  }
-
-  // Swaps with the neighbour in the *visible* list, so moving works the
-  // same whether or not a division filter is on.
-  function move(index, direction) {
-    const neighbour = filtered[index + direction]
-    if (!neighbour) return
-    reorderDocs(team.id, 'students', swappedRows(students, filtered[index].id, neighbour.id))
-  }
-
-  function moveTo(index, toIndex) {
-    reorderDocs(team.id, 'students', movedWithinGroup(students, filtered, filtered[index].id, toIndex))
+    const entry = await deleteStudent(team.id, student)
+    if (entry) undoBar.offer(t('Deleted "{name}"', { name: student.fullName }), () => restoreFromTrash(team.id, entry))
   }
 
   if (loading) return <div className="page-loading">{t('Loading students…')}</div>
 
   return (
     <div className="page">
+      <UndoBar undo={undoBar.undo} onClose={undoBar.clear} />
       <div className="page-toolbar">
         <div className="page-header">
           <h1>{t('Students')}</h1>
@@ -240,7 +237,8 @@ export default function Students() {
         columns={[
           {
             key: 'name',
-            header: t('Name'),
+            header: sortHeader(t('Name'), 'name'),
+            label: t('Name'),
             sticky: 'left',
             nowrap: true,
             // See ProductTable.jsx's Name column for why this needs to be
@@ -248,18 +246,19 @@ export default function Students() {
             stickyPriority: 2000,
             cell: (s) => <Link to={`/students/${s.id}`}>{s.fullName}</Link>,
           },
-          { key: 'division', header: t('Division'), cell: (s) => s.divisions.map((d) => dataLabel(d)).join(', ') },
+          { key: 'division', header: sortHeader(t('Division'), 'division'), label: t('Division'), cell: (s) => s.divisions.map((d) => dataLabel(d)).join(', ') },
           {
             key: 'subdivision',
             header: t('Subdivision'),
             cell: (s) => s.divisions.flatMap((d) => s.subdivisions[d] || []).map((sd) => dataLabel(sd)).join(', '),
           },
-          { key: 'grade', header: t('Grade'), cell: (s) => gradeLabel(s.grade) },
+          { key: 'grade', header: sortHeader(t('Grade'), 'grade'), label: t('Grade'), cell: (s) => gradeLabel(s.grade) },
           ...(plans.length > 0
             ? [
                 {
                   key: 'plan',
-                  header: t('Plan'),
+                  header: sortHeader(t('Plan'), 'plan'),
+                  label: t('Plan'),
                   nowrap: true,
                   cell: (s) => (
                     <span>
@@ -280,7 +279,8 @@ export default function Students() {
             : []),
           {
             key: 'status',
-            header: t('Status'),
+            header: sortHeader(t('Status'), 'status'),
+            label: t('Status'),
             cell: (s) => (
               <span
                 className={`badge ${s.active ? 'badge-ok' : 'badge-muted'}`}
@@ -299,18 +299,8 @@ export default function Students() {
             header: '',
             sticky: 'right',
             nowrap: true,
-            cell: (s, { index }) => (
+            cell: (s) => (
               <div className="row-actions">
-                <MoveButtons
-                  onUp={() => move(index, -1)}
-                  onDown={() => move(index, 1)}
-                  canUp={index > 0}
-                  canDown={index < filtered.length - 1}
-                  index={index}
-                  count={filtered.length}
-                  onMoveTo={(toIndex) => moveTo(index, toIndex)}
-                  label="student"
-                />
                 <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => startEdit(s)} />
                 <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => handleDelete(s)} danger />
               </div>

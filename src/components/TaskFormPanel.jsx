@@ -5,6 +5,7 @@ import DateField from './DateField'
 import { REPEATS, TASK_PRIORITIES, isWebLink } from '../lib/tasks'
 import { dateLocale, t } from '../lib/i18n'
 import { dataLabel, taskTitle } from '../lib/dataLabels'
+import IconButton, { TrashIcon } from './IconButton'
 
 // Create / edit a task - used by the admin Tasks page and by task leads on
 // My Tasks. `onDelete` is passed only where deleting is allowed (admins).
@@ -170,9 +171,7 @@ export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, 
               {(form.partIds || []).map((id) => (
                 <span key={id} className="badge badge-muted">
                   {products.find((p) => p.id === id)?.name || t('(deleted part)')}{' '}
-                  <button type="button" className="link-btn" aria-label={t('Remove part')} onClick={() => setForm({ ...form, partIds: form.partIds.filter((x) => x !== id) })}>
-                    ✕
-                  </button>
+                  <IconButton icon={TrashIcon} label={t('Remove part')} onClick={() => setForm({ ...form, partIds: form.partIds.filter((x) => x !== id) })} danger />
                 </span>
               ))}
             </div>
@@ -205,9 +204,7 @@ export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, 
                 {l.label ? `${l.label} - ` : ''}
                 {l.url}
               </span>
-              <button type="button" className="link-btn danger" aria-label={t('Remove link')} onClick={() => setForm({ ...form, links: links.filter((x) => x.id !== l.id) })}>
-                ✕
-              </button>
+              <IconButton icon={TrashIcon} label={t('Remove link')} onClick={() => setForm({ ...form, links: links.filter((x) => x.id !== l.id) })} danger />
             </div>
           ))}
           <div style={{ display: 'flex', gap: 6 }}>
@@ -248,9 +245,7 @@ export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, 
                 onChange={(e) => setChecklist(checklist.map((i) => (i.id === item.id ? { ...i, text: e.target.value } : i)))}
                 style={{ flex: 1, textDecoration: item.done ? 'line-through' : 'none' }}
               />
-              <button type="button" className="link-btn danger" aria-label={t('Remove {text}', { text: item.text })} onClick={() => setChecklist(checklist.filter((i) => i.id !== item.id))}>
-                ✕
-              </button>
+              <IconButton icon={TrashIcon} label={t('Remove {text}', { text: item.text })} onClick={() => setChecklist(checklist.filter((i) => i.id !== item.id))} danger />
             </div>
           ))}
           <div style={{ display: 'flex', gap: 6 }}>

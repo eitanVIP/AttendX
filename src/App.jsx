@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { StudentAuthProvider } from './context/StudentAuthContext'
@@ -5,34 +6,40 @@ import { LangProvider } from './context/LangContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Layout from './components/Layout'
 import StudentLayout from './components/StudentLayout'
-import Login from './pages/Login'
-import Teams from './pages/Teams'
-import Dashboard from './pages/Dashboard'
-import Students from './pages/Students'
-import StudentProfile from './pages/StudentProfile'
-import Trainings from './pages/Trainings'
-import Certifications from './pages/Certifications'
-import Community from './pages/Community'
-import Sessions from './pages/Sessions'
-import Inventory from './pages/Inventory'
-import Borrowing from './pages/Borrowing'
-import Orders from './pages/Orders'
-import PurchaseLog from './pages/PurchaseLog'
-import Systems from './pages/Systems'
-import Tasks from './pages/Tasks'
-import Settings from './pages/Settings'
-import SystemLog from './pages/SystemLog'
-import StudentLogin from './pages/StudentLogin'
-import CommunityHours from './pages/CommunityHours'
-import RequestOrder from './pages/RequestOrder'
-import MySystems from './pages/MySystems'
-import Guide from './pages/Guide'
-import Help from './pages/Help'
-import MyProfile from './pages/MyProfile'
-import MyTasks from './pages/MyTasks'
-import Streaks from './pages/Streaks'
-import QuotaExceeded from './pages/QuotaExceeded'
+import ErrorBoundary from './components/ErrorBoundary'
+import ErrorReporter from './components/ErrorReporter'
 import { useQuotaExceeded } from './lib/quotaStatus'
+import { t } from './lib/i18n'
+
+// Each page is its own file that is downloaded when it is first opened, so the
+// first screen loads faster on a weak connection.
+const Login = lazy(() => import('./pages/Login'))
+const Teams = lazy(() => import('./pages/Teams'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Students = lazy(() => import('./pages/Students'))
+const StudentProfile = lazy(() => import('./pages/StudentProfile'))
+const Trainings = lazy(() => import('./pages/Trainings'))
+const Certifications = lazy(() => import('./pages/Certifications'))
+const Community = lazy(() => import('./pages/Community'))
+const Sessions = lazy(() => import('./pages/Sessions'))
+const Inventory = lazy(() => import('./pages/Inventory'))
+const Borrowing = lazy(() => import('./pages/Borrowing'))
+const Orders = lazy(() => import('./pages/Orders'))
+const PurchaseLog = lazy(() => import('./pages/PurchaseLog'))
+const Systems = lazy(() => import('./pages/Systems'))
+const Tasks = lazy(() => import('./pages/Tasks'))
+const Settings = lazy(() => import('./pages/Settings'))
+const SystemLog = lazy(() => import('./pages/SystemLog'))
+const StudentLogin = lazy(() => import('./pages/StudentLogin'))
+const CommunityHours = lazy(() => import('./pages/CommunityHours'))
+const RequestOrder = lazy(() => import('./pages/RequestOrder'))
+const MySystems = lazy(() => import('./pages/MySystems'))
+const Guide = lazy(() => import('./pages/Guide'))
+const Help = lazy(() => import('./pages/Help'))
+const MyProfile = lazy(() => import('./pages/MyProfile'))
+const MyTasks = lazy(() => import('./pages/MyTasks'))
+const Streaks = lazy(() => import('./pages/Streaks'))
+const QuotaExceeded = lazy(() => import('./pages/QuotaExceeded'))
 
 const QUOTA_PATH = '/quota-exceeded'
 
@@ -49,13 +56,22 @@ function QuotaGate({ children }) {
   return children
 }
 
+// A crash on one screen shows a message and a way back; going to another page tries again.
+function Guarded({ children }) {
+  const { pathname } = useLocation()
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <StudentAuthProvider>
           <LangProvider>
+          <ErrorReporter />
           <QuotaGate>
+            <Guarded>
+            <Suspense fallback={<div className="page-loading">{t('Loading…')}</div>}>
             <Routes>
               <Route path={QUOTA_PATH} element={<QuotaExceeded />} />
               <Route path="/login" element={<Login />} />
@@ -95,6 +111,8 @@ export default function App() {
                 <Route path="/settings/log" element={<SystemLog />} />
               </Route>
             </Routes>
+            </Suspense>
+            </Guarded>
           </QuotaGate>
           </LangProvider>
         </StudentAuthProvider>

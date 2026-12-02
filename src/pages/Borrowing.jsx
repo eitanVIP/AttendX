@@ -18,7 +18,7 @@ import {
 import { addLoan, deleteLoan, updateLoan } from '../lib/actions'
 import { downloadCSV } from '../lib/csv'
 import { t } from '../lib/i18n'
-import IconButton, { PencilIcon, TrashIcon } from '../components/IconButton'
+import IconButton, { CheckIcon, DownloadIcon, PencilIcon, TrashIcon, UndoIcon } from '../components/IconButton'
 
 const CONTACT_ROLES = ['Student', 'Captain', 'Mentor']
 
@@ -240,9 +240,7 @@ export default function Borrowing() {
       nowrap: true,
       cell: (l) => (
         <div className="row-actions">
-          <button className="link-btn" onClick={() => handleReturned(l)}>
-            {t('Returned')}
-          </button>
+          <IconButton icon={CheckIcon} label={t('Returned')} onClick={() => handleReturned(l)} />
           <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => startEdit(l)} />
           <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => handleDelete(l)} danger />
         </div>
@@ -266,9 +264,7 @@ export default function Borrowing() {
       nowrap: true,
       cell: (l) => (
         <div className="row-actions">
-          <button className="link-btn" onClick={() => handleReopen(l)}>
-            {t('Not returned')}
-          </button>
+          <IconButton icon={UndoIcon} label={t('Not returned')} onClick={() => handleReopen(l)} />
           <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => startEdit(l)} />
           <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => handleDelete(l)} danger />
         </div>
@@ -287,9 +283,7 @@ export default function Borrowing() {
       <div className="page-header">
         <h1>{t('Borrowing')}</h1>
         <div className="page-header-actions">
-          <button type="button" className="secondary" onClick={handleExport}>
-            {t('Export CSV')}
-          </button>
+          <IconButton icon={DownloadIcon} label={t('Export CSV')} onClick={handleExport} />
           <button type="button" className="secondary" onClick={() => startNew('borrowed')}>
             {t('+ We borrowed')}
           </button>

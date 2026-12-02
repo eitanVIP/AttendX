@@ -3,6 +3,7 @@ import FormPanel from './FormPanel'
 import Chevron from './Chevron'
 import { t } from '../lib/i18n'
 import { dataLabel } from '../lib/dataLabels'
+import IconButton, { CheckIcon, TrashIcon } from './IconButton'
 
 const DAY_MS = 86400000
 
@@ -50,12 +51,8 @@ export function TaskRequestList({ requests, onAccept, onDecline, embedded = fals
               </div>
             ) : (
               <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-                <button type="button" onClick={() => onAccept(r)} style={{ fontSize: 12, padding: '3px 8px' }}>
-                  {t('Accept...')}
-                </button>
-                <button type="button" className="secondary" onClick={() => setDeclining(r.id)} style={{ fontSize: 12, padding: '3px 8px' }}>
-                  {t('Decline')}
-                </button>
+                <IconButton icon={CheckIcon} label={t('Accept...')} onClick={() => onAccept(r)} />
+                <IconButton icon={TrashIcon} label={t('Decline')} onClick={() => setDeclining(r.id)} danger />
               </div>
             )}
           </li>

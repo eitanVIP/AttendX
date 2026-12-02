@@ -26,6 +26,7 @@ import {
 import { t } from '../lib/i18n'
 import { dataLabel, gradeLabel, localName } from '../lib/dataLabels'
 import { sessionTitle } from '../lib/sessionTitle'
+import IconButton, { TrashIcon } from './IconButton'
 
 const percent = (value) => (value === null ? '—' : `${value}%`)
 
@@ -331,9 +332,7 @@ export default function StudentProfileView({
                       header: '',
                       cell: (l) => (
                         <div className="row-actions">
-                          <button className="link-btn danger" onClick={() => onDeleteLog(l)}>
-                            {t('Delete')}
-                          </button>
+                          <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => onDeleteLog(l)} danger />
                         </div>
                       ),
                     },

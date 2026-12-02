@@ -54,6 +54,7 @@ import {
 } from '../lib/csv'
 import { matchInvoiceLines, readInvoiceFile } from '../lib/invoiceImport'
 import { t } from '../lib/i18n'
+import IconButton, { DownloadIcon, TrashIcon, UndoIcon } from '../components/IconButton'
 
 // Label for products with no supplier in the export panel's supplier list.
 const NO_SUPPLIER_LABEL = '(no supplier)'
@@ -584,9 +585,7 @@ export default function Orders() {
         <div className="page-header">
           <h1>{t('Orders')}</h1>
           <div className="page-header-actions">
-            <button type="button" className="secondary" onClick={openExport}>
-              {t('Export CSV')}
-            </button>
+            <IconButton icon={DownloadIcon} label={t('Export CSV')} onClick={openExport} />
             <button onClick={startNew}>{t('+ Add product')}</button>
           </div>
         </div>
@@ -685,9 +684,7 @@ export default function Orders() {
           <Link to="/orders/purchases" className="secondary">
             {t('View all bought items')}
           </Link>
-          <button type="button" className="secondary" disabled={purchases.length === 0} onClick={openBoughtExport}>
-            {t('Export bought CSV')}
-          </button>
+          <IconButton icon={DownloadIcon} label={t('Export bought CSV')} disabled={purchases.length === 0} onClick={openBoughtExport} />
           <button type="button" className="secondary" onClick={openBoughtForm}>
             {t('+ Log a purchase')}
           </button>
@@ -733,12 +730,8 @@ export default function Orders() {
             sticky: 'right',
             cell: (p) => (
               <div className="row-actions">
-                <button className="link-btn" onClick={() => handleDismissPurchase(p)}>
-                  {t('Dismiss')}
-                </button>
-                <button className="link-btn danger" onClick={() => handleRevertPurchase(p)}>
-                  {t('Revert')}
-                </button>
+                <IconButton icon={UndoIcon} label={t('Revert')} onClick={() => handleRevertPurchase(p)} />
+                <IconButton icon={TrashIcon} label={t('Dismiss')} onClick={() => handleDismissPurchase(p)} danger />
               </div>
             ),
           },
@@ -895,9 +888,7 @@ export default function Orders() {
                       </option>
                     ))}
                 </select>
-                <button type="button" className="link-btn danger" onClick={() => assignUnmatched(item, '')} aria-label={t('Skip this line')}>
-                  {t('Skip')}
-                </button>
+                <IconButton icon={TrashIcon} label={t('Skip this line')} onClick={() => assignUnmatched(item, '')} danger />
               </div>
             ))}
           </div>
@@ -964,14 +955,7 @@ export default function Orders() {
                   style={{ width: 80 }}
                 />
                 <span style={{ width: 84, textAlign: 'end' }}>{l.cost.toFixed(2)}</span>
-                <button
-                  type="button"
-                  className="link-btn danger"
-                  onClick={() => setCart(cart.filter((x) => x.productId !== l.key))}
-                  aria-label={t('Remove {name}', { name: l.product.name })}
-                >
-                  ✕
-                </button>
+                <IconButton icon={TrashIcon} label={t('Remove {name}', { name: l.product.name })} onClick={() => setCart(cart.filter((x) => x.productId !== l.key))} danger />
               </div>
             ))}
           </div>
