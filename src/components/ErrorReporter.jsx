@@ -1,24 +1,25 @@
 import { useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { db } from '../firebase'
+import { useStudentAuth } from '../context/StudentAuthContext'
+import { communityDb, db } from '../firebase'
 import { reportError, setErrorTarget } from '../lib/errorReport'
 
 // Renders nothing. Tells the error reporter (lib/errorReport.js) which team to
-// report to once an admin is signed in, and catches the errors the screens
-// themselves do not (a failed background task, a rejected promise).
-//
-// Only admin pages report for now: a student's page may not write to the team's
-// data, and letting it takes a Firestore rules change (see the
-// `student-error-reports` branch).
+// report to once an admin or a student is signed in, and catches the errors the
+// screens themselves do not (a failed background task, a rejected promise).
 export default function ErrorReporter() {
   const { team, user } = useAuth()
+  const { verified, studentId } = useStudentAuth()
+
   const adminTeamId = team?.id
   const adminEmail = user?.email
+  const studentTeamId = verified?.teamId
 
   useEffect(() => {
     if (adminTeamId) setErrorTarget({ db, teamId: adminTeamId, who: `admin ${adminEmail || ''}`.trim() })
+    else if (studentTeamId) setErrorTarget({ db: communityDb, teamId: studentTeamId, who: `student ${studentId || ''}`.trim() })
     else setErrorTarget(null)
-  }, [adminTeamId, adminEmail])
+  }, [adminTeamId, adminEmail, studentTeamId, studentId])
 
   useEffect(() => {
     const onError = (event) => reportError(event.error || event.message, 'window')
