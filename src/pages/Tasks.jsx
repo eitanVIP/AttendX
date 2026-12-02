@@ -6,7 +6,7 @@ import TaskBoard from '../components/TaskBoard'
 import TaskFormPanel from '../components/TaskFormPanel'
 import TaskViewTabs from '../components/TaskViewTabs'
 import { useProducts, useStudents, useSystems } from '../lib/firestore-hooks'
-import { commentOnTask, createTask, decideTaskRequest, deleteTask, setTaskStatus, spawnRecurringTask, staleCalendarTasks, syncStaleTaskCalendars, updateTask, updateTaskStatuses } from '../lib/actions'
+import { commentOnTask, createTask, decideTaskRequest, deleteTask, restoreFromTrash, setTaskStatus, spawnRecurringTask, staleCalendarTasks, syncStaleTaskCalendars, updateTask, updateTaskStatuses } from '../lib/actions'
 import CompletionCelebration from '../components/CompletionCelebration'
 import UndoBar from '../components/UndoBar'
 import TaskNeedsYou from '../components/TaskNeedsYou'
@@ -16,6 +16,7 @@ import SendBackPrompt from '../components/SendBackPrompt'
 import { EMPTY_TASK, becameDone, completionFields, firstDoneStatus, isBlockedStatus, moveBlockedReason, prerequisiteCandidates, scheduleBlockedReason, statusOf, taskDateLabel, useTaskData, useTaskRequests, waitingOn, waitingParts, isOldDone, duplicateOf, projectNames } from '../lib/tasks'
 import { t } from '../lib/i18n'
 import { dataLabel, taskTitle } from '../lib/dataLabels'
+import IconButton, { TrashIcon } from '../components/IconButton'
 
 // Admin task management: a board (a column per status) or a list over the
 // same tasks. Students see their own on My Tasks; students flagged as task
@@ -174,8 +175,9 @@ export default function Tasks() {
 
   async function handleDelete() {
     if (!confirm(t('Delete "{title}"?', { title: editing.title }))) return
-    await deleteTask(team.id, editing)
+    const entry = await deleteTask(team.id, editing)
     setShowForm(false)
+    if (entry) offerUndo(t('Deleted "{name}"', { name: editing.title }), () => restoreFromTrash(team.id, entry))
   }
 
   // Offers to take back the last drag or move for a few seconds.
@@ -479,9 +481,7 @@ export default function Tasks() {
               <button type="button" className="link-btn" onClick={() => moveStatusRow(i, 1)} disabled={i === statusRows.length - 1} aria-label={t('Move down')}>
                 ↓
               </button>
-              <button type="button" className="link-btn danger" onClick={() => removeStatusRow(row)}>
-                {t('Remove')}
-              </button>
+              <IconButton icon={TrashIcon} label={t('Remove')} onClick={() => removeStatusRow(row)} danger />
             </div>
           ))}
         </div>

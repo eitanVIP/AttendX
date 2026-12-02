@@ -3,6 +3,7 @@ import { statusOf } from '../lib/tasks'
 import { newTaskTitle, pendingTask, taskChoices, taskSnapshot } from '../lib/sessionTasks'
 import { t } from '../lib/i18n'
 import { taskTitle } from '../lib/dataLabels'
+import IconButton, { TrashIcon } from './IconButton'
 
 // Choose the tasks done at a meeting: the chosen ones as chips, a search box
 // and the tasks that match. A name that matches no task offers "Create task",
@@ -27,9 +28,7 @@ export default function SessionTaskPicker({ tasks, statuses, value, onChange }) 
           <span key={c.id} className="badge badge-muted">
             {taskTitle(c) || t('(untitled)')}
             {c.isNew && <em className="session-task-new"> {t('new')}</em>}{' '}
-            <button type="button" className="link-btn" aria-label={t('Remove {title}', { title: taskTitle(c) })} onClick={() => onChange(value.filter((x) => x.id !== c.id))}>
-              ✕
-            </button>
+            <IconButton icon={TrashIcon} label={t('Remove {title}', { title: taskTitle(c) })} onClick={() => onChange(value.filter((x) => x.id !== c.id))} danger />
           </span>
         ))}
       </div>

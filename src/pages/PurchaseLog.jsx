@@ -8,6 +8,7 @@ import { formatDate, formatPurchasedQuantity, purchasedUnits, todayISO, totalSpe
 import { convertPrice, DEFAULT_CURRENCY_RATES } from '../lib/currency'
 import { logFakePurchase, revertPurchase } from '../lib/actions'
 import { t } from '../lib/i18n'
+import IconButton, { TrashIcon } from '../components/IconButton'
 
 const emptyForm = { productName: '', category: '', quantity: '1', unitPrice: '', currency: 'NIS', date: '', supplier: '' }
 
@@ -252,9 +253,7 @@ export default function PurchaseLog() {
             header: '',
             sticky: 'right',
             cell: (p) => (
-              <button className="link-btn danger" onClick={() => handleRemove(p)}>
-                {t('Remove')}
-              </button>
+              <IconButton icon={TrashIcon} label={t('Remove')} onClick={() => handleRemove(p)} danger />
             ),
           },
         ]}

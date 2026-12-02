@@ -31,6 +31,7 @@ import {
 } from './calc'
 import { DEFAULT_CURRENCY_RATES } from './currency'
 import { sessionTitle } from './sessionTitle'
+import { TRASH_COLLECTIONS, TRASH_DAYS, restoredData, saveToTrash } from './trash'
 import { deleteCalendarEvent, ensureGoogleCalendarToken, upsertCalendarEvent } from './googleCalendar'
 import { EMPTY_TASK, addTaskComment, decideTaskRequest as writeTaskRequestDecision, describeChange, historyUnion, moveTask, removeTask, saveTaskStatuses, spawnNextOccurrence, writeTask } from './tasks'
 
@@ -486,11 +487,14 @@ export function updateStudent(teamId, studentId, changes) {
 // Takes the whole student (not just its id) - every call site already has
 // it in hand from the row it's deleting, so the log can name it without an
 // extra read.
-export function deleteStudent(teamId, student) {
-  return Promise.all([
-    deleteDoc(doc(db, 'teams', teamId, 'students', student.id)),
+export async function deleteStudent(teamId, student) {
+  const ref = doc(db, 'teams', teamId, 'students', student.id)
+  const entry = await saveToTrash(teamId, 'student', ref, student.fullName)
+  await Promise.all([
+    deleteDoc(ref),
     logChange(teamId, 'student', 'delete', `Deleted student "${student.fullName}"`),
   ])
+  return entry
 }
 
 // Sub-trainings (training.parentTrainingId) never get their own calendar
@@ -785,11 +789,14 @@ export function setSessionTasks(teamId, session, tasksDone) {
 
 // Takes the whole session (not just its id) - Sessions.jsx already has it
 // at the call site, so the log can name it without an extra read.
-export function deleteSession(teamId, session) {
-  return Promise.all([
-    deleteDoc(doc(db, 'teams', teamId, 'sessions', session.id)),
+export async function deleteSession(teamId, session) {
+  const ref = doc(db, 'teams', teamId, 'sessions', session.id)
+  const entry = await saveToTrash(teamId, 'session', ref, `${sessionTitle(session)} (${session.date})`)
+  await Promise.all([
+    deleteDoc(ref),
     logChange(teamId, 'session', 'delete', `Deleted session "${sessionTitle(session)}" (${session.date}) and its attendance`),
   ])
+  return entry
 }
 
 // Sessions made before attendance moved onto the session doc have no
@@ -823,6 +830,19 @@ export function setAttendance(teamId, session, student, status) {
     setDoc(doc(sessionRef, 'attendance', student.id), { status, studentId: student.id }),
     logChange(teamId, 'attendance', 'update', `Marked ${student.fullName} ${status} for "${sessionTitle(session)}"`),
   ])
+}
+
+// Marks several students with the same status in one go (one write batch and
+// one log line), for "everyone who is here" on a phone while a meeting runs.
+export async function setAttendanceBulk(teamId, session, students, status) {
+  if (students.length === 0) return
+  const sessionRef = doc(db, 'teams', teamId, 'sessions', session.id)
+  const batch = writeBatch(db)
+  const fields = students.flatMap((s) => [new FieldPath('attendance', s.id), status])
+  batch.update(sessionRef, ...fields)
+  for (const s of students) batch.set(doc(sessionRef, 'attendance', s.id), { status, studentId: s.id })
+  await batch.commit()
+  await logChange(teamId, 'attendance', 'update', `Marked ${students.length} students ${status} for "${sessionTitle(session)}"`)
 }
 
 export function clearAttendance(teamId, session, student) {
@@ -1344,12 +1364,52 @@ export function setTaskStatus(teamId, task, statusName, statusId, extra = {}) {
   ])
 }
 
-export function deleteTask(teamId, task) {
-  return Promise.all([
+export async function deleteTask(teamId, task) {
+  const entry = await saveToTrash(teamId, 'task', doc(db, 'teams', teamId, 'tasks', task.id), task.title)
+  await Promise.all([
     removeTask(db, teamId, task.id),
     logChange(teamId, 'task', 'delete', `Deleted task "${task.title}"`),
     deleteCalendarEvent(task.googleCalendarEventId),
   ])
+  return entry
+}
+
+// --- Recently deleted ----------------------------------------------------
+// See lib/trash.js: a deleted student, meeting or task is kept here for a month.
+
+// Puts the item back exactly as it was (same id, so everything that points at
+// it - attendance, assignments - connects again) and removes it from the list.
+export async function restoreFromTrash(teamId, entry) {
+  const collectionName = TRASH_COLLECTIONS[entry.kind]
+  if (!collectionName) throw new Error(`Unknown kind: ${entry.kind}`)
+  await setDoc(doc(db, 'teams', teamId, collectionName, entry.originalId), restoredData(entry.kind, entry.data))
+  await deleteDoc(doc(db, 'teams', teamId, 'trash', entry.id))
+  await logChange(teamId, entry.kind, 'create', `Restored ${entry.kind} "${entry.label}" from Recently deleted`)
+}
+
+export function deleteForever(teamId, entry) {
+  return deleteDoc(doc(db, 'teams', teamId, 'trash', entry.id))
+}
+
+// Clears copies older than TRASH_DAYS; run when the list is opened (there is
+// no server to do it on a schedule).
+export async function purgeOldTrash(teamId) {
+  const cutoff = new Date(Date.now() - TRASH_DAYS * 86400000).toISOString()
+  const snap = await getDocs(query(collection(db, 'teams', teamId, 'trash'), where('deletedAt', '<', cutoff)))
+  await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)))
+}
+
+// --- Reported problems ---------------------------------------------------
+// See lib/errorReport.js. Cleared by an admin, and anything over a month old
+// goes when the list is opened.
+export async function clearErrors(teamId, errors) {
+  await Promise.all(errors.map((e) => deleteDoc(doc(db, 'teams', teamId, 'errors', e.id))))
+}
+
+export async function purgeOldErrors(teamId) {
+  const cutoff = new Date(Date.now() - 30 * 86400000).toISOString()
+  const snap = await getDocs(query(collection(db, 'teams', teamId, 'errors'), where('at', '<', cutoff)))
+  await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)))
 }
 
 export function updateTaskStatuses(teamId, statuses) {
