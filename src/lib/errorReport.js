@@ -3,8 +3,8 @@ import { addDoc, collection } from 'firebase/firestore'
 // When something breaks for someone using the site (a screen that crashes, an
 // unexpected error), a short note about it is saved to teams/{teamId}/errors so
 // the team's admins can see it in Settings and fix it - otherwise nobody finds
-// out unless the person tells them. It holds the error text, the page, whether
-// an admin or a student was using it and the browser; nothing they typed.
+// out unless the person tells them. It holds the error text, the page, who was
+// using it and the browser; nothing they typed.
 
 const MAX_PER_PAGE_LOAD = 5
 

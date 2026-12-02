@@ -97,21 +97,6 @@ service cloud.firestore {
           .hasOnly(['communityStreak', 'communityStreakUpdatedAt', 'communityStreakContributions']);
     }
 
-    // Crash reports from the site (see src/lib/errorReport.js). A verified
-    // student's page can leave one - create only, size-limited, nothing else -
-    // and admins read and clear them through the team-wide rule above.
-    match /teams/{teamId}/errors/{errorId} {
-      allow create: if hasStudentAccess(teamId)
-        && request.resource.data.keys().hasOnly(['message', 'stack', 'source', 'page', 'who', 'at', 'agent'])
-        && request.resource.data.message is string && request.resource.data.message.size() <= 300
-        && request.resource.data.stack is string && request.resource.data.stack.size() <= 1500
-        && request.resource.data.source is string && request.resource.data.source.size() <= 30
-        && request.resource.data.page is string && request.resource.data.page.size() <= 200
-        && request.resource.data.who is string && request.resource.data.who.size() <= 120
-        && request.resource.data.at is string && request.resource.data.at.size() <= 40
-        && request.resource.data.agent is string && request.resource.data.agent.size() <= 200;
-    }
-
     match /teams/{teamId}/settings/{settingsDoc} {
       allow read: if hasStudentAccess(teamId);
     }
