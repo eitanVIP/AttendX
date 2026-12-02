@@ -17,6 +17,7 @@ import { tasksDoneLabel } from '../lib/sessionTasks'
 import UndoBar from '../components/UndoBar'
 import useUndo from '../lib/useUndo'
 import { sessionTitle } from '../lib/sessionTitle'
+import { sessionsOnDate } from '../lib/sessionDates'
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { t } from '../lib/i18n'
 import { dataLabel } from '../lib/dataLabels'
@@ -94,6 +95,15 @@ export default function Sessions() {
   async function handleSubmit(e) {
     e.preventDefault()
     if (saving.current) return
+    // A second meeting on a day that already has one is usually a mistyped date
+    // (new meeting, or an edit that moves it to another day): ask first, and
+    // keep the form open on "Cancel" so the date can be fixed.
+    const moved = !editingId || sessions.find((x) => x.id === editingId)?.date !== form.date
+    const sameDay = moved ? sessionsOnDate(sessions, form.date, editingId) : []
+    if (sameDay.length) {
+      const titles = sameDay.map((x) => `"${sessionTitle(x, t)}"`).join(', ')
+      if (!confirm(t('There is already a meeting on {date}: {titles}. Save this one anyway?', { date: formatDate(form.date), titles }))) return
+    }
     saving.current = true
     try {
       const data = { ...form, tasksDone: await makeTasks(form.tasksDone, form.targetDivision) }
