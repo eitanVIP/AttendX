@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { restoredData, TRASH_COLLECTIONS } from './trash'
+import { restoredData, TRASH_COLLECTIONS } from './trashRules'
 
 describe('restoredData', () => {
   it('drops the calendar link of a restored task', () => {
