@@ -3636,6 +3636,27 @@ button.icon-btn svg {
   height: 17px;
 }
 
+/* The same symbols as the buttons, drawn inline inside the guide's text. */
+.guide-icon {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: text-bottom;
+  padding: 1px 4px;
+  margin: 0 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.guide-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.guide-icon-danger {
+  color: var(--danger, #e5484d);
+}
+
 /* Inside a small chip (a part, a task) the symbol is smaller so the chip stays slim. */
 .badge button.icon-btn {
   padding: 0 2px;
