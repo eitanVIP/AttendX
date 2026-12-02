@@ -43,4 +43,5 @@ export default {
   'Preparing…': 'מכין…',
   'Backup saved.': 'הגיבוי נשמר.',
   'The backup failed: {message}': 'הגיבוי נכשל: {message}',
+  'There is already a meeting on {date}: {titles}. Save this one anyway?': 'כבר יש פגישה בתאריך {date}: {titles}. לשמור גם את זו?',
 }
