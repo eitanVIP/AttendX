@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import FormPanel from '../components/FormPanel'
 import NoDivisionsNotice from '../components/NoDivisionsNotice'
@@ -83,16 +83,27 @@ export default function Sessions() {
   // has one), so a cancelled form leaves no stray tasks behind.
   const makeTasks = (entries, division) => createPendingTasks(team.id, entries, { statusId: taskStatuses[0].id, division })
 
+  // Saving waits for any new tasks to be created first, so the form stays open
+  // for a moment: a second tap on Save in that gap must not save it again (that
+  // made a duplicate meeting, and would duplicate the new tasks too).
+  const saving = useRef(false)
+
   async function handleSubmit(e) {
     e.preventDefault()
-    const data = { ...form, tasksDone: await makeTasks(form.tasksDone, form.targetDivision) }
-    if (editingId) {
-      updateSession(team.id, editingId, data)
-    } else {
-      rememberForm('sessions', form, ['name', 'notes'])
-      addSession(team.id, data)
+    if (saving.current) return
+    saving.current = true
+    try {
+      const data = { ...form, tasksDone: await makeTasks(form.tasksDone, form.targetDivision) }
+      if (editingId) {
+        updateSession(team.id, editingId, data)
+      } else {
+        rememberForm('sessions', form, ['name', 'notes'])
+        addSession(team.id, data)
+      }
+      setShowForm(false)
+    } finally {
+      saving.current = false
     }
-    setShowForm(false)
   }
 
   function startEdit(session) {
@@ -121,8 +132,14 @@ export default function Sessions() {
   }
 
   async function saveTasks(entries) {
-    setSessionTasks(team.id, tasksSession, await makeTasks(entries, tasksSession.targetDivision))
-    setTasksOpen(false)
+    if (saving.current) return
+    saving.current = true
+    try {
+      setSessionTasks(team.id, tasksSession, await makeTasks(entries, tasksSession.targetDivision))
+      setTasksOpen(false)
+    } finally {
+      saving.current = false
+    }
   }
 
   async function handleStatusChange(session, student, next) {

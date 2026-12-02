@@ -65,6 +65,9 @@ export default function FormPanel({ open, onClose, children, ...formProps }) {
     <dialog
       ref={dialogRef}
       className={`modal ${open ? 'panel-open' : 'panel-closing'}`}
+      // Fading out is not a form any more: a second tap on Save during the fade
+      // would otherwise submit it again (a duplicate meeting).
+      inert={!open}
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return
         e.preventDefault()
