@@ -4,6 +4,7 @@ import { tasksDoneLabel } from '../lib/sessionTasks'
 import { sessionTitle } from '../lib/sessionTitle'
 import { t } from '../lib/i18n'
 import { taskTitle } from '../lib/dataLabels'
+import IconButton, { PencilIcon, TrashIcon } from './IconButton'
 
 const STATUS_LABELS = { present: 'Present', late: 'Late', absent: 'Absent', excused: 'Excused' }
 
@@ -167,12 +168,8 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
           )}
 
           <div className="tcard-actions">
-            <button type="button" className="link-btn" onClick={() => onEdit(session)}>
-              {t('Edit')}
-            </button>
-            <button type="button" className="link-btn danger" onClick={() => onDelete(session)}>
-              {t('Delete')}
-            </button>
+            <IconButton icon={PencilIcon} label={t('Edit')} onClick={() => onEdit(session)} />
+            <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => onDelete(session)} danger />
           </div>
         </div>
       )}

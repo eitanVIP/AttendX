@@ -17,6 +17,7 @@ import { addTraining, deleteTraining, reorderDocs, updateTraining } from '../lib
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { t } from '../lib/i18n'
 import { dataLabel, localName } from '../lib/dataLabels'
+import IconButton, { PencilIcon, TrashIcon } from '../components/IconButton'
 
 // The trainings offered in the required-trainings picker: every training
 // that actually matches the given scope, PLUS whichever of `selectedIds`
@@ -521,12 +522,8 @@ function CertCard({
           orientation="horizontal"
           spread
         >
-          <button type="button" className="link-btn" onClick={startEdit}>
-            {t('Edit')}
-          </button>
-          <button type="button" className="link-btn danger" onClick={handleDelete}>
-            {t('Delete')}
-          </button>
+          <IconButton icon={PencilIcon} label={t('Edit')} onClick={startEdit} />
+          <IconButton icon={TrashIcon} label={t('Delete')} onClick={handleDelete} danger />
         </MoveButtons>
       </div>
     </div>
