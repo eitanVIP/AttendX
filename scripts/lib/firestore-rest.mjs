@@ -50,3 +50,9 @@ export async function emulatorWrite(path, data) {
   const res = await fetch(docUrl(path), { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ fields: toRestFields(data) }) })
   if (!res.ok) throw new Error(`Emulator refused ${path} (${res.status}): ${(await res.text()).slice(0, 200)}`)
 }
+
+// Deletes one document (a missing one is fine), e.g. emulatorDelete('teams/9001').
+export async function emulatorDelete(path) {
+  const res = await fetch(docUrl(path), { method: 'DELETE', headers: HEADERS })
+  if (!res.ok && res.status !== 404) throw new Error(`Emulator refused to delete ${path} (${res.status})`)
+}
