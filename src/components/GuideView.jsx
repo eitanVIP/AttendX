@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { GUIDE_TEXT } from '../lib/guide'
+import { plainGuideText } from '../lib/guideIcons'
+import GuideText from './GuideText'
 import { t } from '../lib/i18n'
 
 const textOf = (section, topic) =>
-  [section.title, topic.heading, ...(topic.body || []), ...(topic.steps || []), ...(topic.tips || []), topic.keywords || ''].join(' ').toLowerCase()
+  plainGuideText([section.title, topic.heading, ...(topic.body || []), ...(topic.steps || []), ...(topic.tips || []), topic.keywords || ''].join(' ')).toLowerCase()
 
 // A searchable guide: a box that filters topics, chips that jump to a
 // section, and each topic as a disclosure (all open while searching).
@@ -74,13 +76,15 @@ export default function GuideView({ intro, sections, lang, onLang }) {
                 <div style={{ marginTop: 8, lineHeight: 1.5 }}>
                   {(tx.body || []).map((p, i) => (
                     <p key={i} style={{ margin: '0 0 8px' }}>
-                      {p}
+                      <GuideText text={p} />
                     </p>
                   ))}
                   {tx.steps && (
                     <ol style={{ margin: '0 0 8px', paddingInlineStart: 20 }}>
                       {tx.steps.map((step, i) => (
-                        <li key={i}>{step}</li>
+                        <li key={i}>
+                          <GuideText text={step} />
+                        </li>
                       ))}
                     </ol>
                   )}
@@ -95,7 +99,7 @@ export default function GuideView({ intro, sections, lang, onLang }) {
                       />
                       {img.caption && (
                         <figcaption className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                          {img.caption}
+                          <GuideText text={img.caption} />
                         </figcaption>
                       )}
                     </figure>
@@ -103,7 +107,7 @@ export default function GuideView({ intro, sections, lang, onLang }) {
                   {tx.tips &&
                     tx.tips.map((tip, i) => (
                       <p key={i} className="muted" style={{ margin: '0 0 6px', fontSize: 13 }}>
-                        {text.tip} {tip}
+                        {text.tip} <GuideText text={tip} />
                       </p>
                     ))}
                 </div>
