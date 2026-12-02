@@ -10,11 +10,14 @@ import SessionTaskPicker from '../components/SessionTaskPicker'
 import usePhone from '../lib/usePhone'
 import { useAllAttendance, useSessions, useStudents } from '../lib/firestore-hooks'
 import { ATTENDANCE_STATUSES, formatDate, isSessionRelevantToStudent, todayISO } from '../lib/calc'
-import { addSession, clearAttendance, createPendingTasks, deleteSession, setAttendance, setSessionTasks, updateSession } from '../lib/actions'
+import { addSession, clearAttendance, createPendingTasks, deleteSession, restoreFromTrash, setAttendance, setAttendanceBulk, setSessionTasks, updateSession } from '../lib/actions'
 import { db } from '../firebase'
 import { useTaskData } from '../lib/tasks'
 import { tasksDoneLabel } from '../lib/sessionTasks'
+import UndoBar from '../components/UndoBar'
+import useUndo from '../lib/useUndo'
 import { sessionTitle } from '../lib/sessionTitle'
+import { sessionsOnDate } from '../lib/sessionDates'
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { t } from '../lib/i18n'
 import { dataLabel } from '../lib/dataLabels'
@@ -25,6 +28,7 @@ const STATUS_LABELS = { present: 'Present', late: 'Late', absent: 'Absent', excu
 
 export default function Sessions() {
   const { team } = useAuth()
+  const undoBar = useUndo()
   const { data: sessions, loading } = useSessions(team?.id)
   const { data: students, loading: studentsLoading } = useStudents(team)
   const { data: attendance, loading: attLoading } = useAllAttendance(team?.id)
@@ -91,6 +95,15 @@ export default function Sessions() {
   async function handleSubmit(e) {
     e.preventDefault()
     if (saving.current) return
+    // A second meeting on a day that already has one is usually a mistyped date
+    // (new meeting, or an edit that moves it to another day): ask first, and
+    // keep the form open on "Cancel" so the date can be fixed.
+    const moved = !editingId || sessions.find((x) => x.id === editingId)?.date !== form.date
+    const sameDay = moved ? sessionsOnDate(sessions, form.date, editingId) : []
+    if (sameDay.length) {
+      const titles = sameDay.map((x) => `"${sessionTitle(x, t)}"`).join(', ')
+      if (!confirm(t('There is already a meeting on {date}: {titles}. Save this one anyway?', { date: formatDate(form.date), titles }))) return
+    }
     saving.current = true
     try {
       const data = { ...form, tasksDone: await makeTasks(form.tasksDone, form.targetDivision) }
@@ -123,7 +136,8 @@ export default function Sessions() {
 
   async function handleDelete(session) {
     if (!confirm(t('Delete this session and its attendance records?'))) return
-    await deleteSession(team.id, session)
+    const entry = await deleteSession(team.id, session)
+    if (entry) undoBar.offer(t('Deleted "{name}"', { name: sessionTitle(session, t) }), () => restoreFromTrash(team.id, entry))
   }
 
   function openTasks(session) {
@@ -151,6 +165,7 @@ export default function Sessions() {
 
   return (
     <div className="page">
+      <UndoBar undo={undoBar.undo} onClose={undoBar.clear} />
       <div className="page-toolbar">
         <div className="page-header">
           <h1>{t('Attendance')}</h1>
@@ -284,6 +299,7 @@ export default function Sessions() {
           onTasks={openTasks}
           onDelete={handleDelete}
           onStatusChange={handleStatusChange}
+          onMarkAllPresent={(session, students) => setAttendanceBulk(team.id, session, students, 'present')}
         />
       ))}
       {groups.length === 0 && <p className="muted">{t('No sessions yet.')}</p>}
@@ -300,6 +316,7 @@ function SessionGroupTable({
   onTasks,
   onDelete,
   onStatusChange,
+  onMarkAllPresent,
 }) {
   const phone = usePhone()
   const columns = useMemo(
@@ -390,6 +407,7 @@ function SessionGroupTable({
           students={students}
           statusBySessionAndStudent={statusBySessionAndStudent}
           onStatusChange={onStatusChange}
+          onMarkAllPresent={onMarkAllPresent}
           onEdit={onEdit}
           onTasks={onTasks}
           onDelete={onDelete}

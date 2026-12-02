@@ -10,6 +10,7 @@ import { addProduct, deleteProduct, importProducts, updateProduct } from '../lib
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { downloadCSV, parseProductImport, PRODUCT_IMPORT_HEADERS } from '../lib/csv'
 import { t } from '../lib/i18n'
+import IconButton, { DownloadIcon, UploadIcon } from '../components/IconButton'
 
 export default function Inventory() {
   const { team } = useAuth()
@@ -145,12 +146,8 @@ export default function Inventory() {
         <div className="page-header">
           <h1>{t('Inventory')}</h1>
           <div className="page-header-actions">
-            <button type="button" className="secondary" onClick={handleExport}>
-              {t('Export CSV')}
-            </button>
-            <button type="button" className="secondary" onClick={() => fileInputRef.current?.click()}>
-              {t('Import CSV')}
-            </button>
+            <IconButton icon={DownloadIcon} label={t('Export CSV')} onClick={handleExport} />
+            <IconButton icon={UploadIcon} label={t('Import CSV')} onClick={() => fileInputRef.current?.click()} />
             <input
               ref={fileInputRef}
               type="file"

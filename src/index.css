@@ -1860,6 +1860,10 @@ body:has(dialog.modal[open]) {
   gap: 8px;
   margin: 10px 0 4px;
 }
+button.tcard-mark-all {
+  width: 100%;
+  margin-top: 10px;
+}
 .tcard-tools input[type='search'] {
   width: 100%;
 }
@@ -3592,6 +3596,30 @@ button.btn-confirmed {
 
 /* Buttons that are only a symbol (IconButton.jsx), e.g. the row actions on the
    Attendance page: they keep the frozen action column narrow. */
+button.sort-head {
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  padding: 0;
+  border-radius: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+button.sort-head .sort-arrow {
+  font-size: 10px;
+  opacity: 0.35;
+}
+
+button.sort-head:hover .sort-arrow,
+button.sort-head-on .sort-arrow {
+  opacity: 1;
+}
+
 button.icon-btn {
   background: none;
   color: var(--muted);
@@ -3608,12 +3636,28 @@ button.icon-btn svg {
   height: 17px;
 }
 
-button.icon-btn:hover {
+/* Inside a small chip (a part, a task) the symbol is smaller so the chip stays slim. */
+.badge button.icon-btn {
+  padding: 0 2px;
+  vertical-align: middle;
+}
+
+.badge button.icon-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+button.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+button.icon-btn:hover:not(:disabled) {
   color: var(--accent);
   background: var(--accent-soft);
 }
 
-button.icon-btn-danger:hover {
+button.icon-btn-danger:hover:not(:disabled) {
   color: var(--danger);
   background: var(--danger-soft);
 }

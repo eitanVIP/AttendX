@@ -7,6 +7,7 @@ import { formatDate, todayISO } from '../lib/calc'
 import { deleteCommunityLog } from '../lib/actions'
 import { downloadCSV } from '../lib/csv'
 import { t } from '../lib/i18n'
+import IconButton, { DownloadIcon, TrashIcon } from '../components/IconButton'
 
 // Same shape as a log's own `date` field (local YYYY-MM-DD), so a period is
 // just a plain string comparison against it.
@@ -146,9 +147,7 @@ export default function Community() {
         <div className="page-header">
           <h1>{t('Community hours')}</h1>
           <div className="page-header-actions">
-            <button className="secondary" onClick={exportCSV} disabled={filtered.length === 0}>
-              {t('Export CSV')}
-            </button>
+            <IconButton icon={DownloadIcon} label={t('Export CSV')} onClick={exportCSV} disabled={filtered.length === 0} />
           </div>
         </div>
 
@@ -331,9 +330,7 @@ export default function Community() {
             header: '',
             sticky: 'right',
             cell: (l) => (
-              <button className="link-btn danger" onClick={() => handleDelete(l)}>
-                {t('Delete')}
-              </button>
+              <IconButton icon={TrashIcon} label={t('Delete')} onClick={() => handleDelete(l)} danger />
             ),
           },
         ]}

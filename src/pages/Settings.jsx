@@ -8,17 +8,23 @@ import PasswordInput, { RevealButton } from '../components/PasswordInput'
 import DataTable from '../components/DataTable'
 import Chevron from '../components/Chevron'
 import { DEFAULT_ACCENT } from '../lib/theme'
-import { useCommunitySettings, useEvents, useProducts, usePurchases, useTrainings } from '../lib/firestore-hooks'
+import { useCommunitySettings, useEvents, useProducts, useErrors, usePurchases, useTrainings, useTrash } from '../lib/firestore-hooks'
 import { DEFAULT_LOG_RETENTION_DAYS, DEFAULT_STREAK_RESET_DAYS, formatDate, movedTo, oldPackPurchases, todayISO, weekStartISO } from '../lib/calc'
 import { DEFAULT_CURRENCY_RATES, convertPrice, fetchUsdRate } from '../lib/currency'
 import { evaluateFormula, isReservedFieldName, isValidFieldName } from '../lib/formula'
 import { exportOfflineSite } from '../lib/offlineExport'
+import { collectBackup, downloadJSON } from '../lib/backup'
 import {
   addEvent,
+  clearErrors,
   deleteEvent,
+  deleteForever,
   fixOldPackPurchases,
   markPackPurchaseFixed,
   migrateConsumableCategoriesToProducts,
+  purgeOldErrors,
+  purgeOldTrash,
+  restoreFromTrash,
   setCommunitySettings,
   syncAllDatesToCalendar,
   updateCategories,
@@ -39,7 +45,8 @@ import {
   subscribeGoogleCalendar,
 } from '../lib/googleCalendar'
 import { t } from '../lib/i18n'
-import IconButton, { PencilIcon, TrashIcon } from '../components/IconButton'
+import { TRASH_DAYS } from '../lib/trash'
+import IconButton, { PencilIcon, TrashIcon, UndoIcon } from '../components/IconButton'
 
 // Returns a copy of `list` with the item matching `isTarget` swapped with
 // its neighbour in `direction` (-1 up, +1 down); unchanged at the ends.
@@ -374,7 +381,126 @@ export default function Settings() {
       <div className="settings-columns" hidden={tab !== 'account'}>
         <AccountSection />
         <GoogleCalendarSection teamId={team?.id} />
+        <ReportedProblemsSection teamId={team?.id} />
+        <RecentlyDeletedSection teamId={team?.id} />
+        <BackupSection teamId={team?.id} />
         <OfflineExportSection />
+      </div>
+    </div>
+  )
+}
+
+// Crashes and unexpected errors people ran into on the site (lib/errorReport.js).
+function ReportedProblemsSection({ teamId }) {
+  const { data: errors } = useErrors(teamId)
+
+  useEffect(() => {
+    if (teamId) purgeOldErrors(teamId)
+  }, [teamId])
+
+  const columns = [
+    { key: 'when', header: t('When'), nowrap: true, cellClassName: 'muted', cell: (e) => `${formatDate((e.at || '').slice(0, 10))} ${(e.at || '').slice(11, 16)}` },
+    { key: 'who', header: t('Who'), nowrap: true, cellClassName: 'muted', cell: (e) => e.who },
+    { key: 'page', header: t('Page'), nowrap: true, cellClassName: 'muted', cell: (e) => e.page },
+    { key: 'message', header: t('Problem'), spread: true, cell: (e) => <span title={e.stack || ''}>{e.message}</span> },
+  ]
+
+  return (
+    <div className="settings-section">
+      <h2>{t('Reported problems')}</h2>
+      <p className="muted">{t('When something breaks for someone using the site, a short note lands here (the error, the page, who it was). Notes are cleared after 30 days.')}</p>
+      <DataTable cards columns={columns} rows={errors} emptyMessage={t('No problems reported.')} style={{ maxWidth: 760 }} />
+      {errors.length > 0 && (
+        <button type="button" className="secondary" onClick={() => clearErrors(teamId, errors)}>
+          {t('Clear all')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+const TRASH_KIND_LABELS = { student: 'Student', session: 'Meeting', task: 'Task' }
+
+// Students, meetings and tasks that were deleted in the last month, with a way
+// to put them back (see lib/trash.js).
+function RecentlyDeletedSection({ teamId }) {
+  const { data: items } = useTrash(teamId)
+
+  useEffect(() => {
+    if (teamId) purgeOldTrash(teamId)
+  }, [teamId])
+
+  async function handleRestore(entry) {
+    await restoreFromTrash(teamId, entry)
+  }
+
+  async function handleForever(entry) {
+    if (!confirm(t('Delete "{name}" for good? This cannot be undone.', { name: entry.label }))) return
+    await deleteForever(teamId, entry)
+  }
+
+  const columns = [
+    { key: 'what', header: t('Deleted'), spread: true, cell: (entry) => entry.label },
+    { key: 'kind', header: t('Type'), nowrap: true, cellClassName: 'muted', cell: (entry) => t(TRASH_KIND_LABELS[entry.kind] || entry.kind) },
+    { key: 'when', header: t('Date'), nowrap: true, cellClassName: 'muted', cell: (entry) => formatDate((entry.deletedAt || '').slice(0, 10)) },
+    {
+      key: 'actions',
+      header: '',
+      cell: (entry) => (
+        <div className="row-actions">
+          <IconButton icon={UndoIcon} label={t('Restore')} onClick={() => handleRestore(entry)} />
+          <IconButton icon={TrashIcon} label={t('Delete for good')} onClick={() => handleForever(entry)} danger />
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <div className="settings-section">
+      <h2>{t('Recently deleted')}</h2>
+      <p className="muted">
+        {t('Deleted students, meetings and tasks are kept for {days} days. Restore puts one back exactly as it was.', { days: TRASH_DAYS })}
+      </p>
+      <DataTable cards columns={columns} rows={items} emptyMessage={t('Nothing was deleted recently.')} style={{ maxWidth: 560 }} />
+    </div>
+  )
+}
+
+// One file with everything the team has on the site, for safekeeping.
+function BackupSection({ teamId }) {
+  const [withLog, setWithLog] = useState(false)
+  const [status, setStatus] = useState('idle') // 'idle' | 'running' | 'done' | 'failed'
+  const [error, setError] = useState('')
+
+  async function handleBackup() {
+    setStatus('running')
+    setError('')
+    try {
+      const backup = await collectBackup(teamId, { withLog })
+      downloadJSON(`attendx-backup-${teamId}-${todayISO()}.json`, backup)
+      setStatus('done')
+    } catch (err) {
+      setError(err.message || String(err))
+      setStatus('failed')
+    }
+  }
+
+  return (
+    <div className="settings-section">
+      <h2>{t('Backup')}</h2>
+      <p className="muted">
+        {t('Downloads everything your team has on the site (students, meetings, attendance, tasks, parts, settings) as one file. It includes your team codes, so keep it private.')}
+      </p>
+      <label style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+        <input type="checkbox" style={{ width: 'auto', margin: 0 }} checked={withLog} onChange={(e) => setWithLog(e.target.checked)} />
+        {t('Include the change log (large)')}
+      </label>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <button type="button" className="secondary" onClick={handleBackup} disabled={status === 'running'}>
+          {status === 'running' ? t('Preparing…') : t('Download backup')}
+        </button>
+        {status === 'done' && <span className="muted">{t('Backup saved.')}</span>}
+        {status === 'failed' && <span className="form-error">{t('The backup failed: {message}', { message: error })}</span>}
       </div>
     </div>
   )
@@ -714,14 +840,7 @@ function CategoriesSection({ team }) {
                   onChange={(e) => renameCategory(r.key, e.target.value)}
                   style={{ fontSize: 13, padding: '5px 8px', flex: 1, minWidth: 0 }}
                 />
-                <button
-                  type="button"
-                  className="link-btn danger"
-                  onClick={() => removeCategory(r.key)}
-                  aria-label={t('Remove {name}', { name: r.name })}
-                >
-                  {t('Remove')}
-                </button>
+                <IconButton icon={TrashIcon} label={t('Remove {name}', { name: r.name })} onClick={() => removeCategory(r.key)} danger />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4, margin: '4px 0 4px 32px' }}>
                 {r.subs.map((s) => (
@@ -733,14 +852,7 @@ function CategoriesSection({ team }) {
                       aria-label={t('Subcategory of {name}', { name: r.name })}
                       style={{ fontSize: 12, padding: '4px 8px', flex: 1, minWidth: 0 }}
                     />
-                    <button
-                      type="button"
-                      className="link-btn danger"
-                      onClick={() => removeSubcategory(r.key, s.key)}
-                      aria-label={t('Remove {name}', { name: s.name })}
-                    >
-                      {t('Remove')}
-                    </button>
+                    <IconButton icon={TrashIcon} label={t('Remove {name}', { name: s.name })} onClick={() => removeSubcategory(r.key, s.key)} danger />
                   </div>
                 ))}
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -997,14 +1109,7 @@ function SuppliersSection({ team }) {
                 title={t('Shipping per order (optional)')}
                 style={{ fontSize: 13, padding: '5px 8px', width: 90 }}
               />
-              <button
-                type="button"
-                className="link-btn danger"
-                onClick={() => setRows(rows.filter((x) => x.key !== r.key))}
-                aria-label={t('Remove {name}', { name: r.name })}
-              >
-                {t('Remove')}
-              </button>
+              <IconButton icon={TrashIcon} label={t('Remove {name}', { name: r.name })} onClick={() => setRows(rows.filter((x) => x.key !== r.key))} danger />
             </div>
             <button
               type="button"
@@ -1372,9 +1477,7 @@ function ProductTypesSection({ team }) {
                 onChange={(e) => renameField(r.key, e.target.value)}
                 style={{ fontSize: 13, padding: '5px 8px', flex: 1, minWidth: 0 }}
               />
-              <button type="button" className="link-btn danger" onClick={() => removeField(r.key)} aria-label={t('Remove {name}', { name: r.name })}>
-                {t('Remove')}
-              </button>
+              <IconButton icon={TrashIcon} label={t('Remove {name}', { name: r.name })} onClick={() => removeField(r.key)} danger />
             </div>
           ))}
         </div>
@@ -1567,9 +1670,7 @@ function CurrenciesSection({ team }) {
                 <td>{code === preferred ? 'base' : convertPrice(1, preferred, code, rates).toFixed(4)}</td>
                 <td>
                   {code !== preferred && (
-                    <button type="button" className="link-btn danger" onClick={() => removeCurrency(code)}>
-                      {t('Remove')}
-                    </button>
+                    <IconButton icon={TrashIcon} label={t('Remove')} onClick={() => removeCurrency(code)} danger />
                   )}
                 </td>
               </tr>
@@ -1720,14 +1821,7 @@ function AttendancePlansSection({ team }) {
                 style={{ fontSize: 13, padding: '5px 8px', width: 70 }}
               />
               <span className="muted">{t('a week')}{i === 0 ? t(' · default') : ''}</span>
-              <button
-                type="button"
-                className="link-btn danger"
-                onClick={() => setRows(rows.filter((x) => x.key !== r.key))}
-                aria-label={t('Remove {v1}', { v1: r.name || 'plan' })}
-              >
-                {t('Remove')}
-              </button>
+              <IconButton icon={TrashIcon} label={t('Remove {v1}', { v1: r.name || 'plan' })} onClick={() => setRows(rows.filter((x) => x.key !== r.key))} danger />
             </div>
           ))}
         </div>
@@ -1771,14 +1865,7 @@ function AttendancePlansSection({ team }) {
                     {t('Week of')} {formatDate(start)}
                     {w.label && <span className="muted"> · {w.label}</span>}
                   </span>
-                  <button
-                    type="button"
-                    className="link-btn danger"
-                    onClick={() => setSkipped(skipped.filter((x) => x.date !== w.date))}
-                    aria-label={t('Stop skipping the week of {start}', { start })}
-                  >
-                    {t('Remove')}
-                  </button>
+                  <IconButton icon={TrashIcon} label={t('Stop skipping the week of {start}', { start })} onClick={() => setSkipped(skipped.filter((x) => x.date !== w.date))} danger />
                 </div>
               )
             })}
@@ -2033,14 +2120,7 @@ function CommunityHoursSection({ teamId }) {
                 onChange={(e) => renameType(i, e.target.value)}
                 style={{ fontSize: 13, padding: '5px 8px', flex: 1, minWidth: 0 }}
               />
-              <button
-                type="button"
-                className="link-btn danger"
-                onClick={() => removeType(i)}
-                aria-label={t('Remove {tx}', { tx })}
-              >
-                {t('Remove')}
-              </button>
+              <IconButton icon={TrashIcon} label={t('Remove {tx}', { tx })} onClick={() => removeType(i)} danger />
             </div>
           ))}
         </div>
@@ -2224,9 +2304,7 @@ function DivisionRow({
           placeholder={t('Division name, e.g. Mechanical')}
           style={{ flex: 1, minWidth: 0 }}
         />
-        <button type="button" className="link-btn danger" onClick={onRemove}>
-          {t('Remove')}
-        </button>
+        <IconButton icon={TrashIcon} label={t('Remove')} onClick={onRemove} danger />
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
@@ -2247,14 +2325,7 @@ function DivisionRow({
               onChange={(e) => onRenameSub(sub.key, e.target.value)}
               style={{ fontSize: 13, padding: '5px 8px', flex: 1, minWidth: 0 }}
             />
-            <button
-              type="button"
-              className="link-btn danger"
-              onClick={() => onRemoveSub(sub.key)}
-              aria-label={t('Remove {name}', { name: sub.name })}
-            >
-              {t('Remove')}
-            </button>
+            <IconButton icon={TrashIcon} label={t('Remove {name}', { name: sub.name })} onClick={() => onRemoveSub(sub.key)} danger />
           </div>
         ))}
       </div>

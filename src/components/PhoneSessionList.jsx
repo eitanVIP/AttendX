@@ -13,7 +13,7 @@ const STATUS_LABELS = { present: 'Present', late: 'Late', absent: 'Absent', excu
 // name, date and a count of how it went; tap it to mark each student with one
 // tap on Present / Late / Absent / Excused. Tapping the status a student
 // already has clears it again.
-export default function PhoneSessionList({ sessions, students, statusBySessionAndStudent, onStatusChange, onEdit, onTasks, onDelete }) {
+export default function PhoneSessionList({ sessions, students, statusBySessionAndStudent, onStatusChange, onMarkAllPresent, onEdit, onTasks, onDelete }) {
   const [open, setOpen] = useState(() => new Set())
 
   function toggle(id) {
@@ -38,6 +38,7 @@ export default function PhoneSessionList({ sessions, students, statusBySessionAn
           isOpen={open.has(session.id)}
           onToggle={() => toggle(session.id)}
           onStatusChange={onStatusChange}
+          onMarkAllPresent={onMarkAllPresent}
           onEdit={onEdit}
           onTasks={onTasks}
           onDelete={onDelete}
@@ -47,7 +48,7 @@ export default function PhoneSessionList({ sessions, students, statusBySessionAn
   )
 }
 
-function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onToggle, onStatusChange, onEdit, onTasks, onDelete }) {
+function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onToggle, onStatusChange, onMarkAllPresent, onEdit, onTasks, onDelete }) {
   const [query, setQuery] = useState('')
   const [unmarkedOnly, setUnmarkedOnly] = useState(false)
 
@@ -63,6 +64,11 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
     else if (session.optional) counts.excused += 1
     else counts.unmarked += 1
   }
+
+  // "Everyone here, then fix the exceptions": marks the students who are still
+  // blank as present (active students only, and not on an optional meeting,
+  // where a blank already counts as excused).
+  const unmarkedActive = session.optional ? [] : relevant.filter((s) => s.active && !statusOf(s))
 
   const q = query.trim().toLowerCase()
   const shown = relevant.filter(
@@ -128,6 +134,11 @@ function SessionCard({ session, students, statusBySessionAndStudent, isOpen, onT
             <p className="muted tcard-empty">{t('This session does not apply to any student.')}</p>
           ) : (
             <div className="tcard-students">
+              {unmarkedActive.length > 0 && (
+                <button type="button" className="tcard-mark-all" onClick={() => onMarkAllPresent(session, unmarkedActive)}>
+                  {t('Mark {n} not marked as present', { n: unmarkedActive.length })}
+                </button>
+              )}
               <div className="tcard-tools">
                 {relevant.length > 8 && (
                   <input type="search" placeholder={t('Search students…')} value={query} onChange={(e) => setQuery(e.target.value)} />

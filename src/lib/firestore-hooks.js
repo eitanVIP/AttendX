@@ -147,6 +147,20 @@ export function useCommunityLogs(teamId) {
   return useCollection(teamId ? ['teams', teamId, 'communityLogs'] : null)
 }
 
+// Problems reported from the site (see lib/errorReport.js), newest first.
+export function useErrors(teamId) {
+  const result = useCollection(teamId ? ['teams', teamId, 'errors'] : null)
+  const data = useMemo(() => [...result.data].sort((a, b) => (b.at || '').localeCompare(a.at || '')), [result.data])
+  return { ...result, data }
+}
+
+// Recently deleted students, meetings and tasks (see lib/trash.js), newest first.
+export function useTrash(teamId) {
+  const result = useCollection(teamId ? ['teams', teamId, 'trash'] : null)
+  const data = useMemo(() => [...result.data].sort((a, b) => (b.deletedAt || '').localeCompare(a.deletedAt || '')), [result.data])
+  return { ...result, data }
+}
+
 export function useEvents(teamId) {
   const result = useCollection(teamId ? ['teams', teamId, 'events'] : null)
   const data = useMemo(() => [...result.data].sort(byDate), [result.data])
