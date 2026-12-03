@@ -419,9 +419,9 @@ function ReportedProblemsSection({ teamId }) {
   )
 }
 
-const TRASH_KIND_LABELS = { student: 'Student', session: 'Meeting', task: 'Task' }
+const TRASH_KIND_LABELS = { student: 'Student', session: 'Meeting', task: 'Task', match: 'Match' }
 
-// Students, meetings and tasks that were deleted in the last month, with a way
+// Students, meetings, tasks and matches that were deleted in the last month, with a way
 // to put them back (see lib/trash.js).
 function RecentlyDeletedSection({ teamId }) {
   const { data: items } = useTrash(teamId)
@@ -459,7 +459,7 @@ function RecentlyDeletedSection({ teamId }) {
     <div className="settings-section">
       <h2>{t('Recently deleted')}</h2>
       <p className="muted">
-        {t('Deleted students, meetings and tasks are kept for {days} days. Restore puts one back exactly as it was.', { days: TRASH_DAYS })}
+        {t('Deleted students, meetings, tasks and matches are kept for {days} days. Restore puts one back exactly as it was.', { days: TRASH_DAYS })}
       </p>
       <DataTable cards columns={columns} rows={items} emptyMessage={t('Nothing was deleted recently.')} style={{ maxWidth: 560 }} />
     </div>

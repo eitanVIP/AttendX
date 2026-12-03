@@ -3,6 +3,7 @@ import { collection, doc, onSnapshot } from 'firebase/firestore'
 import { db } from '../firebase'
 import { migrateSessionAttendance } from './actions'
 import { attendanceRecords } from './attendanceRecords'
+import { checklistTemplates, normalizeMatch } from './matches'
 import {
   DEFAULT_LOAN,
   NO_PLANS,
@@ -257,6 +258,66 @@ export function useCommunitySettings(teamId) {
   }, [teamId])
 
   return { settings, loading }
+}
+
+// The Competition tab (see lib/matches.js): the team's matches, newest date
+// first within each group by the page, and the three pre-match checklists
+// (the built-in ones until the team edits them).
+export function useMatches(teamId) {
+  const result = useCollection(teamId ? ['teams', teamId, 'matches'] : null)
+  const data = useMemo(() => result.data.map(normalizeMatch), [result.data])
+  return { ...result, data }
+}
+
+// The team's Blue Alliance read key. It sits in teams/{id}/private/tba, which
+// only admins can read (students have no rule for it), not under settings.
+export function useTbaKey(teamId) {
+  const [key, setKey] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!teamId) return
+    setLoading(true)
+    const unsubscribe = onSnapshot(
+      doc(db, 'teams', teamId, 'private', 'tba'),
+      (snap) => {
+        setKey(snap.exists() ? snap.data().key || '' : '')
+        setLoading(false)
+      },
+      () => {
+        setKey('')
+        setLoading(false)
+      }
+    )
+    return unsubscribe
+  }, [teamId])
+
+  return { key, loading }
+}
+
+export function useMatchChecklists(teamId) {
+  const [saved, setSaved] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!teamId) return
+    setLoading(true)
+    const unsubscribe = onSnapshot(
+      doc(db, 'teams', teamId, 'settings', 'matchChecklists'),
+      (snap) => {
+        setSaved(snap.exists() ? snap.data() : null)
+        setLoading(false)
+      },
+      () => {
+        setSaved(null)
+        setLoading(false)
+      }
+    )
+    return unsubscribe
+  }, [teamId])
+
+  const templates = useMemo(() => checklistTemplates(saved), [saved])
+  return { templates, loading }
 }
 
 // Attendance is stored on each session doc as `attendance: { [studentId]:

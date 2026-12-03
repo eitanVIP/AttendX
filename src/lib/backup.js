@@ -4,7 +4,7 @@ import { toPlain } from './plainData'
 
 // Everything the app keeps under teams/{teamId}. The change log is optional
 // because it is by far the biggest collection.
-export const BACKUP_COLLECTIONS = ['students', 'sessions', 'trainings', 'events', 'products', 'purchases', 'systems', 'tasks', 'taskRequests', 'orderRequests', 'loans', 'communityLogs', 'settings', 'trash']
+export const BACKUP_COLLECTIONS = ['students', 'sessions', 'trainings', 'events', 'products', 'purchases', 'systems', 'tasks', 'taskRequests', 'orderRequests', 'loans', 'communityLogs', 'matches', 'settings', 'trash']
 
 export { toPlain }
 
