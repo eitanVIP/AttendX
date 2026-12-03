@@ -88,6 +88,7 @@ export default {
   'Average score': 'ניקוד ממוצע',
   'Average rating': 'דירוג ממוצע',
   'Matches played': 'מקצים ששוחקו',
+  'All events': 'כל האירועים',
   'Batteries': 'סוללות',
   '{n} matches': '{n} מקצים',
   'Last used {date}': 'שימוש אחרון {date}',

@@ -383,6 +383,7 @@ export const ADMIN_GUIDE = [
         heading: 'The next match and the season at a glance',
         body: [
           'The next upcoming match is shown on top with both alliances and how far each checklist is. Under it: our record, the average score, the average rating, the average points our robot scored (once you type them in) and, for each battery, how many matches it was in and our record with it.',
+          'Once your matches come from more than one event (for example a district event and the off-season one), buttons above the list let you look at one event at a time: the list, the record, the averages, the batteries and the CSV then cover only that event. "All events" shows everything together.',
           'A new match starts from the last one: the same event and the next number. If you pick the same battery as in the previous match you get a reminder to make sure it was swapped or recharged. {download} exports all matches as a CSV, including what was not checked.',
         ],
         keywords: 'next match record average score rating points battery summary export csv',
