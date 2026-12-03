@@ -32,6 +32,7 @@ import {
 import { DEFAULT_CURRENCY_RATES } from './currency'
 import { sessionTitle } from './sessionTitle'
 import { TRASH_COLLECTIONS, TRASH_DAYS, restoredData, saveToTrash } from './trash'
+import { emptyMatch } from './matches'
 import { deleteCalendarEvent, ensureGoogleCalendarToken, upsertCalendarEvent } from './googleCalendar'
 import { EMPTY_TASK, addTaskComment, decideTaskRequest as writeTaskRequestDecision, describeChange, historyUnion, moveTask, removeTask, saveTaskStatuses, spawnNextOccurrence, writeTask } from './tasks'
 
@@ -1372,6 +1373,66 @@ export async function deleteTask(teamId, task) {
     deleteCalendarEvent(task.googleCalendarEventId),
   ])
   return entry
+}
+
+// --- Competition: matches and their checklists (lib/matches.js) ------------
+// Returns the new match's id so the panel can keep editing it after the first save.
+export async function addMatch(teamId, match) {
+  const ref = await addDoc(collection(db, 'teams', teamId, 'matches'), { ...match, createdAt: new Date().toISOString() })
+  await logChange(teamId, 'match', 'create', `Added match "${match.label || match.date}"`)
+  return ref.id
+}
+
+export function updateMatch(teamId, matchId, match, summary = null) {
+  return Promise.all([
+    setDoc(doc(db, 'teams', teamId, 'matches', matchId), match, { merge: true }),
+    logChange(teamId, 'match', 'update', summary || `Updated match "${match.label || matchId}"`),
+  ])
+}
+
+// Takes the whole match so the log (and Recently deleted) can name it.
+export async function deleteMatch(teamId, match) {
+  const ref = doc(db, 'teams', teamId, 'matches', match.id)
+  const entry = await saveToTrash(teamId, 'match', ref, `${match.label || match.date}`)
+  await Promise.all([deleteDoc(ref), logChange(teamId, 'match', 'delete', `Deleted match "${match.label || match.date}"`)])
+  return entry
+}
+
+// Writes what an import from The Blue Alliance planned (see planTbaImport in
+// lib/tba.js): new matches are added, changed ones get only the fields TBA
+// owns - our checks, battery, approval and notes are left as they are.
+export async function importTbaMatches(teamId, plan, eventName) {
+  const adds = plan.filter((row) => row.status === 'new')
+  const updates = plan.filter((row) => row.status === 'update')
+  const now = new Date().toISOString()
+  await commitAll([
+    ...adds.map((row) => (batch) =>
+      batch.set(doc(collection(db, 'teams', teamId, 'matches')), { ...emptyMatch('', ''), ...row.match, result: row.match.result || { red: '', blue: '' }, createdAt: now })
+    ),
+    ...updates.map((row) => (batch) => batch.set(doc(db, 'teams', teamId, 'matches', row.id), row.changes, { merge: true })),
+    (batch) =>
+      batch.set(
+        doc(collection(db, 'teams', teamId, 'log')),
+        logEntry('match', 'create', `Imported ${adds.length} new and updated ${updates.length} matches from The Blue Alliance (${eventName})`)
+      ),
+  ])
+  return { added: adds.length, updated: updates.length }
+}
+
+// Saves the team's Blue Alliance read key (an empty one removes it). The log
+// says it changed, never what it is.
+export function setTbaKey(teamId, key) {
+  return Promise.all([
+    setDoc(doc(db, 'teams', teamId, 'private', 'tba'), { key }),
+    logChange(teamId, 'match', 'update', key ? 'Saved the Blue Alliance key' : 'Removed the Blue Alliance key'),
+  ])
+}
+
+export function setMatchChecklists(teamId, templates) {
+  return Promise.all([
+    setDoc(doc(db, 'teams', teamId, 'settings', 'matchChecklists'), templates),
+    logChange(teamId, 'match', 'update', 'Updated the match checklists'),
+  ])
 }
 
 // --- Recently deleted ----------------------------------------------------

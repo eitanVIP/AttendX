@@ -4,7 +4,7 @@
 export const TRASH_DAYS = 30
 
 // What kind of thing was deleted -> the collection it lives in.
-export const TRASH_COLLECTIONS = { student: 'students', session: 'sessions', task: 'tasks' }
+export const TRASH_COLLECTIONS = { student: 'students', session: 'sessions', task: 'tasks', match: 'matches' }
 
 // Fields that point at things outside the copy and would be wrong after a
 // restore: a deleted task's Google Calendar entry is gone too, so the restored

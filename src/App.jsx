@@ -28,6 +28,7 @@ const Orders = lazy(() => import('./pages/Orders'))
 const PurchaseLog = lazy(() => import('./pages/PurchaseLog'))
 const Systems = lazy(() => import('./pages/Systems'))
 const Tasks = lazy(() => import('./pages/Tasks'))
+const Competition = lazy(() => import('./pages/Competition'))
 const Settings = lazy(() => import('./pages/Settings'))
 const SystemLog = lazy(() => import('./pages/SystemLog'))
 const StudentLogin = lazy(() => import('./pages/StudentLogin'))
@@ -101,6 +102,7 @@ export default function App() {
                 <Route path="/community" element={<Community />} />
                 <Route path="/sessions" element={<Sessions />} />
                 <Route path="/tasks" element={<Tasks />} />
+                <Route path="/competition" element={<Competition />} />
                 <Route path="/inventory" element={<Inventory />} />
                 <Route path="/borrowing" element={<Borrowing />} />
                 <Route path="/orders" element={<Orders />} />

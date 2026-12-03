@@ -3125,6 +3125,18 @@ th.col-inactive {
     width: auto;
   }
 
+  /* Competition: the export and import symbols sit beside + Add match. */
+  .page-header-actions.competition-header-actions {
+    flex-direction: row;
+    align-items: center;
+  }
+  .competition-header-actions button {
+    width: auto;
+  }
+  .competition-header-actions > button:not(.icon-btn) {
+    flex: 1 1 auto;
+  }
+
   /* Tasks toolbar: the view tabs first, then search with a Filters button;
      the filters themselves open below it. */
   .task-views {
@@ -3687,5 +3699,232 @@ button.icon-btn-danger:hover:not(:disabled) {
   button.icon-btn {
     min-width: 40px;
     min-height: 40px;
+  }
+}
+
+/* Competition tab: matches and their pre-match checklists. */
+.match-heading {
+  margin: 18px 0 6px;
+}
+
+.match-alliances {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.match-alliance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-inline-start-width: 4px;
+}
+
+.match-alliance.ours {
+  background: var(--accent-soft);
+}
+
+.alliance-red {
+  border-inline-start-color: #dc2626;
+}
+
+.alliance-blue {
+  border-inline-start-color: #2563eb;
+}
+
+.match-teams {
+  display: inline-flex;
+  gap: 6px;
+  padding-inline-start: 8px;
+  border-inline-start: 3px solid transparent;
+}
+
+.match-teams.alliance-red {
+  border-inline-start-color: #dc2626;
+}
+
+.match-teams.alliance-blue {
+  border-inline-start-color: #2563eb;
+}
+
+.match-team-us {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.match-checks {
+  display: grid;
+  gap: 10px;
+}
+
+fieldset.check-section {
+  margin: 0;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+fieldset.check-section legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+label.check-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+
+label.check-item input {
+  width: auto;
+  margin: 3px 0 0;
+}
+
+.match-approve {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.match-note {
+  margin: 6px 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.match-note-ok {
+  color: var(--ok-text);
+}
+
+div.match-note-warn,
+p.match-note-warn {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+div.match-note-warn ul {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}
+
+ul.check-edit-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+ul.check-edit-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.match-next {
+  padding: 14px 16px;
+  margin: 0 0 14px;
+  border-inline-start: 4px solid var(--accent);
+}
+
+.match-next-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.match-next-alliances {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.match-next-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.match-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.match-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-bg);
+}
+
+.match-stat strong {
+  font-size: 20px;
+}
+
+.match-batteries {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.match-sync {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+
+.match-sync label.check-item {
+  padding: 0;
+}
+
+span.icon-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+ul.tba-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+ul.tba-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .match-alliances {
+    grid-template-columns: 1fr;
   }
 }
