@@ -59,6 +59,6 @@ const TRANSLATED_PATHS = [
   // Student side
   '/student-login', '/log-hours', '/request-order', '/my-systems', '/my-tasks', '/help', '/my-profile', '/streaks',
   // Admin side
-  '/', '/login', '/teams', '/students', '/trainings', '/certifications', '/community', '/sessions', '/tasks', '/inventory', '/borrowing', '/orders', '/systems', '/guide', '/settings', '/quota-exceeded',
+  '/', '/login', '/teams', '/students', '/trainings', '/certifications', '/community', '/sessions', '/tasks', '/competition', '/inventory', '/borrowing', '/orders', '/systems', '/guide', '/settings', '/quota-exceeded',
 ]
 export const isTranslatedPath = (pathname) => TRANSLATED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))

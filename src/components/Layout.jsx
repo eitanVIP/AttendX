@@ -14,6 +14,7 @@ const links = [
   { to: '/students', label: 'Students' },
   { to: '/sessions', label: 'Attendance' },
   { to: '/tasks', label: 'Tasks' },
+  { to: '/competition', label: 'Competition' },
   {
     label: 'Parts',
     children: [

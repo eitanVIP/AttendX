@@ -71,7 +71,7 @@ export const ADMIN_GUIDE = [
       {
         heading: 'Finding your way around',
         body: [
-          'The top bar has: Dashboard, Students, Attendance, Tasks, Progress (Trainings, Certifications and Community hours), Parts (Inventory, Orders, Borrowing and Systems), Settings and Guide.',
+          'The top bar has: Dashboard, Students, Attendance, Tasks, Competition, Progress (Trainings, Certifications and Community hours), Parts (Inventory, Orders, Borrowing and Systems), Settings and Guide.',
           'Most pages are a table or a set of cards with the add button at the top. Each row ends with a few small symbols for what you can do with it - see "What the symbols mean" below.',
         ],
         keywords: 'menu navigation top bar pages tabs',
@@ -355,6 +355,67 @@ export const ADMIN_GUIDE = [
     ],
   },
   {
+    id: 'competition',
+    title: 'Competition',
+    intro: 'Matches, the robot\'s checklists and how we did.',
+    topics: [
+      {
+        heading: 'Adding a match',
+        steps: [
+          'Open Competition and press "+ Add match".',
+          'Write the match name (for example Qualification 12), the date, the time and the event.',
+          'Choose which alliance we are on (Red or Blue) and type the team numbers of both alliances. The preview shows who plays whom; our own team number is already in.',
+          'Save. Upcoming matches are listed first, the soonest on top, and played matches below.',
+        ],
+        keywords: 'competition match preview alliance red blue teams add event qualification',
+      },
+      {
+        heading: 'Getting the match setup from The Blue Alliance',
+        steps: [
+          'Get a free read key on thebluealliance.com: Account, then Read API Keys.',
+          'On the Competition tab press "Update from The Blue Alliance" and paste the key once. It is saved for the admins of your team; students cannot see it.',
+          'From then on one press fetches your team\'s matches at the event that is on (or the next one): the teams on each alliance, the time and, once a match is played, the alliance scores. Turn on "Update automatically every 2 minutes" and the schedule and scores fill in by themselves while the tab is open.',
+        ],
+        tips: ['The Blue Alliance only fills in the teams, the time and the alliance scores. How we did, the points our robot scored, the battery, the checklists and the notes are yours to fill in - an update never changes them. "Other event or key..." lets you pick another event or change the key.'],
+        keywords: 'blue alliance tba import update schedule event key api matches teams scores automatic',
+      },
+      {
+        heading: 'The next match and the season at a glance',
+        body: [
+          'The next upcoming match is shown on top with both alliances and how far each checklist is. Under it: our record, the average score, the average rating, the average points our robot scored (once you type them in) and, for each battery, how many matches it was in and our record with it.',
+          'A new match starts from the last one: the same event and the next number. If you pick the same battery as in the previous match you get a reminder to make sure it was swapped or recharged. {download} exports all matches as a CSV, including what was not checked.',
+        ],
+        keywords: 'next match record average score rating points battery summary export csv',
+      },
+      {
+        heading: 'The pre-match checklists and the warning',
+        body: [
+          'Every match has three checklists: mechanical, electrical and software. Tick each item as it is checked. While anything is not ticked, a yellow warning above the checklists says how many items are open and in which section, and the match shows a ⚠ in the list.',
+          'When the checklists are done press "OK - ready for the match". If something is still not ticked, the site shows the warning with the open items and asks "Approve anyway?". If you confirm, the match is saved as approved with warnings.',
+          'From then on the match keeps saying "Approved with warnings" and lists exactly what was not checked, who approved it and when - even if the checklists are edited later. Tick more and press OK again to update the approval.',
+        ],
+        tips: ['The badge in the Checklists column shows the same: Approved, Approved with warnings, not checked (a number) or Not started. Hover it to see the open items.'],
+        keywords: 'checklist warning approve ok mechanical electrical software not checked pre-match pit',
+      },
+      {
+        heading: 'Battery, result and how we did',
+        body: [
+          'Write the battery used - a number or a name; the box suggests the ones you used before. The red and blue scores come from The Blue Alliance once the match is played (you can also type them); the match then shows whether we won, lost or tied, from the alliance we were on.',
+          'Give a rating from 1 to 5, type the points our robot scored and write notes on how the robot did: autonomous, teleop, endgame, what broke and what to fix before the next match. These are yours - an update from The Blue Alliance never changes them.',
+        ],
+        keywords: 'battery result score win loss tie performance rating points notes',
+      },
+      {
+        heading: 'Editing the checklists',
+        body: [
+          'On the Competition tab press Checklists. Each of the three lists starts with built-in items; add the items that are missing for your robot and remove those that do not apply with {trash}, then Save. The change applies to every match. A match that was approved keeps its own record of what was open.',
+          '"Back to the built-in lists" puts the original items back. The Competition tab is for admins only for now - students do not see it.',
+        ],
+        keywords: 'edit checklists items add remove reset built-in',
+      },
+    ],
+  },
+  {
     id: 'progress',
     title: 'Trainings, certifications and community hours',
     intro: 'What students have learned and given back.',
@@ -468,7 +529,7 @@ export const ADMIN_GUIDE = [
       {
         heading: 'Recently deleted',
         body: [
-          'Settings → Account & data → Recently deleted lists students, meetings and tasks that were deleted in the last 30 days, newest first, with the date.',
+          'Settings → Account & data → Recently deleted lists students, meetings, tasks and matches that were deleted in the last 30 days, newest first, with the date.',
           '{undo} puts one back exactly as it was (the same data, so everything linked to it connects again). {trash} deletes it for good. Anything older than 30 days is removed by itself.',
           'Trainings, certifications, parts, systems and loans are not kept here - deleting those cannot be undone.',
         ],
@@ -506,7 +567,7 @@ export const ADMIN_GUIDE = [
     topics: [
       {
         heading: 'I deleted something by mistake',
-        body: ['For a student, meeting or task, press Undo on the bar at the bottom straight away, or open Settings → Account & data → Recently deleted within 30 days and press {undo}. Trainings, parts, systems and loans cannot be restored.'],
+        body: ['For a student, meeting, task or match, press Undo on the bar at the bottom straight away, or open Settings → Account & data → Recently deleted within 30 days and press {undo}. Trainings, parts, systems and loans cannot be restored.'],
         keywords: 'deleted mistake undo restore recover lost',
       },
       {

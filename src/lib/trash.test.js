@@ -21,6 +21,6 @@ describe('restoredData', () => {
 
 describe('TRASH_COLLECTIONS', () => {
   it('maps each kind to its collection', () => {
-    expect(TRASH_COLLECTIONS).toEqual({ student: 'students', session: 'sessions', task: 'tasks' })
+    expect(TRASH_COLLECTIONS).toEqual({ student: 'students', session: 'sessions', task: 'tasks', match: 'matches' })
   })
 })

@@ -28,8 +28,8 @@ export default {
   'Something went wrong on this page.': 'משהו השתבש בעמוד הזה.',
   'Reload': 'טעינה מחדש',
   'Recently deleted': 'נמחקו לאחרונה',
-  'Deleted students, meetings and tasks are kept for {days} days. Restore puts one back exactly as it was.':
-    'תלמידים, פגישות ומשימות שנמחקו נשמרים {days} ימים. שחזור מחזיר אותם בדיוק כמו שהיו.',
+  'Deleted students, meetings, tasks and matches are kept for {days} days. Restore puts one back exactly as it was.':
+    'תלמידים, פגישות, משימות ומקצים שנמחקו נשמרים {days} ימים. שחזור מחזיר אותם בדיוק כמו שהיו.',
   'Nothing was deleted recently.': 'לא נמחק שום דבר לאחרונה.',
   'Delete "{name}" for good? This cannot be undone.': 'למחוק את "{name}" לצמיתות? אי אפשר לבטל.',
   'Deleted': 'נמחק',
