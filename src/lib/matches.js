@@ -198,6 +198,27 @@ export function usedBatteries(matches) {
   return [...new Set(matches.map((m) => String(m.battery || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
 }
 
+// The events the matches are from, the most recent one first, with how many
+// matches each has. Matches without an event are left out (they only show under
+// "all events").
+export function matchEvents(matches) {
+  const events = new Map()
+  for (const m of matches) {
+    const name = String(m.event || '').trim()
+    if (!name) continue
+    const last = orderKey(m)
+    const cur = events.get(name) || { event: name, count: 0, last: '' }
+    events.set(name, { event: name, count: cur.count + 1, last: last > cur.last ? last : cur.last })
+  }
+  return [...events.values()].sort((a, b) => b.last.localeCompare(a.last)).map(({ event, count }) => ({ event, count }))
+}
+
+// The matches of one event; an empty event means all of them.
+export function matchesAtEvent(matches, event) {
+  if (!event) return matches
+  return matches.filter((m) => String(m.event || '').trim() === event)
+}
+
 // "Mechanical: Bumpers; Bolts" - one line per section for a warning. Takes the
 // sections of a report (missing items as { text }) or an approval's warnings
 // (missing items as plain text).

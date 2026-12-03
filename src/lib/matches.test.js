@@ -13,6 +13,8 @@ import {
   matchCsv,
   matchPlayed,
   newMatchDefaults,
+  matchEvents,
+  matchesAtEvent,
   normalizeMatch,
   ourScores,
   pointsAboveAlliance,
@@ -262,5 +264,24 @@ describe('points our robot scored', () => {
     expect(pointsAboveAlliance({ ourAlliance: 'red', result: { red: '', blue: '' }, performance: { points: 500 } })).toBeNull()
     expect(pointsAboveAlliance(match(''))).toBeNull()
     expect(pointsAboveAlliance({})).toBeNull()
+  })
+})
+
+describe('events', () => {
+  const m = (event, date) => ({ event, date, time: '' })
+  const matches = [m('Off Season', '2026-12-06'), m('District 1', '2026-06-28'), m('District 1', '2026-06-29'), m('', '2026-07-01')]
+
+  it('lists the events, the most recent first, with their match counts', () => {
+    expect(matchEvents(matches)).toEqual([
+      { event: 'Off Season', count: 1 },
+      { event: 'District 1', count: 2 },
+    ])
+    expect(matchEvents([])).toEqual([])
+  })
+
+  it('picks the matches of one event, or all of them', () => {
+    expect(matchesAtEvent(matches, 'District 1')).toHaveLength(2)
+    expect(matchesAtEvent(matches, '')).toBe(matches)
+    expect(matchesAtEvent(matches, 'Nowhere')).toEqual([])
   })
 })
