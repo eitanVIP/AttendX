@@ -10,7 +10,7 @@ import useUndo from '../lib/useUndo'
 import { useEvents, useMatchChecklists, useMatches, useTbaKey } from '../lib/firestore-hooks'
 import { deleteMatch, importTbaMatches, restoreFromTrash } from '../lib/actions'
 import { explainTbaError, loadTbaSchedule, planTbaImport } from '../lib/tba'
-import { batteryStats, checklistReport, checklistState, matchCsv, matchOutcome, newMatchDefaults, ourScores, seasonSummary, splitMatches, usedBatteries, warningLines } from '../lib/matches'
+import { batteryStats, checklistReport, checklistState, matchCsv, matchEvents, matchesAtEvent, matchOutcome, newMatchDefaults, ourScores, seasonSummary, splitMatches, usedBatteries, warningLines } from '../lib/matches'
 import { downloadCSV } from '../lib/csv'
 import { formatDate, todayISO } from '../lib/calc'
 import { MATCH_SECTIONS, SECTION_LABELS } from '../lib/matches'
@@ -72,6 +72,7 @@ export default function Competition() {
   const { templates, loading: templatesLoading } = useMatchChecklists(team?.id)
   const { data: events } = useEvents(team?.id)
   const [view, setView] = useState('matches') // 'matches' | 'checklists'
+  const [eventPick, setEventPick] = useState('') // '' = all events
   const [panel, setPanel] = useState({ open: false, match: null, defaults: null, key: 0 })
   const { key: tbaKey, loading: tbaKeyLoading } = useTbaKey(team?.id)
   const [tba, setTba] = useState({ open: false, key: 0 })
@@ -90,10 +91,14 @@ export default function Competition() {
   const today = todayISO()
   const ourTeam = String(team?.id || '')
 
-  const { upcoming, played } = useMemo(() => splitMatches(matches), [matches])
+  // The list, the totals, the batteries and the export follow the event picked on top.
+  const eventList = useMemo(() => matchEvents(matches), [matches])
+  const eventFilter = eventList.some((e) => e.event === eventPick) ? eventPick : ''
+  const shown = useMemo(() => matchesAtEvent(matches, eventFilter), [matches, eventFilter])
+  const { upcoming, played } = useMemo(() => splitMatches(shown), [shown])
   const batteries = useMemo(() => usedBatteries(matches), [matches])
-  const summary = useMemo(() => seasonSummary(matches), [matches])
-  const batteryRows = useMemo(() => batteryStats(matches), [matches])
+  const summary = useMemo(() => seasonSummary(shown), [shown])
+  const batteryRows = useMemo(() => batteryStats(shown), [shown])
 
   // Takes the team's schedule from The Blue Alliance by itself: finds the event
   // that is on (or next), then adds new matches and refreshes the time, teams
@@ -138,11 +143,11 @@ export default function Competition() {
   }
 
   const openTba = () => setTba((p) => ({ open: true, key: p.key + 1 }))
-  const openPanel = (match = null) => setPanel((p) => ({ open: true, match, defaults: match ? null : newMatchDefaults(matches, ourTeam, today), key: p.key + 1 }))
+  const openPanel = (match = null) => setPanel((p) => ({ open: true, match, defaults: match ? null : newMatchDefaults(shown, ourTeam, today), key: p.key + 1 }))
   const closePanel = () => setPanel((p) => ({ ...p, open: false }))
 
   function handleExport() {
-    const { headers, rows } = matchCsv(matches, templates)
+    const { headers, rows } = matchCsv(shown, templates)
     downloadCSV(`matches-${team.id}-${today}.csv`, headers, rows)
   }
 
@@ -242,7 +247,7 @@ export default function Competition() {
           {view === 'matches' && (
             <>
               <span className="icon-group">
-                <IconButton icon={DownloadIcon} label={t('Export CSV')} onClick={handleExport} disabled={matches.length === 0} />
+                <IconButton icon={DownloadIcon} label={t('Export CSV')} onClick={handleExport} disabled={shown.length === 0} />
               </span>
               <button type="button" className="secondary" onClick={() => (tbaKey ? syncNow() : openTba())} disabled={sync.busy}>
                 {sync.busy ? t('Updating…') : t('Update from The Blue Alliance')}
@@ -261,6 +266,19 @@ export default function Competition() {
           {t('Checklists')}
         </button>
       </div>
+
+      {view === 'matches' && eventList.length > 1 && (
+        <div className="filter-row match-events" role="group" aria-label={t('Event')}>
+          <button type="button" className={eventFilter === '' ? 'chip active' : 'chip'} onClick={() => setEventPick('')}>
+            {t('All events')} ({matches.length})
+          </button>
+          {eventList.map((e) => (
+            <button key={e.event} type="button" className={eventFilter === e.event ? 'chip active' : 'chip'} onClick={() => setEventPick(e.event)}>
+              {e.event} ({e.count})
+            </button>
+          ))}
+        </div>
+      )}
 
       {view === 'matches' && (
         <div className="match-sync">
