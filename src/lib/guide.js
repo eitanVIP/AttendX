@@ -407,6 +407,19 @@ export const ADMIN_GUIDE = [
         keywords: 'battery result score win loss tie performance rating points notes',
       },
       {
+        heading: 'Using it with no signal (the stadium)',
+        steps: [
+          'Do this once, at home or at the pit with internet: open AttendX and sign in on each phone or laptop that will be used, then open the Competition tab and leave it open for a moment. Everything is then saved on the device - the app itself and your matches and checklists. The line at the top of the tab says "✓ Everything is saved. This also works with no signal." when it is ready.',
+          'On a phone, add AttendX to the home screen (the browser menu: "Add to Home Screen" / "Install app"). Without that, some phones clear what a website saved after a few days.',
+          'At the stadium open AttendX as usual. Tick the checklists, press OK, write the battery, the result and how we did and press Save - all of it works with no signal. The line at the top then says the change is saved on the device and waiting to upload.',
+          'When the phone has internet again the changes go up by themselves (it can take up to a minute) and the line goes back to "✓ Everything is saved". Nothing has to be pressed. Keep the app open until it says so.',
+        ],
+        tips: [
+          'The Blue Alliance update (teams, times, scores) needs internet - do it before you go in, or when you are out again. Do not sign out and do not clear the browser data while changes are still waiting to upload, or they are lost. If two people change the same match with no signal, the one that uploads last wins - agree who fills in each match. The very first sign-in always needs internet.',
+        ],
+        keywords: 'offline no signal stadium reception internet connection wifi sync upload install home screen pwa',
+      },
+      {
         heading: 'Editing the checklists',
         body: [
           'On the Competition tab press Checklists. Each of the three lists starts with built-in items; add the items that are missing for your robot and remove those that do not apply with {trash}, then Save. The change applies to every match. A match that was approved keeps its own record of what was open.',

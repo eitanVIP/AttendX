@@ -20,18 +20,24 @@ import {
 const byName = (a, b) => (a.fullName || a.name || '').localeCompare(b.fullName || b.name || '')
 const byDate = (a, b) => (a.date || '').localeCompare(b.date || '')
 
-function useCollection(path) {
+// `metadata: true` also reports `pending`: something in the list was changed on
+// this device and has not been uploaded yet (for example with no signal).
+function useCollection(path, { metadata = false } = {}) {
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [pending, setPending] = useState(false)
 
   useEffect(() => {
     if (!path) return
     setLoading(true)
     const unsubscribe = onSnapshot(
       collection(db, ...path),
+      { includeMetadataChanges: metadata },
       (snap) => {
-        setData(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        // A snapshot that only reports the upload state leaves the documents as they are.
+        if (!metadata || snap.docChanges().length > 0) setData(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        setPending(snap.metadata.hasPendingWrites)
         setLoading(false)
       },
       (err) => {
@@ -43,7 +49,7 @@ function useCollection(path) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(path)])
 
-  return { data, loading, error }
+  return { data, loading, error, pending }
 }
 
 // Takes the whole team doc (not just its id) for two derived fields:
@@ -264,7 +270,7 @@ export function useCommunitySettings(teamId) {
 // first within each group by the page, and the three pre-match checklists
 // (the built-in ones until the team edits them).
 export function useMatches(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'matches'] : null)
+  const result = useCollection(teamId ? ['teams', teamId, 'matches'] : null, { metadata: true })
   const data = useMemo(() => result.data.map(normalizeMatch), [result.data])
   return { ...result, data }
 }

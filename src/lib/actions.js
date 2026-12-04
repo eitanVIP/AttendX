@@ -33,6 +33,7 @@ import { DEFAULT_CURRENCY_RATES } from './currency'
 import { sessionTitle } from './sessionTitle'
 import { TRASH_COLLECTIONS, TRASH_DAYS, restoredData, saveToTrash } from './trash'
 import { emptyMatch } from './matches'
+import { settleSoon } from './offlineWrites'
 import { deleteCalendarEvent, ensureGoogleCalendarToken, upsertCalendarEvent } from './googleCalendar'
 import { EMPTY_TASK, addTaskComment, decideTaskRequest as writeTaskRequestDecision, describeChange, historyUnion, moveTask, removeTask, saveTaskStatuses, spawnNextOccurrence, writeTask } from './tasks'
 
@@ -1377,24 +1378,30 @@ export async function deleteTask(teamId, task) {
 
 // --- Competition: matches and their checklists (lib/matches.js) ------------
 // Returns the new match's id so the panel can keep editing it after the first save.
+// The match and checklist writes below use settleSoon: they have to work with
+// no signal too (in the stadium). The change is kept on the device at once and
+// goes up by itself when there is a connection.
 export async function addMatch(teamId, match) {
-  const ref = await addDoc(collection(db, 'teams', teamId, 'matches'), { ...match, createdAt: new Date().toISOString() })
-  await logChange(teamId, 'match', 'create', `Added match "${match.label || match.date}"`)
+  const ref = doc(collection(db, 'teams', teamId, 'matches'))
+  await Promise.all([
+    settleSoon(setDoc(ref, { ...match, createdAt: new Date().toISOString() })),
+    settleSoon(logChange(teamId, 'match', 'create', `Added match "${match.label || match.date}"`)),
+  ])
   return ref.id
 }
 
 export function updateMatch(teamId, matchId, match, summary = null) {
   return Promise.all([
-    setDoc(doc(db, 'teams', teamId, 'matches', matchId), match, { merge: true }),
-    logChange(teamId, 'match', 'update', summary || `Updated match "${match.label || matchId}"`),
+    settleSoon(setDoc(doc(db, 'teams', teamId, 'matches', matchId), match, { merge: true })),
+    settleSoon(logChange(teamId, 'match', 'update', summary || `Updated match "${match.label || matchId}"`)),
   ])
 }
 
 // Takes the whole match so the log (and Recently deleted) can name it.
 export async function deleteMatch(teamId, match) {
   const ref = doc(db, 'teams', teamId, 'matches', match.id)
-  const entry = await saveToTrash(teamId, 'match', ref, `${match.label || match.date}`)
-  await Promise.all([deleteDoc(ref), logChange(teamId, 'match', 'delete', `Deleted match "${match.label || match.date}"`)])
+  const entry = await saveToTrash(teamId, 'match', ref, `${match.label || match.date}`, { settle: settleSoon })
+  await Promise.all([settleSoon(deleteDoc(ref)), settleSoon(logChange(teamId, 'match', 'delete', `Deleted match "${match.label || match.date}"`))])
   return entry
 }
 
@@ -1430,8 +1437,8 @@ export function setTbaKey(teamId, key) {
 
 export function setMatchChecklists(teamId, templates) {
   return Promise.all([
-    setDoc(doc(db, 'teams', teamId, 'settings', 'matchChecklists'), templates),
-    logChange(teamId, 'match', 'update', 'Updated the match checklists'),
+    settleSoon(setDoc(doc(db, 'teams', teamId, 'settings', 'matchChecklists'), templates)),
+    settleSoon(logChange(teamId, 'match', 'update', 'Updated the match checklists')),
   ])
 }
 
@@ -1443,9 +1450,9 @@ export function setMatchChecklists(teamId, templates) {
 export async function restoreFromTrash(teamId, entry) {
   const collectionName = TRASH_COLLECTIONS[entry.kind]
   if (!collectionName) throw new Error(`Unknown kind: ${entry.kind}`)
-  await setDoc(doc(db, 'teams', teamId, collectionName, entry.originalId), restoredData(entry.kind, entry.data))
-  await deleteDoc(doc(db, 'teams', teamId, 'trash', entry.id))
-  await logChange(teamId, entry.kind, 'create', `Restored ${entry.kind} "${entry.label}" from Recently deleted`)
+  await settleSoon(setDoc(doc(db, 'teams', teamId, collectionName, entry.originalId), restoredData(entry.kind, entry.data)))
+  await settleSoon(deleteDoc(doc(db, 'teams', teamId, 'trash', entry.id)))
+  await settleSoon(logChange(teamId, entry.kind, 'create', `Restored ${entry.kind} "${entry.label}" from Recently deleted`))
 }
 
 export function deleteForever(teamId, entry) {

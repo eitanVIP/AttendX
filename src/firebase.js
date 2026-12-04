@@ -14,7 +14,13 @@ import {
 // to Firebase Hosting) always talks to the real Firestore. Set
 // VITE_USE_REAL_FIRESTORE=true in .env.local to point `npm run dev` at the
 // real database instead.
-const useEmulator = import.meta.env.DEV && import.meta.env.VITE_USE_REAL_FIRESTORE !== 'true'
+// VITE_USE_EMULATOR=true makes a production build (npm run build) talk to the
+// emulator too - only for trying the built app (the offline mode) on this
+// machine; the deploy never sets it. VITE_PERSIST_EMULATOR=true keeps the
+// emulator's data cached on the device like the real site does.
+const useEmulator =
+  (import.meta.env.DEV && import.meta.env.VITE_USE_REAL_FIRESTORE !== 'true') || import.meta.env.VITE_USE_EMULATOR === 'true'
+const persistCache = !useEmulator || import.meta.env.VITE_PERSIST_EMULATOR === 'true'
 const EMULATOR_HOST = '127.0.0.1'
 const EMULATOR_PORT = 8080
 // Emulator project ids starting with "demo-" are guaranteed never to touch
@@ -46,7 +52,7 @@ export const auth = getAuth(app)
 // (Against the emulator the cache stays in memory instead: a persistent one
 // would keep showing documents from before the emulator's data was reset.)
 export const db = initializeFirestore(app, {
-  localCache: useEmulator ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  localCache: persistCache ? persistentLocalCache({ tabManager: persistentMultipleTabManager() }) : memoryLocalCache(),
 })
 
 // The public community-hours page (src/pages/CommunityHours.jsx) signs in
