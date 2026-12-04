@@ -7,6 +7,7 @@ import UndoBar from '../components/UndoBar'
 import TbaImportPanel from '../components/TbaImportPanel'
 import IconButton, { DownloadIcon, PencilIcon, TrashIcon } from '../components/IconButton'
 import useUndo from '../lib/useUndo'
+import useSyncStatus from '../lib/useSyncStatus'
 import { useEvents, useMatchChecklists, useMatches, useTbaKey } from '../lib/firestore-hooks'
 import { deleteMatch, importTbaMatches, restoreFromTrash } from '../lib/actions'
 import { explainTbaError, loadTbaSchedule, planTbaImport } from '../lib/tba'
@@ -68,7 +69,8 @@ function NextMatch({ match, templates, teamsCell, onOpen }) {
 // students nothing under matches).
 export default function Competition() {
   const { team } = useAuth()
-  const { data: matches, loading } = useMatches(team?.id)
+  const { data: matches, loading, pending: matchesPending } = useMatches(team?.id)
+  const net = useSyncStatus()
   const { templates, loading: templatesLoading } = useMatchChecklists(team?.id)
   const { data: events } = useEvents(team?.id)
   const [view, setView] = useState('matches') // 'matches' | 'checklists'
@@ -103,8 +105,13 @@ export default function Competition() {
   // Takes the team's schedule from The Blue Alliance by itself: finds the event
   // that is on (or next), then adds new matches and refreshes the time, teams
   // and scores of the ones already here.
-  async function syncNow() {
+  async function syncNow({ auto = false } = {}) {
     if (syncing.current || !tbaKey) return
+    // The Blue Alliance needs a connection: a timed update just waits for one.
+    if (!net.online) {
+      if (!auto) setSync((s) => ({ ...s, error: t('You are offline - the update from The Blue Alliance needs a connection.') }))
+      return
+    }
     syncing.current = true
     setSync((s) => ({ ...s, busy: true, error: '' }))
     try {
@@ -125,11 +132,15 @@ export default function Competition() {
     syncRef.current = syncNow
   })
 
+  // Back online with automatic updates on: catch up at once.
+  useEffect(() => {
+    if (net.online && autoSync && tbaKey) syncRef.current?.({ auto: true })
+  }, [net.online, autoSync, tbaKey])
+
   // While the tab is open and automatic updates are on: now, and every 2 minutes.
   useEffect(() => {
     if (!autoSync || !tbaKey) return
-    syncRef.current?.()
-    const id = setInterval(() => syncRef.current?.(), 120000)
+    const id = setInterval(() => syncRef.current?.({ auto: true }), 120000)
     return () => clearInterval(id)
   }, [autoSync, tbaKey])
 
@@ -257,6 +268,27 @@ export default function Competition() {
           )}
         </div>
       </div>
+
+      {net.failed ? (
+        <div className="offline-bar offline-bar-error" role="alert">
+          <span>{t('Some changes could not be uploaded. Please check the matches and save them again.')}</span>
+          <button type="button" className="secondary" onClick={net.clearFailed}>
+            {t('OK')}
+          </button>
+        </div>
+      ) : !net.online ? (
+        <div className="offline-bar offline-bar-offline" role="status">
+          {t('No connection - keep working. Everything you save stays on this device and uploads by itself when you are back online.')}
+        </div>
+      ) : net.pending || matchesPending ? (
+        <div className="offline-bar" role="status">
+          {t('Saved on this device - uploading as soon as there is a connection.')}
+        </div>
+      ) : (
+        <div className="offline-bar offline-bar-quiet">
+          {net.saved ? t('✓ Everything is saved. This also works with no signal.') : t('To use this with no signal, open the app once with a connection and leave it open for a moment.')}
+        </div>
+      )}
 
       <div className="filter-row">
         <button type="button" className={view === 'matches' ? 'chip active' : 'chip'} onClick={() => setView('matches')}>
