@@ -3812,6 +3812,38 @@ p.match-note-warn {
   color: var(--warn-text);
 }
 
+.offline-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+}
+
+.offline-bar-quiet {
+  border-color: transparent;
+  background: none;
+  padding-inline: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.offline-bar-offline {
+  background: var(--warn-bg);
+  border-color: transparent;
+  color: var(--warn-text);
+}
+
+.offline-bar-error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 div.match-note-warn ul {
   margin: 4px 0 0;
   padding-inline-start: 18px;
