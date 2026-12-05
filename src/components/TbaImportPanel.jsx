@@ -3,8 +3,11 @@ import FormPanel from './FormPanel'
 import { useAuth } from '../context/AuthContext'
 import { importTbaMatches, setTbaKey } from '../lib/actions'
 import { formatDate, todayISO } from '../lib/calc'
-import { explainTbaError, loadTbaSchedule, pickEvent, planTbaImport, tbaGet } from '../lib/tba'
+import { explainTbaError, loadTbaSchedule, loadTbaYear, pickEvent, planTbaImport, tbaGet } from '../lib/tba'
 import { t } from '../lib/i18n'
+
+// The choice in the event list that means every event of the year.
+const ALL_EVENTS = '*'
 
 const STATUS = { new: { text: 'New', className: 'badge badge-ok' }, update: { text: 'Changed', className: 'badge badge-warn' }, same: { text: 'No change', className: 'badge badge-muted' } }
 
@@ -21,7 +24,8 @@ export default function TbaImportPanel({ open, onClose, matches, savedKey }) {
   const [changingKey, setChangingKey] = useState(false)
   const [year, setYear] = useState(today.slice(0, 4))
   const [events, setEvents] = useState([])
-  const [eventKey, setEventKey] = useState('')
+  const [choice, setChoice] = useState('')
+  const [typedKey, setTypedKey] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
@@ -30,6 +34,8 @@ export default function TbaImportPanel({ open, onClose, matches, savedKey }) {
 
   const trimmedKey = key.trim()
   const showKey = !savedKey || changingKey
+  // An event typed by hand wins over the list, so one the list is missing can still be taken.
+  const eventKey = typedKey.trim().toLowerCase() || choice
 
   async function run(kind, work) {
     setBusy(kind)
@@ -51,7 +57,8 @@ export default function TbaImportPanel({ open, onClose, matches, savedKey }) {
     run('events', async () => {
       const list = await tbaGet(`/team/frc${ourTeam}/events/${year}/simple`, useKey)
       setEvents([...list].sort((a, b) => (a.start_date || '').localeCompare(b.start_date || '')))
-      setEventKey(pickEvent(list, today)?.key || '')
+      // A past season is taken whole; this year, the event happening now.
+      setChoice(year !== today.slice(0, 4) && list.length > 1 ? ALL_EVENTS : pickEvent(list, today)?.key || '')
     })
 
   // With a saved key the events are looked up as soon as the panel opens.
@@ -62,9 +69,19 @@ export default function TbaImportPanel({ open, onClose, matches, savedKey }) {
 
   const loadMatches = () =>
     run('matches', async () => {
-      const { event, imported } = await loadTbaSchedule({ key: trimmedKey, ourTeam, today, eventKey: eventKey.trim().toLowerCase() })
+      const all = eventKey === ALL_EVENTS
+      let eventName
+      let imported
+      if (all) {
+        imported = await loadTbaYear({ key: trimmedKey, ourTeam, events })
+        eventName = t('All events {year}', { year })
+      } else {
+        const schedule = await loadTbaSchedule({ key: trimmedKey, ourTeam, today, eventKey })
+        eventName = schedule.event.name
+        imported = schedule.imported
+      }
       const plan = planTbaImport(matches, imported)
-      setLoaded({ eventName: event.name, plan })
+      setLoaded({ eventName, plan, multi: all })
       setSelected(new Set(plan.filter((row) => row.status !== 'same').map((row) => row.match.tbaKey)))
     })
 
@@ -128,26 +145,31 @@ export default function TbaImportPanel({ open, onClose, matches, savedKey }) {
             {busy === 'events' ? t('Loading…') : t('Find our events')}
           </button>
         </div>
+        {events.length > 0 && (
+          <div className="span-2" role="radiogroup" aria-label={t('Events found for your team')}>
+            <span>{t('Events found for your team')}</span>
+            <div className="filter-row">
+              {events.length > 1 && (
+                <button type="button" role="radio" aria-checked={choice === ALL_EVENTS} className={choice === ALL_EVENTS ? 'chip active' : 'chip'} onClick={() => setChoice(ALL_EVENTS)}>
+                  {t('All {n} events', { n: events.length })}
+                </button>
+              )}
+              {events.map((ev) => (
+                <button key={ev.key} type="button" role="radio" aria-checked={choice === ev.key} className={choice === ev.key ? 'chip active' : 'chip'} onClick={() => setChoice(ev.key)}>
+                  {ev.name} ({ev.key}){ev.start_date ? ` - ${formatDate(ev.start_date)}` : ''}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <label className="span-2">
-          {t('Event')} <span className="muted">{t('(for example 2026isde1)')}</span>
-          <input value={eventKey} list="tba-events" onChange={(e) => setEventKey(e.target.value)} />
-          <datalist id="tba-events">
-            {events.map((ev) => (
-              <option key={ev.key} value={ev.key}>
-                {ev.name}
-              </option>
-            ))}
-          </datalist>
+          {t('Another event')} <span className="muted">{t('(for example 2026isde1)')}</span>
+          <input value={typedKey} onChange={(e) => setTypedKey(e.target.value)} />
         </label>
       </div>
-      {events.length > 0 && (
-        <p className="muted" style={{ fontSize: 13 }}>
-          {events.map((ev) => `${ev.name} (${ev.key})`).join(' · ')}
-        </p>
-      )}
 
       <div className="form-actions" style={{ justifyContent: 'flex-start' }}>
-        <button type="button" onClick={loadMatches} disabled={!trimmedKey || !eventKey.trim() || busy !== ''}>
+        <button type="button" onClick={loadMatches} disabled={!trimmedKey || !eventKey || busy !== ''}>
           {busy === 'matches' ? t('Loading…') : t('Load matches')}
         </button>
       </div>
@@ -165,6 +187,11 @@ export default function TbaImportPanel({ open, onClose, matches, savedKey }) {
           {loaded.plan.length === 0 ? (
             <p className="muted">{t('No matches for your team at this event yet.')}</p>
           ) : (
+            loaded.plan.every((row) => row.status === 'same') && (
+              <p className="match-note">{t('All of these matches are already in the app, unchanged - there is nothing new to pick.')}</p>
+            )
+          )}
+          {loaded.plan.length > 0 && (
             <ul className="tba-list">
               {loaded.plan.map((row) => {
                 const m = row.match
@@ -174,7 +201,7 @@ export default function TbaImportPanel({ open, onClose, matches, savedKey }) {
                     <label className="check-item">
                       <input type="checkbox" disabled={row.status === 'same'} checked={selected.has(m.tbaKey) && row.status !== 'same'} onChange={() => toggle(m.tbaKey)} />
                       <span>
-                        <strong>{m.label}</strong> <span className="muted">{[m.date && formatDate(m.date), m.time].filter(Boolean).join(' ')}</span>
+                        <strong>{m.label}</strong> <span className="muted">{[loaded.multi && m.event, m.date && formatDate(m.date), m.time].filter(Boolean).join(' · ')}</span>
                         <br />
                         <span className="muted">
                           {t('Red alliance')}: {m.red.filter(Boolean).join(' ')} · {t('Blue alliance')}: {m.blue.filter(Boolean).join(' ')}

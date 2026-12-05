@@ -219,6 +219,38 @@ export function matchesAtEvent(matches, event) {
   return matches.filter((m) => String(m.event || '').trim() === event)
 }
 
+// What a match with no year at all is filed under.
+export const OTHER_SEASON = 'other'
+
+// The season a match belongs to: the year in its Blue Alliance key
+// ("2025isde2_qm1"), else the year of its date.
+export function matchYear(m) {
+  const fromKey = /^(\d{4})/.exec(String(m.tbaKey || ''))
+  const year = fromKey ? fromKey[1] : String(m.date || '').slice(0, 4)
+  return /^\d{4}$/.test(year) ? year : OTHER_SEASON
+}
+
+// The events grouped by season, the latest season first (matches with no year
+// last), each with its events as matchEvents lists them:
+// [{ year, count, events: [{ event, count }] }]. Two seasons never share an
+// event, even when the events have the same name.
+export function matchSeasons(matches) {
+  const seasons = new Map()
+  for (const m of matches) {
+    const year = matchYear(m)
+    seasons.set(year, [...(seasons.get(year) || []), m])
+  }
+  const rank = (year) => (year === OTHER_SEASON ? '' : year)
+  return [...seasons.entries()]
+    .sort(([a], [b]) => rank(b).localeCompare(rank(a)))
+    .map(([year, list]) => ({ year, count: list.length, events: matchEvents(list) }))
+}
+
+// The matches of one season, or of one event in it; an empty year means all of them.
+export function matchesInSeason(matches, year, event = '') {
+  return matchesAtEvent(year ? matches.filter((m) => matchYear(m) === year) : matches, event)
+}
+
 // "Mechanical: Bumpers; Bolts" - one line per section for a warning. Takes the
 // sections of a report (missing items as { text }) or an approval's warnings
 // (missing items as plain text).
