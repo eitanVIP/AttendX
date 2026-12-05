@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { pickEvent, planTbaImport, tbaMatchLabel, tbaMatchToMatch, tbaWhen } from './tba'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { loadTbaYear, pickEvent, planTbaImport, tbaMatchLabel, tbaMatchToMatch, tbaWhen } from './tba'
 
 // Shaped like the "simple" matches The Blue Alliance returns (API v3).
 const qual = (n, extra = {}) => ({
@@ -115,5 +115,28 @@ describe('pickEvent', () => {
     expect(pickEvent([district, district2], '2026-06-01').key).toBe('2026isde2')
     expect(pickEvent([], '2026-06-01')).toBeNull()
     expect(pickEvent([{ key: 'x', name: 'No dates' }], '2026-06-01')).toBeNull()
+  })
+})
+
+describe('loadTbaYear', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('takes our matches at every event, each marked with its event, earliest first', async () => {
+    const byEvent = {
+      '2025isde2': [qual(1, { key: '2025isde2_qm1', time: 1742000000 })],
+      '2025isde1': [qual(1, { key: '2025isde1_qm1', time: 1741000000 })],
+    }
+    const fetchMock = vi.fn(async (url) => ({ ok: true, status: 200, json: async () => byEvent[url.match(/event\/(\w+)\/matches/)[1]] }))
+    vi.stubGlobal('fetch', fetchMock)
+    const events = [
+      { key: '2025isde2', name: 'ISR District Event #2' },
+      { key: '2025isde1', name: 'ISR District Event #1' },
+    ]
+    const imported = await loadTbaYear({ key: 'k', ourTeam: '3211', events })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(imported.map((m) => [m.tbaKey, m.event])).toEqual([
+      ['2025isde1_qm1', 'ISR District Event #1'],
+      ['2025isde2_qm1', 'ISR District Event #2'],
+    ])
   })
 })

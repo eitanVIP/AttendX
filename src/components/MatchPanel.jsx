@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import FormPanel from './FormPanel'
 import TeamNumberInput from './TeamNumberInput'
 import { useAuth } from '../context/AuthContext'
@@ -30,6 +30,9 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
   const [form, setForm] = useState(() => (match ? normalizeMatch(match) : defaults || emptyMatch(ourTeam, '')))
   const [id, setId] = useState(match?.id || null)
   const [status, setStatus] = useState('')
+  const closeTimer = useRef(null)
+  // The panel closes a moment after an approval (long enough to read the confirmation); leaving earlier cancels that.
+  useEffect(() => () => clearTimeout(closeTimer.current), [])
 
   const report = checklistReport(templates, form.checks)
   const outcome = matchOutcome(form)
@@ -41,6 +44,9 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
   const before = previousMatch(matches, { ...form, id, createdAt: match?.createdAt })
   const sameBattery = !!form.battery.trim() && !!before && String(before.battery || '').trim().toLowerCase() === form.battery.trim().toLowerCase()
   const scores = ourScores(form)
+  // The form's colour and the preview follow the alliance we are on: ours first, the opponents second.
+  const ours = form.ourAlliance
+  const theirs = ours === 'red' ? 'blue' : 'red'
   // Changes are applied to the latest form (a function gets it), so two quick
   // edits in a row never overwrite each other.
   const set = (changes) => setForm((current) => ({ ...current, ...(typeof changes === 'function' ? changes(current) : changes) }))
@@ -94,9 +100,10 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
     }
   }
 
-  // OK on the checklists. With anything unticked it first shows the warning and
-  // asks; whatever is confirmed is saved with the list of what was not checked.
-  async function handleApprove() {
+  // OK on the checklists. With anything unticked it first shows the warning in
+  // the panel and asks (the browser's own confirm box does not always show);
+  // whatever is confirmed is saved with the list of what was not checked.
+  function handleApprove() {
     // The OK button is not the form's Save, so the name and date are checked here.
     if (!form.label.trim() || !form.date) {
       setStatus('invalid')
@@ -106,11 +113,15 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
       setStatus('points')
       return
     }
-    const missing = report.sections.filter((s) => s.missing.length > 0)
-    if (missing.length > 0) {
-      const text = `${t('Warning: not everything is checked.')}\n\n${warningLines(missing).join('\n')}\n\n${t('Approve anyway?')}`
-      if (!confirm(text)) return
+    if (report.sections.some((s) => s.missing.length > 0)) {
+      setStatus('confirm')
+      return
     }
+    approve()
+  }
+
+  async function approve() {
+    const missing = report.sections.filter((s) => s.missing.length > 0)
     const approval = buildApproval(templates, form.checks, user?.email)
     const next = { ...form, approval }
     setForm(next)
@@ -118,6 +129,7 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
     try {
       await persist(next, `Approved the checklists for match "${form.label || form.date}"${missing.length ? ` with ${approvalWarningCount(approval)} not checked` : ''}`)
       setStatus('approved')
+      closeTimer.current = setTimeout(onClose, 1200)
     } catch {
       setStatus('failed')
     }
@@ -127,7 +139,7 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
   const approvalWarnings = approvalWarningCount(approval)
 
   return (
-    <FormPanel open={open} onClose={onClose} onSubmit={handleSubmit}>
+    <FormPanel open={open} onClose={onClose} onSubmit={handleSubmit} data-alliance={form.ourAlliance}>
       <h2>{match || id ? t('Match') : t('New match')}</h2>
       {match?.tbaKey && <p className="muted">{t('The teams, the time and the scores of this match come from The Blue Alliance and update by themselves.')}</p>}
 
@@ -155,19 +167,16 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
         </label>
       </div>
 
-      <h3 className="match-heading">{t('Match preview')}</h3>
-      <div className="filter-row" style={{ margin: '0 0 8px' }}>
-        <span className="muted">{t('We are on the')}</span>
-        {['red', 'blue'].map((color) => (
-          <button key={color} type="button" className={form.ourAlliance === color ? 'chip active' : 'chip'} onClick={() => setForm((c) => switchAlliance(c, color, ourTeam))}>
-            {color === 'red' ? t('Red alliance') : t('Blue alliance')}
-          </button>
-        ))}
+      <div className="match-preview-head">
+        <h3 className="match-heading">{t('Match preview')}</h3>
+        <button type="button" className="chip" title={t('Switch sides')} aria-label={t('Switch sides')} onClick={() => setForm((c) => switchAlliance(c, theirs, ourTeam))}>
+          ⇄
+        </button>
       </div>
       <div className="match-alliances">
-        {['red', 'blue'].map((color) => (
-          <div key={color} className={`match-alliance alliance-${color}${form.ourAlliance === color ? ' ours' : ''}`}>
-            <strong>{color === 'red' ? t('Red alliance') : t('Blue alliance')}</strong>
+        {[ours, theirs].map((color) => (
+          <div key={color} className={`match-alliance alliance-${color}${color === ours ? ' ours' : ''}`}>
+            <strong>{color === ours ? t('Our alliance') : t('Opponents')}</strong>
             {form[color].map((number, i) => (
               <TeamNumberInput key={i} required={false} value={number} onChange={(value) => setTeam(color, i, value)} aria-label={t('{alliance} team {n}', { alliance: color === 'red' ? t('Red alliance') : t('Blue alliance'), n: i + 1 })} />
             ))}
@@ -207,11 +216,34 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
         ))}
       </div>
 
+      {status === 'confirm' && (
+        <div className="match-note match-note-warn" role="alert">
+          <strong>{t('Warning: not everything is checked.')}</strong>
+          <ul>
+            {warningLines(report.sections.filter((s) => s.missing.length > 0)).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <div className="match-confirm-actions">
+            <button type="button" onClick={approve}>
+              {t('Approve anyway')}
+            </button>
+            <button type="button" className="secondary" onClick={() => setStatus('')}>
+              {t('Keep checking')}
+            </button>
+          </div>
+        </div>
+      )}
       <div className="match-approve">
-        <button type="button" onClick={handleApprove} disabled={status === 'saving'}>
-          {approval ? t('OK again - update the approval') : t('OK - ready for the match')}
+        <button type="button" onClick={handleApprove} disabled={status === 'saving' || status === 'approved' || status === 'confirm'}>
+          {status === 'saving' ? t('Saving…') : approval ? t('OK again - update the approval') : t('OK - ready for the match')}
         </button>
-        {approval && approvalWarnings === 0 && (
+        {status === 'approved' && (
+          <span className="match-note match-note-ok match-saved" role="status">
+            {t('✓ Approved and saved.')}
+          </span>
+        )}
+        {status !== 'approved' && approval && approvalWarnings === 0 && (
           <span className="match-note match-note-ok">{t('✓ Approved {when} by {who}.', { when: formatDate(approval.at.slice(0, 10)), who: approval.by || '-' })}</span>
         )}
       </div>
@@ -323,7 +355,6 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
       </label>
 
       <div className="form-actions">
-        {status === 'approved' && <span className="muted">{t('Approved and saved.')}</span>}
         {status === 'points' && pointsMax !== null && <span className="form-error">{t('Fix the points our robot scored first.')}</span>}
         {status === 'invalid' && <span className="form-error">{t('Give the match a name and a date first.')}</span>}
         {status === 'failed' && <span className="form-error">{t('Could not save - try again.')}</span>}

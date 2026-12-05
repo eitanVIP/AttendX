@@ -642,6 +642,11 @@ code {
   color: var(--muted);
 }
 
+.match-seasons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .filter-row {
   display: flex;
   gap: 8px;
@@ -3959,4 +3964,61 @@ ul.tba-list li {
   .match-alliances {
     grid-template-columns: 1fr;
   }
+}
+
+/* The match form takes the colour of the alliance we are on, so the side is clear at a glance:
+   the background, and everything that is normally the team colour (ticks, buttons, links). The two
+   tints are set again here because they are worked out where --accent is first defined. */
+.modal-card[data-alliance='red'] {
+  --accent: #dc2626;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-faint: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
+  background: linear-gradient(180deg, color-mix(in srgb, #dc2626 24%, var(--card-bg)), color-mix(in srgb, #dc2626 7%, var(--card-bg)) 260px, var(--card-bg) 520px);
+}
+
+.modal-card[data-alliance='blue'] {
+  --accent: #2563eb;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-faint: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
+  background: linear-gradient(180deg, color-mix(in srgb, #2563eb 24%, var(--card-bg)), color-mix(in srgb, #2563eb 7%, var(--card-bg)) 260px, var(--card-bg) 520px);
+}
+
+.match-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Our alliance and the opponents, each in its own colour; ours is the stronger one. */
+.match-alliance.alliance-red {
+  border-color: color-mix(in srgb, #dc2626 55%, var(--border));
+  background: color-mix(in srgb, #dc2626 8%, var(--card-bg));
+}
+
+.match-alliance.alliance-blue {
+  border-color: color-mix(in srgb, #2563eb 55%, var(--border));
+  background: color-mix(in srgb, #2563eb 8%, var(--card-bg));
+}
+
+.match-alliance.ours.alliance-red {
+  border-color: #dc2626;
+  background: color-mix(in srgb, #dc2626 20%, var(--card-bg));
+}
+
+.match-alliance.ours.alliance-blue {
+  border-color: #2563eb;
+  background: color-mix(in srgb, #2563eb 20%, var(--card-bg));
+}
+
+.match-confirm-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.match-saved {
+  font-weight: 600;
+  margin: 0;
 }

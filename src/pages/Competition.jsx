@@ -11,7 +11,7 @@ import useSyncStatus from '../lib/useSyncStatus'
 import { useEvents, useMatchChecklists, useMatches, useTbaKey } from '../lib/firestore-hooks'
 import { deleteMatch, importTbaMatches, restoreFromTrash } from '../lib/actions'
 import { explainTbaError, loadTbaSchedule, planTbaImport } from '../lib/tba'
-import { batteryStats, checklistReport, checklistState, matchCsv, matchEvents, matchesAtEvent, matchOutcome, newMatchDefaults, ourScores, seasonSummary, splitMatches, usedBatteries, warningLines } from '../lib/matches'
+import { batteryStats, checklistReport, checklistState, matchCsv, matchSeasons, matchesInSeason, matchOutcome, OTHER_SEASON, newMatchDefaults, ourScores, seasonSummary, splitMatches, usedBatteries, warningLines } from '../lib/matches'
 import { downloadCSV } from '../lib/csv'
 import { formatDate, todayISO } from '../lib/calc'
 import { MATCH_SECTIONS, SECTION_LABELS } from '../lib/matches'
@@ -74,7 +74,7 @@ export default function Competition() {
   const { templates, loading: templatesLoading } = useMatchChecklists(team?.id)
   const { data: events } = useEvents(team?.id)
   const [view, setView] = useState('matches') // 'matches' | 'checklists'
-  const [eventPick, setEventPick] = useState('') // '' = all events
+  const [pick, setPick] = useState({ year: null, event: '' }) // year null = the latest season, '' = all seasons; event '' = the whole season
   const [panel, setPanel] = useState({ open: false, match: null, defaults: null, key: 0 })
   const { key: tbaKey, loading: tbaKeyLoading } = useTbaKey(team?.id)
   const [tba, setTba] = useState({ open: false, key: 0 })
@@ -93,10 +93,13 @@ export default function Competition() {
   const today = todayISO()
   const ourTeam = String(team?.id || '')
 
-  // The list, the totals, the batteries and the export follow the event picked on top.
-  const eventList = useMemo(() => matchEvents(matches), [matches])
-  const eventFilter = eventList.some((e) => e.event === eventPick) ? eventPick : ''
-  const shown = useMemo(() => matchesAtEvent(matches, eventFilter), [matches, eventFilter])
+  // The list, the totals, the batteries and the export follow the season or event picked on top.
+  const seasons = useMemo(() => matchSeasons(matches), [matches])
+  const pickedYear = pick.year === null ? (seasons.length > 0 ? seasons[0].year : '') : pick.year
+  const filterYear = seasons.some((s) => s.year === pickedYear) ? pickedYear : ''
+  const pickedSeason = seasons.find((s) => s.year === filterYear)
+  const filterEvent = seasons.some((s) => s.year === filterYear && s.events.some((e) => e.event === pick.event)) ? pick.event : ''
+  const shown = useMemo(() => matchesInSeason(matches, filterYear, filterEvent), [matches, filterYear, filterEvent])
   const { upcoming, played } = useMemo(() => splitMatches(shown), [shown])
   const batteries = useMemo(() => usedBatteries(matches), [matches])
   const summary = useMemo(() => seasonSummary(shown), [shown])
@@ -299,16 +302,34 @@ export default function Competition() {
         </button>
       </div>
 
-      {view === 'matches' && eventList.length > 1 && (
-        <div className="filter-row match-events" role="group" aria-label={t('Event')}>
-          <button type="button" className={eventFilter === '' ? 'chip active' : 'chip'} onClick={() => setEventPick('')}>
-            {t('All events')} ({matches.length})
-          </button>
-          {eventList.map((e) => (
-            <button key={e.event} type="button" className={eventFilter === e.event ? 'chip active' : 'chip'} onClick={() => setEventPick(e.event)}>
-              {e.event} ({e.count})
-            </button>
-          ))}
+      {view === 'matches' && (seasons.length > 1 || (seasons[0]?.events.length || 0) > 1) && (
+        <div className="match-seasons">
+          {seasons.length > 1 && (
+            <div className="filter-row match-events" role="group" aria-label={t('Season')}>
+              <span className="muted">{t('Season')}</span>
+              {seasons.map((s) => (
+                <button key={s.year} type="button" className={filterYear === s.year ? 'chip active' : 'chip'} onClick={() => setPick({ year: s.year, event: '' })}>
+                  {s.year === OTHER_SEASON ? t('Other') : s.year} ({s.count})
+                </button>
+              ))}
+              <button type="button" className={filterYear === '' ? 'chip active' : 'chip'} onClick={() => setPick({ year: '', event: '' })}>
+                {t('All seasons')} ({matches.length})
+              </button>
+            </div>
+          )}
+          {pickedSeason && pickedSeason.events.length > 1 && (
+            <div className="filter-row match-events" role="group" aria-label={t('Event')}>
+              <span className="muted">{t('Event')}</span>
+              <button type="button" className={filterEvent === '' ? 'chip active' : 'chip'} onClick={() => setPick({ year: pickedSeason.year, event: '' })}>
+                {t('All events')} ({pickedSeason.count})
+              </button>
+              {pickedSeason.events.map((e) => (
+                <button key={e.event} type="button" className={filterEvent === e.event ? 'chip active' : 'chip'} onClick={() => setPick({ year: pickedSeason.year, event: e.event })}>
+                  {e.event} ({e.count})
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

@@ -142,3 +142,16 @@ export async function loadTbaSchedule({ key, ourTeam, today, eventKey = '' }) {
   const imported = [...list].sort((a, b) => (a.time || 0) - (b.time || 0)).map((m) => tbaMatchToMatch(m, ourTeam, event.name))
   return { event, imported }
 }
+
+// The whole season at once: our matches at every one of the given events (the
+// team's events that year, as the panel found them), earliest first. Each
+// match keeps the name of the event it was played at.
+export async function loadTbaYear({ key, ourTeam, events }) {
+  const perEvent = await Promise.all(
+    events.map(async (event) => {
+      const list = await tbaGet(`/team/frc${ourTeam}/event/${event.key}/matches/simple`, key)
+      return list.map((m) => tbaMatchToMatch(m, ourTeam, event.name))
+    })
+  )
+  return perEvent.flat().sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+}

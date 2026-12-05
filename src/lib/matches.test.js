@@ -15,6 +15,9 @@ import {
   newMatchDefaults,
   matchEvents,
   matchesAtEvent,
+  matchesInSeason,
+  matchSeasons,
+  matchYear,
   normalizeMatch,
   ourScores,
   pointsAboveAlliance,
@@ -283,5 +286,38 @@ describe('events', () => {
     expect(matchesAtEvent(matches, 'District 1')).toHaveLength(2)
     expect(matchesAtEvent(matches, '')).toBe(matches)
     expect(matchesAtEvent(matches, 'Nowhere')).toEqual([])
+  })
+})
+
+describe('seasons', () => {
+  const m = (event, date, tbaKey) => ({ event, date, time: '', tbaKey })
+  const matches = [
+    m('Off Season', '2025-10-08', '2025isios_qm8'),
+    m('District 1', '2025-02-26', '2025isde1_qm1'),
+    m('District 1', '2026-06-28', '2026isde1_qm3'),
+    m('District 1', '2026-06-29', '2026isde1_qm7'),
+    m('Practice', '2026-01-10'),
+    m('Mystery', ''),
+  ]
+
+  it('takes the season from the Blue Alliance key, else from the date, else files it as other', () => {
+    expect(matchYear(matches[0])).toBe('2025')
+    expect(matchYear(matches[4])).toBe('2026')
+    expect(matchYear(matches[5])).toBe('other')
+  })
+
+  it('groups the events by season, latest first, never mixing a same-named event of two years', () => {
+    expect(matchSeasons(matches)).toEqual([
+      { year: '2026', count: 3, events: [{ event: 'District 1', count: 2 }, { event: 'Practice', count: 1 }] },
+      { year: '2025', count: 2, events: [{ event: 'Off Season', count: 1 }, { event: 'District 1', count: 1 }] },
+      { year: 'other', count: 1, events: [{ event: 'Mystery', count: 1 }] },
+    ])
+  })
+
+  it('picks a whole season, one event of a season, or everything', () => {
+    expect(matchesInSeason(matches, '2025')).toHaveLength(2)
+    expect(matchesInSeason(matches, '2026', 'District 1')).toHaveLength(2)
+    expect(matchesInSeason(matches, '2025', 'District 1')).toHaveLength(1)
+    expect(matchesInSeason(matches, '')).toBe(matches)
   })
 })
