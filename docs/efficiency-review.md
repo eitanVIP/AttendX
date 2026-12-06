@@ -41,7 +41,7 @@ Everything below was carried out on `dev` the same day, except where a row says 
 | 12 | Orders | Done: the calculations moved to `lib/orderPlanning.js` (`useOrderPlan`), and the export panel to `components/OrderExportPanel.jsx`. The to-buy lines are needed by the page itself (the supplier notes and the "add everything from" buttons), so they are worked out once per data change rather than only when the panel is open |
 | 13 | Hebrew on demand | Done: `main.jsx` loads the saved language before the first render, and the language toggle loads it before switching |
 | 14 | Attendance dual-write | Done: marks no longer write the old subcollection documents. The migration of sessions still without `attendanceMigrated` is kept |
-| 15 | React Compiler | Done: `babel-plugin-react-compiler` through `@rolldown/plugin-babel` |
+| 15 | React Compiler | **Turned back off.** It was deployed on 6 Dec 2026 and crashed the Certifications page with real data: it turned `editForm?.scopeDivision` into a memo dependency read as `editForm.scopeDivision`, which throws while `editForm` is null. `a?.b` is used throughout the app, so it stays off. Revisit only with a newer compiler and a test pass over every page with real data |
 | 16 | Small items | Done: the `TaskRequests` purity warning, and the three contexts split into `XContext.jsx` (the hook) and `XProvider.jsx` (the component). **Not done:** lazy `MatchPanel` and `TbaImportPanel` (in `Competition.jsx`, see item 3), and moving the hooks into `src/hooks/` (it would touch `Competition.jsx` too). Do both after that work is committed |
 
 The rest of this file is the original review, unchanged.
