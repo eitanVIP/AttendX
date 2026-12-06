@@ -8,6 +8,7 @@ import Layout from './components/Layout'
 import StudentLayout from './components/StudentLayout'
 import ErrorBoundary from './components/ErrorBoundary'
 import ErrorReporter from './components/ErrorReporter'
+import UpdateNotice from './components/UpdateNotice'
 import { useQuotaExceeded } from './lib/quotaStatus'
 import { t } from './lib/i18n'
 import { lazyPage } from './lib/lazyPage'
@@ -71,6 +72,7 @@ export default function App() {
         <StudentAuthProvider>
           <LangProvider>
           <ErrorReporter />
+          <UpdateNotice />
           <QuotaGate>
             <Guarded>
             <Suspense fallback={<div className="page-loading">{t('Loading…')}</div>}>

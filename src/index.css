@@ -4051,3 +4051,40 @@ ul.tba-list li {
   font-weight: 600;
   margin: 0;
 }
+
+/* "AttendX was updated" / "A new version is ready" (see UpdateNotice.jsx):
+   just under the header, above everything else on the page. */
+.update-bar {
+  position: fixed;
+  top: calc(var(--header-h, 56px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9997;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 10px 8px 14px;
+  border-radius: 10px;
+  background: var(--card-bg, #1f2937);
+  border: 1px solid var(--accent);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  font-size: 14px;
+}
+
+.update-bar button {
+  flex: none;
+}
+
+.update-bar-done {
+  border-color: var(--success, #16a34a);
+}
+
+/* Which version this phone is on, at the bottom of the side menu. */
+.nav-drawer-version {
+  margin: auto 0 0;
+  padding-top: 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
