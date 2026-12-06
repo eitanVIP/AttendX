@@ -298,6 +298,12 @@ a {
   flex-direction: column;
   gap: 4px;
   box-shadow: 2px 0 16px rgba(0, 0, 0, 0.2);
+  /* The links are taller than a phone screen: the drawer scrolls on its own,
+     and a swipe that reaches its end stops there instead of scrolling the
+     page behind it. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   transform: translateX(-100%);
   transition: transform 0.15s ease-out;
 }
