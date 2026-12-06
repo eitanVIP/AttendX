@@ -32,10 +32,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      // Keep this version and the one before it: a page that is still open on
-      // the old version can still load its lazy files from the older cache.
+      // Keep this version and the three before it: a page that is still open
+      // on an older version (phones keep the app open for days, across several
+      // deploys) can still load its lazy files from that version's cache.
       const names = (await caches.keys()).filter((name) => name.startsWith('attendx-')).sort()
-      const keep = new Set([CACHE, ...names.filter((n) => n !== CACHE).slice(-1)])
+      const keep = new Set([CACHE, ...names.filter((n) => n !== CACHE).slice(-3)])
       await Promise.all(names.filter((name) => !keep.has(name)).map((name) => caches.delete(name)))
       await self.clients.claim()
     })()
@@ -69,13 +70,23 @@ async function networkFirstPage(request) {
 
 async function cacheFirst(request) {
   const hit = await caches.match(request)
-  if (hit) return hit
+  if (hit && !isPageInsteadOfFile(hit)) return hit
   const response = await fetch(request)
+  // A file from a version that has since been replaced no longer exists, and
+  // the hosting answers any unknown address with the app's page (index.html).
+  // Saving that under the file's name would break it for good, and handing it
+  // over as a script fails in a confusing way - say "not found" instead, so
+  // the app can reload into the new version (see src/lib/lazyPage.js).
+  if (isPageInsteadOfFile(response)) return new Response('Not found', { status: 404, statusText: 'Not Found' })
   if (response.ok) {
     const cache = await caches.open(CACHE)
     cache.put(request, response.clone())
   }
   return response
+}
+
+function isPageInsteadOfFile(response) {
+  return (response.headers.get('content-type') || '').includes('text/html')
 }
 
 async function staleWhileRevalidate(request) {

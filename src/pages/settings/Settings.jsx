@@ -1,15 +1,16 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { t } from '../../lib/i18n'
+import { lazyPage } from '../../lib/lazyPage'
 import TeamSection from './TeamSection'
 import AttendancePlansSection from './AttendancePlansSection'
 import CodesSection from './CodesSection'
 
 // The Team tab opens first, so it comes with the page; the others are loaded
 // the first time they're opened.
-const ProductsTab = lazy(() => import('./ProductsTab'))
-const ScheduleTab = lazy(() => import('./ScheduleTab'))
-const AccountTab = lazy(() => import('./AccountTab'))
+const ProductsTab = lazyPage(() => import('./ProductsTab'))
+const ScheduleTab = lazyPage(() => import('./ScheduleTab'))
+const AccountTab = lazyPage(() => import('./AccountTab'))
 
 // The page is split into tabs so it isn't one long scroll of a dozen
 // sections. The open tab lives in the URL hash (/settings#products), so a

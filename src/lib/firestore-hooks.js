@@ -38,7 +38,7 @@ function openListener(spec, emit) {
     return onSnapshot(
       doc(db, ...spec.doc),
       (snap) => emit(() => ({ data: snap.exists() ? snap.data() : null, loading: false, error: null, pending: false })),
-      (error) => emit(() => ({ data: null, loading: false, error, pending: false }))
+      (error) => emit(() => ({ data: null, loading: false, error, pending: false }), { stopped: true })
     )
   }
   const ref = collection(db, ...spec.collection)
@@ -56,7 +56,7 @@ function openListener(spec, emit) {
         error: null,
         pending: snap.metadata.hasPendingWrites,
       })),
-    (error) => emit(() => ({ data: EMPTY, loading: false, error, pending: false }))
+    (error) => emit(() => ({ data: EMPTY, loading: false, error, pending: false }), { stopped: true })
   )
 }
 
@@ -68,10 +68,18 @@ function subscribeToStore(key, onChange) {
   }
   clearTimeout(store.closeTimer)
   store.listeners.add(onChange)
+  // Firestore ends a listener for good when it reports an error (a rule
+  // refused it, the quota ran out): the next screen to ask opens a new one
+  // instead of being handed that error forever.
+  if (store.stopped) {
+    store.unsubscribe = null
+    store.stopped = false
+  }
   if (!store.unsubscribe) {
     const opened = store
-    opened.unsubscribe = openListener(JSON.parse(key), (next) => {
+    opened.unsubscribe = openListener(JSON.parse(key), (next, { stopped = false } = {}) => {
       opened.snapshot = next(opened.snapshot)
+      if (stopped) opened.stopped = true
       for (const listener of opened.listeners) listener()
     })
   }

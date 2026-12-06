@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthProvider'
 import { StudentAuthProvider } from './context/StudentAuthProvider'
@@ -10,37 +10,38 @@ import ErrorBoundary from './components/ErrorBoundary'
 import ErrorReporter from './components/ErrorReporter'
 import { useQuotaExceeded } from './lib/quotaStatus'
 import { t } from './lib/i18n'
+import { lazyPage } from './lib/lazyPage'
 
 // Each page is its own file that is downloaded when it is first opened, so the
 // first screen loads faster on a weak connection.
-const Login = lazy(() => import('./pages/Login'))
-const Teams = lazy(() => import('./pages/Teams'))
-const Dashboard = lazy(() => import('./pages/Dashboard'))
-const Students = lazy(() => import('./pages/Students'))
-const StudentProfile = lazy(() => import('./pages/StudentProfile'))
-const Trainings = lazy(() => import('./pages/Trainings'))
-const Certifications = lazy(() => import('./pages/Certifications'))
-const Community = lazy(() => import('./pages/Community'))
-const Sessions = lazy(() => import('./pages/Sessions'))
-const Inventory = lazy(() => import('./pages/Inventory'))
-const Borrowing = lazy(() => import('./pages/Borrowing'))
-const Orders = lazy(() => import('./pages/Orders'))
-const PurchaseLog = lazy(() => import('./pages/PurchaseLog'))
-const Systems = lazy(() => import('./pages/Systems'))
-const Tasks = lazy(() => import('./pages/Tasks'))
-const Competition = lazy(() => import('./pages/Competition'))
-const Settings = lazy(() => import('./pages/settings/Settings'))
-const SystemLog = lazy(() => import('./pages/SystemLog'))
-const StudentLogin = lazy(() => import('./pages/StudentLogin'))
-const CommunityHours = lazy(() => import('./pages/CommunityHours'))
-const RequestOrder = lazy(() => import('./pages/RequestOrder'))
-const MySystems = lazy(() => import('./pages/MySystems'))
-const Guide = lazy(() => import('./pages/Guide'))
-const Help = lazy(() => import('./pages/Help'))
-const MyProfile = lazy(() => import('./pages/MyProfile'))
-const MyTasks = lazy(() => import('./pages/MyTasks'))
-const Streaks = lazy(() => import('./pages/Streaks'))
-const QuotaExceeded = lazy(() => import('./pages/QuotaExceeded'))
+const Login = lazyPage(() => import('./pages/Login'))
+const Teams = lazyPage(() => import('./pages/Teams'))
+const Dashboard = lazyPage(() => import('./pages/Dashboard'))
+const Students = lazyPage(() => import('./pages/Students'))
+const StudentProfile = lazyPage(() => import('./pages/StudentProfile'))
+const Trainings = lazyPage(() => import('./pages/Trainings'))
+const Certifications = lazyPage(() => import('./pages/Certifications'))
+const Community = lazyPage(() => import('./pages/Community'))
+const Sessions = lazyPage(() => import('./pages/Sessions'))
+const Inventory = lazyPage(() => import('./pages/Inventory'))
+const Borrowing = lazyPage(() => import('./pages/Borrowing'))
+const Orders = lazyPage(() => import('./pages/Orders'))
+const PurchaseLog = lazyPage(() => import('./pages/PurchaseLog'))
+const Systems = lazyPage(() => import('./pages/Systems'))
+const Tasks = lazyPage(() => import('./pages/Tasks'))
+const Competition = lazyPage(() => import('./pages/Competition'))
+const Settings = lazyPage(() => import('./pages/settings/Settings'))
+const SystemLog = lazyPage(() => import('./pages/SystemLog'))
+const StudentLogin = lazyPage(() => import('./pages/StudentLogin'))
+const CommunityHours = lazyPage(() => import('./pages/CommunityHours'))
+const RequestOrder = lazyPage(() => import('./pages/RequestOrder'))
+const MySystems = lazyPage(() => import('./pages/MySystems'))
+const Guide = lazyPage(() => import('./pages/Guide'))
+const Help = lazyPage(() => import('./pages/Help'))
+const MyProfile = lazyPage(() => import('./pages/MyProfile'))
+const MyTasks = lazyPage(() => import('./pages/MyTasks'))
+const Streaks = lazyPage(() => import('./pages/Streaks'))
+const QuotaExceeded = lazyPage(() => import('./pages/QuotaExceeded'))
 
 const QUOTA_PATH = '/quota-exceeded'
 
