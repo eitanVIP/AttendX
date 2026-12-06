@@ -4088,3 +4088,31 @@ ul.tba-list li {
   font-size: 12px;
   color: var(--muted);
 }
+
+/* Student area on a phone: the menu button, logo, team name, student name,
+   language and Log out squeezed the names down to a letter or two. The team
+   name (already chosen at sign-in) is left out there and Log out moves into
+   the side menu, so the student's own name stays readable. */
+.nav-drawer-logout {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  text-align: start;
+  flex: none;
+}
+
+@media (min-width: 641px) {
+  .nav-drawer-logout {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header .logout-btn,
+  .brand-team-name {
+    display: none;
+  }
+}

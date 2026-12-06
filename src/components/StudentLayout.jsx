@@ -83,7 +83,7 @@ export default function StudentLayout() {
           <Link to="/log-hours" className="brand-logo-link" title={t('Community Hours')}>
             <Logo />
           </Link>
-          {verified.teamName && <span className="brand-team">{verified.teamName}</span>}
+          {verified.teamName && <span className="brand-team brand-team-name">{verified.teamName}</span>}
           <Link to="/student-login" className="brand-team" onClick={changeStudent} title={t('Not you? Change student')}>
             {student?.fullName}
           </Link>
@@ -127,6 +127,17 @@ export default function StudentLayout() {
               {badge(l.to)}
             </NavLink>
           ))}
+          {/* On a phone the header has no room for Log out (see index.css), so it is here. */}
+          <button
+            type="button"
+            className="nav-drawer-logout"
+            onClick={() => {
+              setDrawerOpen(false)
+              logout()
+            }}
+          >
+            {t('Log out')}
+          </button>
           <p className="nav-drawer-version">
             {t('Version {when}', { when: versionLabel() })}
             {COMMIT && <span className="muted"> · {COMMIT}</span>}
