@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import Logo from './Logo'
 import LangToggle from './LangToggle'
 import { t } from '../lib/i18n'
+import { COMMIT, versionLabel } from '../lib/appVersion'
 
 // Pages that belong together share one top tab (a `children` list); the
 // pages themselves keep their own routes, so links and bookmarks still work.
@@ -225,6 +226,10 @@ export default function Layout() {
               </NavLink>
             )
           )}
+          <p className="nav-drawer-version">
+            {t('Version {when}', { when: versionLabel() })}
+            {COMMIT && <span className="muted"> · {COMMIT}</span>}
+          </p>
         </nav>
       </div>
 

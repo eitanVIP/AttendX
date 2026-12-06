@@ -9,7 +9,17 @@ import { reloadForNewVersion } from './lib/lazyPage'
 // Only in the real build; `npm run dev` stays as it is.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {})
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((registration) => {
+        // Phones keep the app open for days: look for a new version every
+        // time it comes back to the front, not only on a fresh start. When
+        // there is one, UpdateNotice offers to switch to it.
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') registration.update().catch(() => {})
+        })
+      })
+      .catch(() => {})
   })
 }
 

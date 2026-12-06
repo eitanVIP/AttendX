@@ -1,6 +1,19 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { execSync } from 'node:child_process'
 import serviceWorkerPlugin from './scripts/vite-sw-plugin.mjs'
+
+// Which version this is, shown at the bottom of the side menu and in the
+// "AttendX was updated" note (see src/lib/appVersion.js): when it was built,
+// and from which commit (GitHub Actions sets GITHUB_SHA; locally it asks git).
+function currentCommit() {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return ''
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -10,6 +23,10 @@ export default defineConfig({
   // dependency read as `editForm.scopeDivision`, which throws while editForm is
   // null. `a?.b` is everywhere in this code, so it stays off.
   plugins: [react(), serviceWorkerPlugin()],
+  define: {
+    __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()),
+    __APP_COMMIT__: JSON.stringify(currentCommit()),
+  },
   build: {
     rolldownOptions: {
       output: {

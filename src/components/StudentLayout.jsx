@@ -4,6 +4,7 @@ import { useStudentAuth } from '../context/StudentAuthContext'
 import Logo from './Logo'
 import LangToggle from './LangToggle'
 import { t } from '../lib/i18n'
+import { COMMIT, versionLabel } from '../lib/appVersion'
 import { communityDb } from '../firebase'
 import { dueSoon, useTaskData } from '../lib/taskData'
 import { todayISO } from '../lib/calc/dates'
@@ -126,6 +127,10 @@ export default function StudentLayout() {
               {badge(l.to)}
             </NavLink>
           ))}
+          <p className="nav-drawer-version">
+            {t('Version {when}', { when: versionLabel() })}
+            {COMMIT && <span className="muted"> · {COMMIT}</span>}
+          </p>
         </nav>
       </div>
 
