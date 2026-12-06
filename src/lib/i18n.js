@@ -1,5 +1,3 @@
-import he from '../locales/he'
-
 // Two languages: English (the text written in the code, so it needs no
 // dictionary) and Hebrew (src/locales/he.js, keyed by the English text).
 // Text with no Hebrew entry yet simply shows in English, so pages can be
@@ -14,7 +12,24 @@ export const LANGS = [
   { id: 'he', label: 'עברית', dir: 'rtl' },
 ]
 
-const DICTIONARIES = { he }
+// The Hebrew dictionary is its own file, downloaded only when Hebrew is
+// chosen (main.jsx loads the saved choice before the first render, and
+// LangProvider loads it before switching), so English users never fetch it.
+// The service worker keeps it on the device like every other file.
+const DICTIONARIES = {}
+const LOADERS = { he: () => import('../locales/he') }
+
+export function loadLang(id) {
+  if (!LOADERS[id] || DICTIONARIES[id]) return Promise.resolve()
+  return LOADERS[id]().then((module) => {
+    DICTIONARIES[id] = module.default
+  })
+}
+
+// For tests, which load the dictionary themselves.
+export function registerDictionary(id, dictionary) {
+  DICTIONARIES[id] = dictionary
+}
 const STORAGE_KEY = 'attendx.lang'
 let current = 'en'
 

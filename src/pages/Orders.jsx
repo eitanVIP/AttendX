@@ -6,6 +6,7 @@ import ProductForm from '../components/ProductForm'
 import ProductFilters from '../components/ProductFilters'
 import ProductTable from '../components/ProductTable'
 import DataTable from '../components/DataTable'
+import OrderExportPanel from '../components/OrderExportPanel'
 import { usePurchases, useOrderRequests, useProducts } from '../lib/firestore-hooks'
 import {
   DEFAULT_PRODUCT,
@@ -14,20 +15,13 @@ import {
   NO_SUPPLIERS,
   computeToBuy,
   canonicalSupplier,
-  computeTotalPrice,
   effectivePrice,
   findDuplicateProduct,
   formatDate,
   formatMeters,
   formatPurchasedQuantity,
-  orderRangeStatus,
-  supplierOrderRange,
-  orderRangeText,
   totalSpent,
   productMatchesSearch,
-  parseSpools,
-  planSpools,
-  supplierMultiplier,
   purchasedUnits,
   todayISO,
   unitsPerPurchase,
@@ -45,6 +39,7 @@ import {
   updateProduct,
 } from '../lib/actions'
 import { rememberForm, withLastValues } from '../lib/formMemory'
+import { NO_SUPPLIER_LABEL, useOrderPlan } from '../lib/orderPlanning'
 import {
   downloadCSV,
   filterPurchasesBySupplier,
@@ -55,9 +50,6 @@ import {
 import { matchInvoiceLines, readInvoiceFile } from '../lib/invoiceImport'
 import { t } from '../lib/i18n'
 import IconButton, { DownloadIcon, TrashIcon, UndoIcon } from '../components/IconButton'
-
-// Label for products with no supplier in the export panel's supplier list.
-const NO_SUPPLIER_LABEL = '(no supplier)'
 
 export default function Orders() {
   const { team } = useAuth()
@@ -82,8 +74,7 @@ export default function Orders() {
   const [importUnmatched, setImportUnmatched] = useState([])
   // Empty selection = no restriction, so the export panel opens on "everything".
   const [showExport, setShowExport] = useState(false)
-  const [exportCategories, setExportCategories] = useState([])
-  const [exportSuppliers, setExportSuppliers] = useState([])
+  const [exportStart, setExportStart] = useState({ key: 0, categories: [] })
   // The same idea for the bought-items export: no supplier picked = all of them.
   const [showBoughtExport, setShowBoughtExport] = useState(false)
   const [boughtExportSuppliers, setBoughtExportSuppliers] = useState([])
@@ -384,148 +375,19 @@ export default function Orders() {
     await revertPurchase(team.id, purchase)
   }
 
-  // Everything the main table lists (to buy isn't 0), with the numbers the
-  // export needs - deliberately not narrowed by the on-screen filters, so the
-  // export panel's own choices are the only thing deciding what is in the file.
-  // Suppliers are matched case-insensitively ("Scope" and "scope" are one
-  // supplier) and shown under the spelling from Settings when there is one.
-  const exportLines = useMemo(
-    () =>
-      products
-        .filter((p) => computeToBuy(p, productTypes).value !== 0)
-        .map((p) => {
-          const price = effectivePrice(p, suppliers)
-          const converted = convertPrice(price, p.currency, preferred, rates)
-          const toBuy = computeToBuy(p, productTypes)
-          const total = computeTotalPrice(p, productTypes, converted, toBuy.value)
-          const supplier = canonicalSupplier(p.supplier, suppliers)
-          return {
-            product: p,
-            price: converted !== null ? converted.toFixed(2) : price,
-            toBuy: toBuy.value !== null ? toBuy.value : '',
-            total: total.value !== null ? total.value : null,
-            supplier,
-            supplierKey: supplier.toLowerCase(),
-            missingPrice: !(Number(price) > 0),
-          }
-        }),
-    [products, productTypes, suppliers, rates, preferred]
-  )
+  // What still needs buying, the planned spools and where each ranged
+  // supplier's order stands (see lib/orderPlanning.js).
+  const orderSettings = { productTypes, suppliers, rates, preferred }
+  const { lines: exportLines, supplierOptions: exportSupplierOptions, spoolPlans, spoolMemberIds, pageRangeNotes } = useOrderPlan(products, orderSettings)
 
-  const exportSupplierOptions = useMemo(() => {
-    const byKey = new Map()
-    for (const line of exportLines) if (!byKey.has(line.supplierKey)) byKey.set(line.supplierKey, line.supplier)
-    return [...byKey]
-      .map(([key, label]) => ({ key, label: label || NO_SUPPLIER_LABEL }))
-      .sort((a, b) => a.label.localeCompare(b.label))
-  }, [exportLines])
-
-  const exportSelection = useMemo(
-    () =>
-      exportLines.filter(
-        (l) =>
-          (exportCategories.length === 0 || exportCategories.includes(l.product.category)) &&
-          (exportSuppliers.length === 0 || exportSuppliers.includes(l.supplierKey))
-      ),
-    [exportLines, exportCategories, exportSuppliers]
-  )
-  const exportStats = {
-    count: exportSelection.length,
-    total: exportSelection.reduce((sum, l) => sum + (l.total || 0), 0),
-    missingPrice: exportSelection.filter((l) => l.missingPrice).length,
-    missingSupplier: exportSelection.filter((l) => !l.supplierKey).length,
-  }
-
-  // Products with spool sizes (see the product form): the cheapest spools that
-  // cover what still needs buying. A spool can't be split between shipments,
-  // so one dearer than the supplier's per-shipment maximum is skipped.
-  const spoolPlans = useMemo(
-    () =>
-      products.flatMap((product) => {
-        const spools = parseSpools(product.spools)
-        if (!spools.length) return []
-        const need = Math.max(0, Number(computeToBuy(product, productTypes).value) || 0)
-        if (need <= 0) return []
-        const multiplier = supplierMultiplier(product.supplier, suppliers)
-        const priced = spools.map((sp) => ({ ...sp, price: sp.price * multiplier }))
-        const range = supplierOrderRange(canonicalSupplier(product.supplier, suppliers), suppliers)
-        const maxPrice = range?.max ? convertPrice(range.max, range.currency, preferred, rates) : null
-        const priceOf = (sp) => convertPrice(sp.price, product.currency, preferred, rates) ?? sp.price
-        const tooDear = maxPrice ? priced.filter((sp) => priceOf(sp) > maxPrice + 0.005) : []
-        const plan = planSpools(need, priced.filter((sp) => !tooDear.includes(sp)))
-        const cost = plan ? (convertPrice(plan.cost, product.currency, preferred, rates) ?? plan.cost) : 0
-        return [{ key: product.id, product, members: [product], need, plan, cost, tooDear, maxPrice }]
-      }),
-    [products, productTypes, suppliers, preferred, rates]
-  )
-  const spoolMemberIds = new Set(spoolPlans.filter((sp) => sp.plan).flatMap((sp) => sp.members.map((m) => m.id)))
-
-  // Where each ranged supplier's order stands, for the notes under the page
-  // toolbar (everything still to buy) and in the export panel (just what is
-  // picked). Items only - shipping isn't part of the range. `extras` are
-  // [{ supplier, total }] added on top of the lines (the planned spools).
-  // When a single shipment is short of its minimum, `hint` names the cheapest
-  // spool that would lift it into range.
-  function rangeNotes(lines, extras = []) {
-    const totals = new Map()
-    for (const l of lines) totals.set(l.supplier, (totals.get(l.supplier) || 0) + (l.total || 0))
-    for (const e of extras) totals.set(e.supplier, (totals.get(e.supplier) || 0) + e.total)
-    return [...totals]
-      .map(([supplier, total]) => {
-        const status = orderRangeStatus(supplier, total, suppliers, rates, preferred)
-        if (!status) return null
-        let hint = ''
-        if (status.state === 'below' && status.orders === 1) {
-          let cheapest = null
-          for (const p of products) {
-            if (canonicalSupplier(p.supplier, suppliers).toLowerCase() !== supplier.toLowerCase()) continue
-            for (const sp of parseSpools(p.spools)) {
-              const listed = sp.price * supplierMultiplier(p.supplier, suppliers)
-              const price = convertPrice(listed, p.currency, preferred, rates) ?? listed
-              const after = total + price
-              if (after < status.min || (status.max && after > status.max)) continue
-              if (!cheapest || price < cheapest.price) cheapest = { p, sp, price, after }
-            }
-          }
-          if (cheapest) {
-            hint = ` Adding one ${formatMeters(cheapest.sp.meters)} spool of ${cheapest.p.name} (${Math.round(cheapest.price)} ${preferred}, extra stock) would bring it to ${Math.round(cheapest.after)} ${preferred}.`
-          }
-        }
-        return { supplier, status, text: orderRangeText(status, total, preferred) + hint }
-      })
-      .filter(Boolean)
-  }
-  const pageRangeNotes = rangeNotes(
-    exportLines.filter((l) => !spoolMemberIds.has(l.product.id)),
-    spoolPlans
-      .filter((sp) => sp.plan)
-      .map((sp) => ({ supplier: canonicalSupplier(sp.product.supplier, suppliers), total: sp.cost }))
-  )
-  const exportRangeNotes = rangeNotes(exportSelection)
-
+  // A fresh panel each time, starting from the category Orders is filtered to.
   function openExport() {
-    setExportCategories(categoryFilter ? [categoryFilter] : [])
-    setExportSuppliers([])
+    setExportStart((start) => ({ key: start.key + 1, categories: categoryFilter ? [categoryFilter] : [] }))
     setShowExport(true)
   }
 
   function toggleIn(list, setList, value) {
     setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value])
-  }
-
-  function downloadLines(lines, fileParts) {
-    const headers = ['Name', 'SKU', 'Category', 'Price', 'Supplier', 'To buy', 'Total']
-    const rows = lines.map((l) => [
-      l.product.name,
-      l.product.sku,
-      l.product.category,
-      l.price,
-      l.supplier,
-      l.toBuy,
-      l.total !== null ? l.total.toFixed(2) : '',
-    ])
-    const name = ['orders', ...fileParts].join('-').replace(/[\\/:*?"<>|\s]+/g, '-')
-    downloadCSV(`${name}.csv`, headers, rows)
   }
 
   // Every purchase ever logged - not narrowed by the category filter and
@@ -552,29 +414,6 @@ export default function Orders() {
     const name = ['purchases', ...names, todayISO()].join('-').replace(/[\\/:*?"<>|\s]+/g, '-')
     downloadCSV(`${name}.csv`, purchaseExportHeaders(preferred), purchaseExportRows(boughtExportRows, rates, preferred))
     setShowBoughtExport(false)
-  }
-
-  const optionLabel = (key) => exportSupplierOptions.find((o) => o.key === key)?.label ?? key
-
-  function handleExport(e) {
-    e.preventDefault()
-    if (exportSelection.length === 0) return
-    downloadLines(exportSelection, [...exportCategories, ...exportSuppliers.map(optionLabel)])
-    setShowExport(false)
-  }
-
-  // One file per supplier, spaced out a little so the browser doesn't treat the
-  // burst of downloads as spam and block all but the first.
-  function handleExportPerSupplier() {
-    const groups = new Map()
-    for (const line of exportSelection) {
-      if (!groups.has(line.supplierKey)) groups.set(line.supplierKey, [])
-      groups.get(line.supplierKey).push(line)
-    }
-    ;[...groups].forEach(([key, lines], i) => {
-      setTimeout(() => downloadLines(lines, [key ? optionLabel(key) : 'no-supplier']), i * 400)
-    })
-    setShowExport(false)
   }
 
   if (loading) return <div className="page-loading">{t('Loading orders…')}</div>
@@ -740,74 +579,17 @@ export default function Orders() {
         footer
       />
 
-      <FormPanel open={showExport} onClose={() => setShowExport(false)} onSubmit={handleExport}>
-        <h2>{t('Export CSV')}</h2>
-        <p className="muted" style={{ marginTop: -8 }}>
-          {t('Products that still need buying. Pick categories and/or suppliers to narrow the file; leave a group empty to include all of it.')}
-        </p>
-        <div className="form-grid">
-          <div className="span-2">
-            <strong>{t('Categories')}</strong>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-              {categories.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={`chip ${exportCategories.includes(c) ? 'active' : ''}`}
-                  onClick={() => toggleIn(exportCategories, setExportCategories, c)}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="span-2">
-            <strong>{t('Suppliers')}</strong>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-              {exportSupplierOptions.map((o) => (
-                <button
-                  key={o.key}
-                  type="button"
-                  className={`chip ${exportSuppliers.includes(o.key) ? 'active' : ''}`}
-                  onClick={() => toggleIn(exportSuppliers, setExportSuppliers, o.key)}
-                >
-                  {o.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className="span-2" style={{ margin: 0 }}>
-            <strong>{exportStats.count}</strong> {exportStats.count === 1 ? t('item') : t('items')}{t(', total')}{' '}
-            <strong>{exportStats.total.toFixed(2)}</strong> {preferred}
-          </p>
-          {exportRangeNotes.map((n) => (
-            <p
-              key={n.supplier}
-              className="span-2"
-              style={{ margin: 0, color: n.status.state === 'in' ? undefined : 'var(--danger)' }}
-            >
-              <strong>{n.supplier}</strong>: {n.text}
-            </p>
-          ))}
-          {(exportStats.missingPrice > 0 || exportStats.missingSupplier > 0) && (
-            <p className="muted span-2" style={{ margin: 0 }}>
-              {t('Needs attention:')} {exportStats.missingPrice} {t('without a price (blank Total, not in the total above),')}{' '}
-              {exportStats.missingSupplier} {t('without a supplier.')}
-            </p>
-          )}
-        </div>
-        <div className="form-actions">
-          <button type="button" className="secondary" onClick={() => setShowExport(false)}>
-            {t('Cancel')}
-          </button>
-          <button type="button" className="secondary" disabled={exportStats.count === 0} onClick={handleExportPerSupplier}>
-            {t('One file per supplier')}
-          </button>
-          <button type="submit" disabled={exportStats.count === 0}>
-            {t('Export')}
-          </button>
-        </div>
-      </FormPanel>
+      <OrderExportPanel
+        key={exportStart.key}
+        open={showExport}
+        onClose={() => setShowExport(false)}
+        lines={exportLines}
+        supplierOptions={exportSupplierOptions}
+        categories={categories}
+        initialCategories={exportStart.categories}
+        products={products}
+        settings={orderSettings}
+      />
 
       <FormPanel open={showBoughtExport} onClose={() => setShowBoughtExport(false)} onSubmit={handleExportPurchases}>
         <h2>{t('Export bought items')}</h2>

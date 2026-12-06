@@ -5,8 +5,8 @@ import Logo from './Logo'
 import LangToggle from './LangToggle'
 import { t } from '../lib/i18n'
 import { communityDb } from '../firebase'
-import { dueSoon, useTaskData } from '../lib/tasks'
-import { todayISO } from '../lib/calc'
+import { dueSoon, useTaskData } from '../lib/taskData'
+import { todayISO } from '../lib/calc/dates'
 
 const links = [
   { to: '/log-hours', label: 'Community Hours' },

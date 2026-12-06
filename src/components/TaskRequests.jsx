@@ -66,7 +66,9 @@ export function TaskRequestList({ requests, onAccept, onDecline, embedded = fals
 // A student's own requests: the ones still waiting and the ones decided in
 // the last two weeks.
 export function MyTaskRequests({ requests, onRequest }) {
-  const recent = requests.filter((r) => r.status === 'pending' || Date.now() - Date.parse(r.decidedAt || r.createdAt) < 14 * DAY_MS)
+  // The time the list was opened (read once, not on every render).
+  const [now] = useState(() => Date.now())
+  const recent = requests.filter((r) => r.status === 'pending' || now - Date.parse(r.decidedAt || r.createdAt) < 14 * DAY_MS)
   return (
     <div className="card" style={{ padding: 12, marginBottom: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
