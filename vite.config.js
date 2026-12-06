@@ -1,15 +1,15 @@
-import react, { reactCompilerPreset } from '@vitejs/plugin-react'
-import babel from '@rolldown/plugin-babel'
+import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import serviceWorkerPlugin from './scripts/vite-sw-plugin.mjs'
 
 // https://vite.dev/config/
 export default defineConfig({
   // serviceWorkerPlugin: saves the app on the device so it opens with no signal (see scripts/sw.template.js).
-  // The React Compiler (through Babel) memoises components and hooks by itself,
-  // so a page only re-renders the parts whose data actually changed. `npm run
-  // lint` warns about code it can't optimise (oxlint's react rules).
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), serviceWorkerPlugin()],
+  // No React Compiler: it was on for one deploy (6 Dec 2026) and crashed the
+  // Certifications page - it turned `editForm?.scopeDivision` into a memo
+  // dependency read as `editForm.scopeDivision`, which throws while editForm is
+  // null. `a?.b` is everywhere in this code, so it stays off.
+  plugins: [react(), serviceWorkerPlugin()],
   build: {
     rolldownOptions: {
       output: {
