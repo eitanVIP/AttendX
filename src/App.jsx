@@ -1,8 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { AuthProvider } from './context/AuthContext'
-import { StudentAuthProvider } from './context/StudentAuthContext'
-import { LangProvider } from './context/LangContext'
+import { AuthProvider } from './context/AuthProvider'
+import { StudentAuthProvider } from './context/StudentAuthProvider'
+import { LangProvider } from './context/LangProvider'
 import ProtectedRoute from './components/ProtectedRoute'
 import Layout from './components/Layout'
 import StudentLayout from './components/StudentLayout'
@@ -29,7 +29,7 @@ const PurchaseLog = lazy(() => import('./pages/PurchaseLog'))
 const Systems = lazy(() => import('./pages/Systems'))
 const Tasks = lazy(() => import('./pages/Tasks'))
 const Competition = lazy(() => import('./pages/Competition'))
-const Settings = lazy(() => import('./pages/Settings'))
+const Settings = lazy(() => import('./pages/settings/Settings'))
 const SystemLog = lazy(() => import('./pages/SystemLog'))
 const StudentLogin = lazy(() => import('./pages/StudentLogin'))
 const CommunityHours = lazy(() => import('./pages/CommunityHours'))

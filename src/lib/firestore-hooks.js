@@ -1,55 +1,122 @@
-import { useEffect, useMemo, useState } from 'react'
-import { collection, doc, onSnapshot } from 'firebase/firestore'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore'
 import { db } from '../firebase'
-import { migrateSessionAttendance } from './actions'
+import { migrateSessionAttendance } from './actions/sessions'
 import { attendanceRecords } from './attendanceRecords'
 import { checklistTemplates, normalizeMatch } from './matches'
-import {
-  DEFAULT_LOAN,
-  NO_PLANS,
-  countedRecords,
-  normalizeProduct,
-  normalizeStudent,
-  remapStudentDivisions,
-  skippedWeekStarts,
-  sortByOrder,
-  studentPlanAttendance,
-  summarizeAttendance,
-} from './calc'
+import { NO_PLANS, countedRecords, skippedWeekStarts, studentPlanAttendance, summarizeAttendance } from './calc/attendance'
+import { DEFAULT_LOAN } from './calc/inventory'
+import { sortByOrder } from './calc/order'
+import { normalizeProduct } from './calc/products'
+import { normalizeStudent, remapStudentDivisions } from './calc/students'
 
 const byName = (a, b) => (a.fullName || a.name || '').localeCompare(b.fullName || b.name || '')
 const byDate = (a, b) => (a.date || '').localeCompare(b.date || '')
+// Newest first by an ISO string field ('at', 'deletedAt', ...).
+const newestBy = (field) => (a, b) => (b[field] || '').localeCompare(a[field] || '')
 
-// `metadata: true` also reports `pending`: something in the list was changed on
-// this device and has not been uploaded yet (for example with no signal).
-function useCollection(path, { metadata = false } = {}) {
-  const [data, setData] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [pending, setPending] = useState(false)
+// --- Shared listeners ------------------------------------------------------
+// Every hook below reads through one shared Firestore listener per collection
+// or document, however many components ask for it: Dashboard alone used to
+// open three listeners on `sessions` (useStudents, useSessions and
+// useAllAttendance), and Settings three on `products`. Firestore shares the
+// server side of identical queries anyway, so this isn't about reads - it's
+// that each listener copied, sorted and re-rendered every snapshot on its own.
+//
+// A listener stays open for KEEP_OPEN_MS after its last user goes away, so
+// moving between pages that read the same data (Dashboard -> Students) reuses
+// it instead of closing it and opening it again.
+const KEEP_OPEN_MS = 10_000
+const EMPTY = []
+const WAITING = { data: EMPTY, loading: true, error: null, pending: false }
+const stores = new Map()
 
-  useEffect(() => {
-    if (!path) return
-    setLoading(true)
-    const unsubscribe = onSnapshot(
-      collection(db, ...path),
-      { includeMetadataChanges: metadata },
-      (snap) => {
-        // A snapshot that only reports the upload state leaves the documents as they are.
-        if (!metadata || snap.docChanges().length > 0) setData(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
-        setPending(snap.metadata.hasPendingWrites)
-        setLoading(false)
-      },
-      (err) => {
-        setError(err)
-        setLoading(false)
-      }
+// `spec` is plain JSON (it is also the store's key):
+// { doc: [...path] } or { collection: [...path], metadata?, newestBy?, limit? }.
+function openListener(spec, emit) {
+  if (spec.doc) {
+    return onSnapshot(
+      doc(db, ...spec.doc),
+      (snap) => emit(() => ({ data: snap.exists() ? snap.data() : null, loading: false, error: null, pending: false })),
+      (error) => emit(() => ({ data: null, loading: false, error, pending: false }))
     )
-    return unsubscribe
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(path)])
+  }
+  const ref = collection(db, ...spec.collection)
+  const source = spec.limit ? query(ref, orderBy(spec.newestBy, 'desc'), limit(spec.limit)) : ref
+  return onSnapshot(
+    source,
+    // `metadata` also reports `pending`: something in the list was changed on
+    // this device and has not been uploaded yet (for example with no signal).
+    { includeMetadataChanges: !!spec.metadata },
+    (snap) =>
+      emit((previous) => ({
+        // A snapshot that only reports the upload state leaves the documents as they are.
+        data: previous.loading || snap.docChanges().length > 0 ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : previous.data,
+        loading: false,
+        error: null,
+        pending: snap.metadata.hasPendingWrites,
+      })),
+    (error) => emit(() => ({ data: EMPTY, loading: false, error, pending: false }))
+  )
+}
 
-  return { data, loading, error, pending }
+function subscribeToStore(key, onChange) {
+  let store = stores.get(key)
+  if (!store) {
+    store = { snapshot: WAITING, listeners: new Set(), unsubscribe: null, closeTimer: null }
+    stores.set(key, store)
+  }
+  clearTimeout(store.closeTimer)
+  store.listeners.add(onChange)
+  if (!store.unsubscribe) {
+    const opened = store
+    opened.unsubscribe = openListener(JSON.parse(key), (next) => {
+      opened.snapshot = next(opened.snapshot)
+      for (const listener of opened.listeners) listener()
+    })
+  }
+  return () => {
+    store.listeners.delete(onChange)
+    if (store.listeners.size > 0) return
+    store.closeTimer = setTimeout(() => {
+      if (store.listeners.size > 0) return
+      store.unsubscribe()
+      stores.delete(key)
+    }, KEEP_OPEN_MS)
+  }
+}
+
+// `spec` null = nothing to read yet (no team): reports loading, like before.
+function useShared(spec) {
+  const key = spec ? JSON.stringify(spec) : null
+  const subscribe = useCallback((onChange) => (key ? subscribeToStore(key, onChange) : () => {}), [key])
+  const getSnapshot = () => (key ? stores.get(key)?.snapshot ?? WAITING : WAITING)
+  return useSyncExternalStore(subscribe, getSnapshot)
+}
+
+// A whole collection as [{ id, ...data }]. `select` turns the raw list into
+// what the page wants (sorted, normalised); it runs once per snapshot per
+// component, and the result keeps its identity until the data changes.
+function useCollection(path, { metadata = false, select } = {}) {
+  const result = useShared(path ? { collection: path, ...(metadata && { metadata }) } : null)
+  // `select` is a module-level function in every hook below, so the data is the only thing that changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => (select ? select(result.data) : result.data), [result.data])
+  return { ...result, data }
+}
+
+// The newest `max` documents by `field`, newest first - sorted and cut by
+// Firestore, for collections that only grow (the system log).
+function useNewest(path, field, max, select) {
+  const result = useShared(path ? { collection: path, newestBy: field, limit: max } : null)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => (select ? select(result.data) : result.data), [result.data])
+  return { ...result, data }
+}
+
+// One document's data (null when it doesn't exist or can't be read).
+export function useDocument(path) {
+  return useShared(path ? { doc: path } : null)
 }
 
 // Takes the whole team doc (not just its id) for two derived fields:
@@ -113,10 +180,9 @@ export function useStudents(team, { withPlans = true } = {}) {
   return { ...result, data, loading: result.loading || (needAttendance && attendanceLoading) }
 }
 
+const sortTrainings = (list) => sortByOrder(list, byName)
 export function useTrainings(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'trainings'] : null)
-  const data = useMemo(() => sortByOrder(result.data, byName), [result.data])
-  return { ...result, data }
+  return useCollection(teamId ? ['teams', teamId, 'trainings'] : null, { select: sortTrainings })
 }
 
 // Sessions created before attendance moved onto the session doc (no
@@ -126,13 +192,15 @@ export function useTrainings(teamId) {
 const migrationStarted = new Set()
 const migrationFailed = new Set()
 
+// By date - the Attendance page has no way to move a meeting by hand, so the
+// list always follows the calendar (same day: the order they were added).
+const sortSessions = (list) => [...list].sort((a, b) => byDate(a, b) || (a.order ?? 0) - (b.order ?? 0))
+
 export function useSessions(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'sessions'] : null)
-  // By date - the Attendance page has no way to move a meeting by hand, so the
-  // list always follows the calendar (same day: the order they were added).
-  const data = useMemo(() => [...result.data].sort((a, b) => byDate(a, b) || (a.order ?? 0) - (b.order ?? 0)), [result.data])
+  const result = useCollection(teamId ? ['teams', teamId, 'sessions'] : null, { select: sortSessions })
+  const { data } = result
   const [, retick] = useState(0)
-  const unmigrated = useMemo(() => (result.loading ? [] : data.filter((s) => !s.attendanceMigrated)), [result.loading, data])
+  const unmigrated = useMemo(() => (result.loading ? EMPTY : data.filter((s) => !s.attendanceMigrated)), [result.loading, data])
 
   useEffect(() => {
     for (const s of unmigrated) {
@@ -147,7 +215,7 @@ export function useSessions(teamId) {
   }, [teamId, unmigrated])
 
   const pending = unmigrated.some((s) => !migrationFailed.has(`${teamId}/${s.id}`))
-  return { ...result, data, loading: result.loading || pending }
+  return { ...result, loading: result.loading || pending }
 }
 
 export function useCommunityLogs(teamId) {
@@ -155,79 +223,67 @@ export function useCommunityLogs(teamId) {
 }
 
 // Problems reported from the site (see lib/errorReport.js), newest first.
+const sortErrors = (list) => [...list].sort(newestBy('at'))
 export function useErrors(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'errors'] : null)
-  const data = useMemo(() => [...result.data].sort((a, b) => (b.at || '').localeCompare(a.at || '')), [result.data])
-  return { ...result, data }
+  return useCollection(teamId ? ['teams', teamId, 'errors'] : null, { select: sortErrors })
 }
 
 // Recently deleted students, meetings and tasks (see lib/trash.js), newest first.
+const sortTrash = (list) => [...list].sort(newestBy('deletedAt'))
 export function useTrash(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'trash'] : null)
-  const data = useMemo(() => [...result.data].sort((a, b) => (b.deletedAt || '').localeCompare(a.deletedAt || '')), [result.data])
-  return { ...result, data }
+  return useCollection(teamId ? ['teams', teamId, 'trash'] : null, { select: sortTrash })
 }
 
+const sortEvents = (list) => [...list].sort(byDate)
 export function useEvents(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'events'] : null)
-  const data = useMemo(() => [...result.data].sort(byDate), [result.data])
-  return { ...result, data }
+  return useCollection(teamId ? ['teams', teamId, 'events'] : null, { select: sortEvents })
 }
 
 // Inventory and Orders are two views of one products collection - see
 // normalizeProduct in calc.js for why a single shared doc is what makes
 // them unable to drift into duplicate, unlinked entries.
+const normalizeProducts = (list) => list.map(normalizeProduct).sort(byName)
 export function useProducts(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'products'] : null)
-  const data = useMemo(() => result.data.map(normalizeProduct).sort(byName), [result.data])
-  return { ...result, data }
+  return useCollection(teamId ? ['teams', teamId, 'products'] : null, { select: normalizeProducts })
 }
 
 // Pending product requests from the public request-a-product page (see
 // src/pages/RequestOrder.jsx) - same doc shape as a product (plus
 // requestedBy/requestedAt), so normalizeProduct fills in the same defaults.
 export function useOrderRequests(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'orderRequests'] : null)
-  const data = useMemo(() => result.data.map(normalizeProduct).sort(byName), [result.data])
-  return { ...result, data }
+  return useCollection(teamId ? ['teams', teamId, 'orderRequests'] : null, { select: normalizeProducts })
 }
 
 // Logged purchases (see logCart in actions.js) - newest first, so
 // Orders' Bought table and the dashboard's budget section both see the
 // latest one at the top without sorting it themselves.
+const sortPurchases = (list) => [...list].sort((a, b) => byDate(b, a))
 export function usePurchases(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'purchases'] : null)
-  const data = useMemo(() => [...result.data].sort((a, b) => byDate(b, a)), [result.data])
-  return { ...result, data }
+  return useCollection(teamId ? ['teams', teamId, 'purchases'] : null, { select: sortPurchases })
 }
 
-// The system log (see logChange in actions.js) - newest first, so an admin
-// checking in on it sees the latest changes without sorting themselves.
-export function useLog(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'log'] : null)
-  const data = useMemo(() => [...result.data].sort((a, b) => (b.at || '').localeCompare(a.at || '')), [result.data])
-  return { ...result, data }
+// The system log (see logChange in actions.js), newest first. Every write in
+// the app adds an entry, so this is the fastest-growing collection: only the
+// newest `max` are read (SystemLog's "Show more" raises it).
+export const LOG_PAGE_SIZE = 200
+export function useLog(teamId, max = LOG_PAGE_SIZE) {
+  return useNewest(teamId ? ['teams', teamId, 'log'] : null, 'at', max)
 }
 
 // Admin view of every student's systems (see DEFAULT_SYSTEM in calc.js) -
 // `needs` defaults to [] for a doc somehow missing it, same defensive
 // normalization normalizeProduct does for products.
+const normalizeSystems = (list) => list.map((s) => ({ needs: [], ...s }))
 export function useSystems(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'systems'] : null)
-  const data = useMemo(() => result.data.map((s) => ({ needs: [], ...s })), [result.data])
-  return { ...result, data }
+  return useCollection(teamId ? ['teams', teamId, 'systems'] : null, { select: normalizeSystems })
 }
 
 // Loans to and from other teams (see Borrowing.jsx) - newest first by the
 // day they went out. Admin only: firestore.rules grants students nothing
 // here, so this only ever runs through the admin `db`.
+const normalizeLoans = (list) => list.map((l) => ({ ...DEFAULT_LOAN, ...l })).sort(newestBy('lentOn'))
 export function useLoans(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'loans'] : null)
-  const data = useMemo(
-    () => result.data.map((l) => ({ ...DEFAULT_LOAN, ...l })).sort((a, b) => (b.lentOn || '').localeCompare(a.lentOn || '')),
-    [result.data]
-  )
-  return { ...result, data }
+  return useCollection(teamId ? ['teams', teamId, 'loans'] : null, { select: normalizeLoans })
 }
 
 // Re-renders on a fixed cadence - for countdowns that should tick.
@@ -243,86 +299,29 @@ export function useNow(intervalMs) {
 const DEFAULT_COMMUNITY_SETTINGS = { types: [], hoursTarget: 0 }
 
 export function useCommunitySettings(teamId) {
-  const [settings, setSettings] = useState(DEFAULT_COMMUNITY_SETTINGS)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!teamId) return
-    setLoading(true)
-    const unsubscribe = onSnapshot(
-      doc(db, 'teams', teamId, 'settings', 'community'),
-      (snap) => {
-        setSettings(snap.exists() ? { ...DEFAULT_COMMUNITY_SETTINGS, ...snap.data() } : DEFAULT_COMMUNITY_SETTINGS)
-        setLoading(false)
-      },
-      () => {
-        setSettings(DEFAULT_COMMUNITY_SETTINGS)
-        setLoading(false)
-      }
-    )
-    return unsubscribe
-  }, [teamId])
-
+  const { data, loading } = useDocument(teamId ? ['teams', teamId, 'settings', 'community'] : null)
+  const settings = useMemo(() => (data ? { ...DEFAULT_COMMUNITY_SETTINGS, ...data } : DEFAULT_COMMUNITY_SETTINGS), [data])
   return { settings, loading }
 }
 
 // The Competition tab (see lib/matches.js): the team's matches, newest date
 // first within each group by the page, and the three pre-match checklists
 // (the built-in ones until the team edits them).
+const normalizeMatches = (list) => list.map(normalizeMatch)
 export function useMatches(teamId) {
-  const result = useCollection(teamId ? ['teams', teamId, 'matches'] : null, { metadata: true })
-  const data = useMemo(() => result.data.map(normalizeMatch), [result.data])
-  return { ...result, data }
+  return useCollection(teamId ? ['teams', teamId, 'matches'] : null, { metadata: true, select: normalizeMatches })
 }
 
 // The team's Blue Alliance read key. It sits in teams/{id}/private/tba, which
 // only admins can read (students have no rule for it), not under settings.
 export function useTbaKey(teamId) {
-  const [key, setKey] = useState('')
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!teamId) return
-    setLoading(true)
-    const unsubscribe = onSnapshot(
-      doc(db, 'teams', teamId, 'private', 'tba'),
-      (snap) => {
-        setKey(snap.exists() ? snap.data().key || '' : '')
-        setLoading(false)
-      },
-      () => {
-        setKey('')
-        setLoading(false)
-      }
-    )
-    return unsubscribe
-  }, [teamId])
-
-  return { key, loading }
+  const { data, loading } = useDocument(teamId ? ['teams', teamId, 'private', 'tba'] : null)
+  return { key: data?.key || '', loading }
 }
 
 export function useMatchChecklists(teamId) {
-  const [saved, setSaved] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!teamId) return
-    setLoading(true)
-    const unsubscribe = onSnapshot(
-      doc(db, 'teams', teamId, 'settings', 'matchChecklists'),
-      (snap) => {
-        setSaved(snap.exists() ? snap.data() : null)
-        setLoading(false)
-      },
-      () => {
-        setSaved(null)
-        setLoading(false)
-      }
-    )
-    return unsubscribe
-  }, [teamId])
-
-  const templates = useMemo(() => checklistTemplates(saved), [saved])
+  const { data, loading } = useDocument(teamId ? ['teams', teamId, 'settings', 'matchChecklists'] : null)
+  const templates = useMemo(() => checklistTemplates(data), [data])
   return { templates, loading }
 }
 

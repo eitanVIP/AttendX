@@ -104,7 +104,9 @@ a {
    background matches the page so content scrolling behind is fully hidden. */
 .page-toolbar {
   position: sticky;
-  top: var(--header-h, 0px);
+  /* 1px under the header (which is drawn on top), so no sliver of the rows
+     scrolling underneath can show between the two. */
+  top: calc(var(--header-h, 0px) - 1px);
   z-index: 10;
   background: var(--bg);
   padding-bottom: 4px;
@@ -2954,8 +2956,24 @@ th.col-inactive {
     width: 100%;
   }
 
+  /* A page's buttons share rows (wrapping when they don't fit) instead of
+     each taking a full-width row; a lone icon button keeps its own size
+     rather than becoming a wide empty bar. The bottom margin keeps the
+     description under a header (often pulled up with a negative margin
+     for desktop) clear of the last button. */
   .page-header-actions {
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .page-header-actions > :not(.icon-btn) {
+    flex: 1 1 auto;
+  }
+  .page-header-actions button {
+    width: auto;
+  }
+  .page-header-actions .icon-btn {
+    flex: 0 0 auto;
   }
 
   h1 {
@@ -3072,19 +3090,13 @@ th.col-inactive {
     font-size: 16px;
   }
 
-  /* Orders and Inventory: the title, buttons, category chips and search made
-     a frozen bar that ate half the screen. On a phone it scrolls away with the
-     page instead (the products are cards there, so there is no table header
-     that needs the space reserved), and its buttons sit in a compact row. */
-  .page-toolbar.scrolls-on-phone {
+  /* Every page's toolbar (title, buttons, division chips, search): frozen
+     under the header it took a third of a phone screen or more, and rows
+     scrolling under it couldn't be tapped there. On a phone it scrolls away
+     with the page instead; tables then stick their header row right under
+     the app header (Layout.jsx leaves the toolbar out of --sticky-top). */
+  .page-toolbar {
     position: static;
-  }
-  .scrolls-on-phone .page-header-actions {
-    flex-direction: row;
-  }
-  .scrolls-on-phone .page-header-actions button {
-    flex: 1 1 auto;
-    width: auto;
   }
 
   /* Tasks: the view buttons scroll in one row instead of wrapping onto three. */
@@ -3704,6 +3716,17 @@ button.icon-btn-danger:hover:not(:disabled) {
   button.icon-btn {
     min-width: 40px;
     min-height: 40px;
+  }
+  /* The up/down arrows on reorderable rows (Settings) and the show/hide
+     arrows were 17-28px wide: too small to hit reliably with a finger. */
+  .link-btn.move-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  button.disclosure,
+  .reveal-btn {
+    min-width: 36px;
+    min-height: 36px;
   }
 }
 

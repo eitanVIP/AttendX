@@ -1,9 +1,11 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import he from '../locales/he'
-import { dateLocale, getLang, isLang, isTranslatedPath, langDir, setLang, t } from './i18n'
+import { dateLocale, getLang, isLang, isTranslatedPath, langDir, registerDictionary, setLang, t } from './i18n'
+
+beforeAll(() => registerDictionary('he', he))
 
 afterEach(() => setLang('en'))
 

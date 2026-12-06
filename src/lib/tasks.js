@@ -2,7 +2,11 @@ import { t } from './i18n'
 import { taskTitle } from './dataLabels'
 import { addDoc, arrayUnion, collection, deleteDoc, doc, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
-import { computeToBuy, normalizeProduct, todayISO } from './calc'
+import { todayISO } from './calc/dates'
+import { computeToBuy, normalizeProduct } from './calc/products'
+import { DEFAULT_TASK_STATUSES, addDays, daysBetween, dueSoon, statusOf, taskStatuses, toUTC, useTaskData } from './taskData'
+
+export { DEFAULT_TASK_STATUSES, addDays, daysBetween, dueSoon, statusOf, taskStatuses, useTaskData }
 
 // Tasks live at teams/{teamId}/tasks. Admins and task leads (students with
 // `taskLead` on their roster doc) write them; every other student only reads
@@ -18,12 +22,6 @@ import { computeToBuy, normalizeProduct, todayISO } from './calc'
 // teams/{teamId}/settings/tasks as { statuses: [{ id, name, done? }] } (done = counts as finished) - students can
 // already read every settings doc.
 
-export const DEFAULT_TASK_STATUSES = [
-  { id: 'todo', name: 'To do' },
-  { id: 'doing', name: 'Doing' },
-  { id: 'done', name: 'Done', done: true },
-]
-
 export const TASK_PRIORITIES = [
   { id: 'high', name: 'High' },
   { id: 'normal', name: 'Normal' },
@@ -33,16 +31,6 @@ export const TASK_PRIORITIES = [
 export const EMPTY_TASK = { title: '', titleEn: '', description: '', assigneeId: '', startDate: '', dueDate: '', priority: 'normal', statusId: '', division: '', blockedBy: [], checklist: [], repeat: '', blockedReason: '', partIds: [], systemId: '', links: [], project: '' }
 
 const PRIORITY_RANK = { high: 0, normal: 1, low: 2 }
-
-export function taskStatuses(settings) {
-  const list = settings?.statuses
-  return Array.isArray(list) && list.length > 0 ? list : DEFAULT_TASK_STATUSES.map((s) => ({ ...s, name: t(s.name) }))
-}
-
-// A task whose status was deleted (or is unset) shows in the first column.
-export function statusOf(task, statuses) {
-  return statuses.find((s) => s.id === task.statusId) || statuses[0]
-}
 
 // Highest priority first, then the soonest due date (no date last), then oldest.
 export function sortTasks(tasks) {
@@ -92,16 +80,6 @@ export function parseDMY(text) {
   const d = new Date(year, Number(m[2]) - 1, Number(m[1]))
   if (d.getFullYear() !== year || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[1])) return null
   return `${year}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-// Whole-day arithmetic on ISO dates (UTC, so daylight saving can't skew it).
-const toUTC = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)))
-export function daysBetween(fromISO, toISO) {
-  return Math.round((toUTC(toISO) - toUTC(fromISO)) / 86400000)
-}
-export function addDays(iso, days) {
-  const d = new Date(toUTC(iso) + days * 86400000)
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
 }
 
 // "03/11/26 → 05/11/26", "Due 2026-03-05" or "Starts 2026-03-03".
@@ -322,19 +300,6 @@ export function addTaskComment(database, teamId, taskId, text, authorName, actor
   const now = new Date().toISOString()
   const comment = { id: Math.random().toString(36).slice(2, 10), authorName, text, at: now }
   return updateDoc(doc(database, 'teams', teamId, 'tasks', taskId), { comments: arrayUnion(comment), updatedBy: actorId, updatedAt: now })
-}
-
-// A student's unfinished tasks that are overdue or fall (end, or start when
-// there is no end) within the next `days` days, soonest first.
-export function dueSoon(tasks, statuses, studentId, today = todayISO(), days = 7) {
-  const horizon = addDays(today, days)
-  return tasks
-    .filter((t) => t.assigneeId === studentId && !statusOf(t, statuses).done)
-    .filter((t) => {
-      const end = t.dueDate || t.startDate
-      return end && end <= horizon
-    })
-    .sort((a, b) => (a.dueDate || a.startDate).localeCompare(b.dueDate || b.startDate))
 }
 
 // Task requests live at teams/{teamId}/taskRequests: { title, description,
@@ -648,40 +613,3 @@ export function saveTaskStatuses(database, teamId, statuses) {
   return setDoc(doc(database, 'teams', teamId, 'settings', 'tasks'), { statuses }, { merge: true })
 }
 
-// Live tasks plus the status list. `onlyAssigneeId` limits the query to one
-// student's tasks (what a plain student sees), so they don't download the
-// whole team's.
-export function useTaskData(database, teamId, onlyAssigneeId) {
-  const [tasks, setTasks] = useState([])
-  const [settings, setSettings] = useState(null)
-  const [ready, setReady] = useState({ tasks: false, settings: false })
-
-  useEffect(() => {
-    if (!teamId) return
-    const base = collection(database, 'teams', teamId, 'tasks')
-    const source = onlyAssigneeId ? query(base, where('assigneeId', '==', onlyAssigneeId)) : base
-    const mark = (key) => setReady((r) => ({ ...r, [key]: true }))
-    const unsubTasks = onSnapshot(
-      source,
-      (snap) => {
-        setTasks(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
-        mark('tasks')
-      },
-      () => mark('tasks')
-    )
-    const unsubSettings = onSnapshot(
-      doc(database, 'teams', teamId, 'settings', 'tasks'),
-      (snap) => {
-        setSettings(snap.exists() ? snap.data() : null)
-        mark('settings')
-      },
-      () => mark('settings')
-    )
-    return () => {
-      unsubTasks()
-      unsubSettings()
-    }
-  }, [database, teamId, onlyAssigneeId])
-
-  return { tasks, statuses: taskStatuses(settings), loading: !(ready.tasks && ready.settings) }
-}
