@@ -290,7 +290,7 @@ export default function Students() {
                     : undefined
                 }
               >
-                {activityLabel(s)}
+                {t(activityLabel(s))}
               </span>
             ),
           },

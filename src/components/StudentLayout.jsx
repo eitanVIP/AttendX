@@ -56,7 +56,7 @@ export default function StudentLayout() {
     const header = headerRef.current
     if (!header) return
     function measure() {
-      const headerH = header.offsetHeight
+      const headerH = header.getBoundingClientRect().height // exact, see Layout.jsx
       document.documentElement.style.setProperty('--header-h', `${headerH}px`)
       document.documentElement.style.setProperty('--sticky-top', `${headerH}px`)
     }

@@ -80,10 +80,18 @@ export default function Layout() {
     let toolbarObserver = null
     let currentToolbar = null
 
+    // Exact (fractional) heights: offsetHeight rounds, and a header that is
+    // really 64.67px tall left a sliver between it and a toolbar placed at
+    // 65px, where the rows scrolling underneath showed through. On a phone
+    // the toolbar scrolls away with the page (see .page-toolbar in
+    // index.css), so it only counts toward --sticky-top while it is sticky.
     function measure() {
-      const headerH = header.offsetHeight
+      const headerH = header.getBoundingClientRect().height
+      const toolbarSticky = currentToolbar && getComputedStyle(currentToolbar).position === 'sticky'
+      // The toolbar sits 1px up under the header (see .page-toolbar), so it ends 1px sooner too.
+      const toolbarH = toolbarSticky ? currentToolbar.getBoundingClientRect().height - 1 : 0
       document.documentElement.style.setProperty('--header-h', `${headerH}px`)
-      document.documentElement.style.setProperty('--sticky-top', `${headerH + (currentToolbar?.offsetHeight || 0)}px`)
+      document.documentElement.style.setProperty('--sticky-top', `${headerH + toolbarH}px`)
     }
 
     function syncToolbar() {
@@ -100,6 +108,10 @@ export default function Layout() {
 
     const headerObserver = new ResizeObserver(measure)
     headerObserver.observe(header)
+    // Crossing the phone breakpoint turns the toolbar sticky or not without
+    // necessarily changing its size, so the observers above wouldn't notice.
+    const phone = window.matchMedia('(max-width: 640px)')
+    phone.addEventListener('change', measure)
 
     const bodyObserver = new MutationObserver(syncToolbar)
     bodyObserver.observe(document.querySelector('.app-main'), { childList: true, subtree: true })
@@ -107,6 +119,7 @@ export default function Layout() {
 
     return () => {
       headerObserver.disconnect()
+      phone.removeEventListener('change', measure)
       bodyObserver.disconnect()
       toolbarObserver?.disconnect()
     }
