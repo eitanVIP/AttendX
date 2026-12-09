@@ -29,3 +29,18 @@ export function isFirstLoadAfterUpdate(storage = globalThis.localStorage, builtA
     return false
   }
 }
+
+// Whether the live site has a different version from the one this page is
+// running - read from /version.json (written by the build, never from the
+// offline copy). False when it can't tell (no signal, a dev server).
+export async function liveVersionDiffers(fetcher = globalThis.fetch, builtAt = BUILT_AT) {
+  if (!builtAt || !fetcher) return false
+  try {
+    const response = await fetcher('/version.json', { cache: 'no-store' })
+    if (!response.ok) return false
+    const live = (await response.json())?.builtAt
+    return typeof live === 'string' && live !== '' && live !== builtAt
+  } catch {
+    return false
+  }
+}

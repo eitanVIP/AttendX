@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { isFirstLoadAfterUpdate, versionLabel } from './appVersion'
+import { isFirstLoadAfterUpdate, liveVersionDiffers, versionLabel } from './appVersion'
+
+describe('liveVersionDiffers', () => {
+  const live = (builtAt, ok = true) => async () => ({ ok, json: async () => ({ builtAt }) })
+
+  it('offers an update only when the live version is a different one', async () => {
+    expect(await liveVersionDiffers(live('2026-12-06T21:30:00.000Z'), '2026-12-06T21:23:00.000Z')).toBe(true)
+    expect(await liveVersionDiffers(live('2026-12-06T21:23:00.000Z'), '2026-12-06T21:23:00.000Z')).toBe(false)
+  })
+
+  it('stays quiet when it cannot tell', async () => {
+    expect(await liveVersionDiffers(live('x', false), 'y')).toBe(false)
+    expect(
+      await liveVersionDiffers(async () => {
+        throw new Error('offline')
+      }, 'y')
+    ).toBe(false)
+    expect(await liveVersionDiffers(live(undefined), 'y')).toBe(false)
+    expect(await liveVersionDiffers(live('x'), '')).toBe(false)
+  })
+})
 
 const memory = () => {
   const map = new Map()

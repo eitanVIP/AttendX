@@ -11,7 +11,8 @@ import { join, relative } from 'node:path'
 
 // Not saved ahead of time: the screenshots of the guide are big and only
 // needed when that page is opened (they are saved the first time they are seen).
-const SKIP = [/^sw\.js$/, /^guide\//]
+// version.json says which version is live, so it must never come from a saved copy.
+const SKIP = [/^sw\.js$/, /^version\.json$/, /^guide\//]
 
 function listFiles(dir, root = dir) {
   return readdirSync(dir).flatMap((name) => {

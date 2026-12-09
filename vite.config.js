@@ -15,6 +15,20 @@ function currentCommit() {
   }
 }
 
+// One stamp per build: compiled into the app and written to /version.json,
+// which an open app reads to tell whether a newer version is live.
+const BUILT_AT = new Date().toISOString()
+
+function versionFile() {
+  return {
+    name: 'attendx-version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ builtAt: BUILT_AT }) })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // serviceWorkerPlugin: saves the app on the device so it opens with no signal (see scripts/sw.template.js).
@@ -22,9 +36,9 @@ export default defineConfig({
   // Certifications page - it turned `editForm?.scopeDivision` into a memo
   // dependency read as `editForm.scopeDivision`, which throws while editForm is
   // null. `a?.b` is everywhere in this code, so it stays off.
-  plugins: [react(), serviceWorkerPlugin()],
+  plugins: [react(), versionFile(), serviceWorkerPlugin()],
   define: {
-    __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()),
+    __APP_BUILT_AT__: JSON.stringify(BUILT_AT),
     __APP_COMMIT__: JSON.stringify(currentCommit()),
   },
   build: {
