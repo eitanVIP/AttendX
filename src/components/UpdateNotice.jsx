@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { isFirstLoadAfterUpdate, versionLabel } from '../lib/appVersion'
+import { isFirstLoadAfterUpdate, liveVersionDiffers, versionLabel } from '../lib/appVersion'
 import { t } from '../lib/i18n'
 
 // Worked out once per page load (not per render), so the "updated" note shows
@@ -31,9 +31,15 @@ export default function UpdateNotice() {
     if (!sw) return
     // A worker taking over a page it wasn't already controlling is just the
     // first install, not a new version.
+    // And the first open after a deploy loads the new page straight from the
+    // server, then sees the new worker take over a moment later - so the live
+    // version is checked first, and the bar only shows when it really differs.
     const hadWorker = !!sw.controller
     const onChange = () => {
-      if (hadWorker) setNewVersionReady(true)
+      if (!hadWorker) return
+      liveVersionDiffers().then((differs) => {
+        if (differs) setNewVersionReady(true)
+      })
     }
     sw.addEventListener('controllerchange', onChange)
     return () => sw.removeEventListener('controllerchange', onChange)

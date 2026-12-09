@@ -110,8 +110,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
-  // Firebase sign-in helper pages and the worker itself always come from the network.
-  if (url.pathname.startsWith('/__/') || url.pathname === '/sw.js') return
+  // Firebase sign-in helper pages, the worker itself and version.json (which
+  // says which version is live, see UpdateNotice.jsx) always come from the network.
+  if (url.pathname.startsWith('/__/') || url.pathname === '/sw.js' || url.pathname === '/version.json') return
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirstPage(request))
