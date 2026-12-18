@@ -4530,3 +4530,34 @@ select.task-status-pill option {
     border-inline-start: none;
   }
 }
+
+/* "New task for you" at the top of a student page (NewTaskNotice.jsx). */
+.new-task-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--card-bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
+}
+.new-task-bar-icon {
+  font-size: 18px;
+}
+.new-task-bar-text {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--text-h);
+}
+.new-task-bar button {
+  flex: none;
+  width: auto;
+}
+.new-task-bar .link-btn {
+  font-size: 20px;
+  line-height: 1;
+  padding: 0 4px;
+}
