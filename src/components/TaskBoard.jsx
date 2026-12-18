@@ -6,7 +6,8 @@ import TaskProjects from './TaskProjects'
 import TaskTimeline from './TaskTimeline'
 import TaskWeek from './TaskWeek'
 import usePhone from '../lib/usePhone'
-import { TASK_PRIORITIES, checklistProgress, divisionColor, isOverdue, repeatLabel, sortTasks, sortTasksByDate, statusOf, taskDateLabel, waitingOn } from '../lib/tasks'
+import { TASK_PRIORITIES, checklistProgress, divisionColor, isOverdue, repeatLabel, sortTasks, sortTasksByDate, statusColor, statusOf, taskDateLabel, waitingOn } from '../lib/tasks'
+import { avatarColor, initials } from '../lib/avatar'
 import { todayISO } from '../lib/calc'
 import { t } from '../lib/i18n'
 import { dataLabel, taskTitle } from '../lib/dataLabels'
@@ -55,55 +56,129 @@ function QuickAdd({ onAdd }) {
   )
 }
 
-function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting = [], canMove, showStatusSelect, moveOptions, ownId, onRequestDone, onApprove, onReject, onMove, onOpen, today }) {
+// The round badge of who has a task (initials on their own colour), or an
+// empty dashed circle when nobody has it yet.
+export function Avatar({ name, size = 26 }) {
+  if (!name) return <span className="task-avatar task-avatar-empty" style={{ width: size, height: size }} title={t('Unassigned')} aria-label={t('Unassigned')} />
+  return (
+    <span className="task-avatar" style={{ width: size, height: size, background: avatarColor(name), fontSize: size * 0.4 }} title={name}>
+      {initials(name)}
+    </span>
+  )
+}
+
+// A coloured flag for a high or low priority (normal shows none), as in Todoist.
+function PriorityFlag({ priority }) {
+  if (priority !== 'high' && priority !== 'low') return null
+  const label = t(PRIORITY_NAME[priority])
+  return (
+    <svg className={`task-flag task-flag-${priority}`} viewBox="0 0 16 16" width="14" height="14" role="img" aria-label={label}>
+      <title>{label}</title>
+      <path d="M3 1.5v13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M3.8 2.2h8.4l-2 3.3 2 3.3H3.8z" fill="currentColor" />
+    </svg>
+  )
+}
+
+// The date of a task as a small chip: red once it is late, orange on the day.
+function DueChip({ task, overdue, today }) {
+  const when = taskDateLabel(task)
+  if (!when) return null
+  const cls = overdue ? 'task-due task-due-late' : task.dueDate === today ? 'task-due task-due-today' : 'task-due'
+  return (
+    <span className={cls}>
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+        <rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      {when}
+    </span>
+  )
+}
+
+function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting = [], canMove, showStatusSelect, moveOptions, ownId, onRequestDone, onApprove, onReject, onMove, onOpen, onTake, today }) {
   const assignee = students.find((s) => s.id === task.assigneeId)
+  const assigneeName = assignee ? assignee.fullName : task.assigneeId ? t('(removed student)') : ''
+  const status = statusOf(task, statuses)
   const overdue = isOverdue(task, statuses, today)
   const waiting = waitingOn(task, allTasks, statuses)
   const { done: stepsDone, total: steps } = checklistProgress(task)
-  const when = taskDateLabel(task)
+  const comments = (task.comments || []).length
+  const mine = !!ownId && task.assigneeId === ownId
   // A card shows the title, who and when, and only the things that need a
   // look (waiting, blocked, awaiting approval). The rest - description, links,
-  // project, system, repeat, comments - is one click away in the task itself.
+  // project, system, comments - is one click away in the task itself.
   return (
     <div
-      className="card task-card"
+      className={`task-card${status.done ? ' task-card-done' : ''}${mine ? ' task-card-mine' : ''}`}
       draggable={canMove}
       onDragStart={(e) => e.dataTransfer.setData('text/plain', task.id)}
-      title={dataLabel(task.division) || undefined}
-      style={{ padding: 10, marginBottom: 8, cursor: canMove ? 'grab' : 'default', borderInlineStart: `4px solid ${divisionColor(task.division, divisions)}` }}
+      style={{ cursor: canMove ? 'grab' : 'default' }}
     >
-      <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
+      <div className="task-card-title">
+        <PriorityFlag priority={task.priority} />
         {onOpen ? (
-          <button type="button" className="link-btn" style={{ textAlign: 'start', fontWeight: 600, padding: 0 }} onClick={() => onOpen(task)}>
+          <button type="button" className="link-btn" onClick={() => onOpen(task)}>
             {taskTitle(task)}
           </button>
         ) : (
           <strong>{taskTitle(task)}</strong>
         )}
-        {task.priority === 'high' && <span style={{ color: 'var(--danger)', fontSize: 12 }}>{t('High')}</span>}
       </div>
-      <div className="muted" style={{ fontSize: 12, marginTop: 2, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <span>{assignee ? assignee.fullName : task.assigneeId ? t('(removed student)') : t('Unassigned')}</span>
-        {when && <span style={overdue ? { color: 'var(--danger)' } : undefined}>{when}</span>}
-        {steps > 0 && <span title={t('Checklist')}>☑ {stepsDone}/{steps}</span>}
+
+      {(waiting.length > 0 || partsWaiting.length > 0 || (task.blockedReason && status.blocked) || task.doneRequested) && (
+        <div className="task-card-alerts">
+          {waiting.length > 0 && <div className="task-alert">🔒 {t('Waiting on {names}', { names: waiting.map((w) => taskTitle(w)).join(', ') })}</div>}
+          {partsWaiting.length > 0 && (
+            <div className="task-alert">
+              🛒 {t('Waiting for parts:')} {partsWaiting.map((p) => p.name).join(', ')}
+            </div>
+          )}
+          {task.blockedReason && status.blocked && <div className="task-alert">⛔ {task.blockedReason}</div>}
+          {task.doneRequested && <div className="task-alert task-alert-warn">✋ {t('Awaiting approval')}</div>}
+        </div>
+      )}
+
+      {steps > 0 && (
+        <div className="task-progress" title={t('Checklist')}>
+          <div className="task-progress-bar">
+            <span style={{ width: `${Math.round((stepsDone / steps) * 100)}%` }} />
+          </div>
+          <span>
+            {stepsDone}/{steps}
+          </span>
+        </div>
+      )}
+
+      <div className="task-card-foot">
+        <div className="task-card-meta">
+          <DueChip task={task} overdue={overdue} today={today} />
+          {task.division && (
+            <span className="task-tag" style={{ '--tag': divisionColor(task.division, divisions) }}>
+              {dataLabel(task.division)}
+            </span>
+          )}
+          {task.repeat && (
+            <span className="task-meta-icon" title={repeatLabel(task)}>
+              🔁
+            </span>
+          )}
+          {comments > 0 && (
+            <span className="task-meta-icon" title={t('Comments')}>
+              💬 {comments}
+            </span>
+          )}
+        </div>
+        <Avatar name={assigneeName} />
       </div>
-      {waiting.length > 0 && (
-        <div style={{ fontSize: 12, color: 'var(--danger)' }}>🔒 {t('Waiting on {names}', { names: waiting.map((w) => taskTitle(w)).join(', ') })}</div>
-      )}
-      {partsWaiting.length > 0 && (
-        <div style={{ fontSize: 12, color: 'var(--danger)' }}>🛒 {t('Waiting for parts:')} {partsWaiting.map((p) => p.name).join(', ')}</div>
-      )}
-      {task.blockedReason && statusOf(task, statuses).blocked && (
-        <div style={{ fontSize: 12, color: 'var(--danger)' }}>⛔ {task.blockedReason}</div>
-      )}
-      {task.doneRequested && <div style={{ fontSize: 12, color: 'var(--warn-text)' }}>✋ {t('Awaiting approval')}</div>}
+
       {canMove && showStatusSelect && (
         <select
-          value={statusOf(task, statuses).id}
+          value={status.id}
           onChange={(e) => onMove(task, e.target.value)}
           aria-label={t('Status of {title}', { title: taskTitle(task) })}
           className="task-status-select"
-          style={{ marginTop: 6, fontSize: 12, padding: '3px 6px' }}
+          style={{ '--status': statusColor(status, statuses) }}
         >
           {moveOptions.map((s) => (
             <option key={s.id} value={s.id}>
@@ -113,24 +188,28 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
         </select>
       )}
       {task.doneRequested && onApprove && (
-        <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-          <button type="button" onClick={() => onApprove(task)} style={{ fontSize: 12, padding: '3px 8px' }}>
+        <div className="task-card-actions">
+          <button type="button" onClick={() => onApprove(task)}>
             {t('Approve done')}
           </button>
-          <button type="button" className="secondary" onClick={() => onReject(task)} style={{ fontSize: 12, padding: '3px 8px' }}>
+          <button type="button" className="secondary" onClick={() => onReject(task)}>
             {t('Send back')}
           </button>
         </div>
       )}
-      {ownId && task.assigneeId === ownId && !onApprove && !statusOf(task, statuses).done && (
-        <button
-          type="button"
-          className={task.doneRequested ? 'secondary' : ''}
-          onClick={() => onRequestDone(task, !task.doneRequested)}
-          style={{ marginTop: 6, fontSize: 12, padding: '3px 8px' }}
-        >
-          {task.doneRequested ? t('Cancel finish request') : t('Request done')}
-        </button>
+      {mine && !onApprove && !status.done && (
+        <div className="task-card-actions">
+          <button type="button" className={task.doneRequested ? 'secondary' : ''} onClick={() => onRequestDone(task, !task.doneRequested)}>
+            {task.doneRequested ? t('Cancel finish request') : t('Request done')}
+          </button>
+        </div>
+      )}
+      {onTake && !task.assigneeId && !status.done && (
+        <div className="task-card-actions">
+          <button type="button" className="task-take-btn" onClick={() => onTake(task)}>
+            {t('✋ Take this task')}
+          </button>
+        </div>
       )}
     </div>
   )
@@ -139,7 +218,7 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
 // One column per status (drag a card to another to change its status, or use
 // the select on it) or a plain list. `canMove` is who may change a status;
 // `onOpen` is set only for people who may edit the task's details.
-export default function TaskBoard({ tasks, allTasks = tasks, statuses, students, divisions = [], weekStartsOn = 0, view, canMove, onMove, onOpen, onSchedule, onAssign, ownId, onRequestDone, onApprove, onReject, onQuickAdd, partsFor = () => [] }) {
+export default function TaskBoard({ tasks, allTasks = tasks, statuses, students, divisions = [], weekStartsOn = 0, view, canMove, onMove, onOpen, onSchedule, onAssign, ownId, onRequestDone, onApprove, onReject, onQuickAdd, onTake, partsFor = () => [] }) {
   const [overStatus, setOverStatus] = useState(null)
   const [overUnassign, setOverUnassign] = useState(false)
   const phone = usePhone()
@@ -222,8 +301,8 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
     return (
       <>
       {legend}
-      <div className="card phone-cards-wrap" style={{ overflowX: 'auto' }}>
-        <table className="phone-cards" style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <div className="card phone-cards-wrap task-list-wrap" style={{ overflowX: 'auto' }}>
+        <table className="phone-cards task-list" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ textAlign: 'start' }}>
               <th>{t('Task')}</th>
@@ -235,12 +314,23 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
             </tr>
           </thead>
           <tbody>
-            {sortTasksByDate(tasks).map((task) => {
+            {statuses.flatMap((group) => {
+              const rows = sortTasksByDate(tasks).filter((x) => statusOf(x, statuses).id === group.id)
+              if (rows.length === 0) return []
+              const color = statusColor(group, statuses)
+              return [
+                <tr key={'g-' + group.id} className="task-group-row" style={{ '--status': color }}>
+                  <td colSpan={6}>
+                    <span className="task-group-name">{group.name}</span> <span className="task-column-count">{rows.length}</span>
+                  </td>
+                </tr>,
+                ...rows.map((task) => {
               const assignee = students.find((s) => s.id === task.assigneeId)
               const overdue = isOverdue(task, statuses, today)
+              const status = statusOf(task, statuses)
               return (
-                <tr key={task.id}>
-                  <td>
+                <tr key={task.id} className="task-row" style={{ '--status': color }}>
+                  <td className="task-row-title">
                     {onOpen ? (
                       <button type="button" className="link-btn" style={{ padding: 0 }} onClick={() => onOpen(task)}>
                         {taskTitle(task)}
@@ -258,14 +348,25 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
                       <div style={{ fontSize: 12, color: 'var(--danger)' }}>🛒 {t('Waiting for parts:')} {partsFor(task).map((p) => p.name).join(', ')}</div>
                     )}
                   </td>
-                  <td data-label={t('Assignee')}>{assignee ? assignee.fullName : task.assigneeId ? t('(removed student)') : '—'}</td>
-                  <td data-label={t('Status')}>
+                  <td data-label={t('Assignee')}>
+                    <span className="task-owner">
+                      <Avatar name={assignee ? assignee.fullName : task.assigneeId ? t('(removed student)') : ''} size={24} />
+                      <span>{assignee ? assignee.fullName : task.assigneeId ? t('(removed student)') : ''}</span>
+                    </span>
+                    {onTake && !task.assigneeId && !status.done && (
+                      <button type="button" className="task-take-btn task-take-inline" onClick={() => onTake(task)}>
+                        {t('✋ Take this task')}
+                      </button>
+                    )}
+                  </td>
+                  <td data-label={t('Status')} className="task-status-cell">
                     {canMoveTask(task) ? (
                       <select
-                        value={statusOf(task, statuses).id}
+                        value={status.id}
                         onChange={(e) => onMove(task, e.target.value)}
                         aria-label={t('Status of {title}', { title: taskTitle(task) })}
-                        style={{ fontSize: 13, padding: '3px 6px' }}
+                        className="task-status-pill"
+                        style={{ '--status': statusColor(status, statuses) }}
                       >
                         {moveOptions.map((s) => (
                           <option key={s.id} value={s.id}>
@@ -274,14 +375,28 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
                         ))}
                       </select>
                     ) : (
-                      statusOf(task, statuses).name
+                      <span className="task-status-pill" style={{ '--status': statusColor(status, statuses) }}>
+                        {status.name}
+                      </span>
                     )}
                   </td>
-                  <td data-label={t('Division')}>{dataLabel(task.division) || '—'}</td>
-                  <td data-label={t('Priority')}>{t(PRIORITY_NAME[task.priority] || 'Normal')}</td>
-                  <td data-label={t('Dates')} style={overdue ? { color: 'var(--danger)' } : undefined}>{taskDateLabel(task) || '—'}</td>
+                  <td data-label={t('Division')}>
+                    {task.division ? (
+                      <span className="task-tag" style={{ '--tag': divisionColor(task.division, divisions) }}>
+                        {dataLabel(task.division)}
+                      </span>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td data-label={t('Priority')}>
+                    <span className={`task-priority task-priority-${task.priority || 'normal'}`}>{t(PRIORITY_NAME[task.priority] || 'Normal')}</span>
+                  </td>
+                  <td data-label={t('Dates')}>{taskDateLabel(task) ? <DueChip task={task} overdue={overdue} today={today} /> : '—'}</td>
                 </tr>
               )
+            }),
+              ]
             })}
             {tasks.length === 0 && (
               <tr>
@@ -310,13 +425,14 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
         <div className="task-status-tabs" role="tablist" aria-label={t('Status')}>
           {statuses.map((s) => (
             <button key={s.id} type="button" role="tab" aria-selected={s.id === active.id} className={s.id === active.id ? 'chip active' : 'chip'} onClick={() => setPhoneStatus(s.id)}>
+              <span className="task-status-dot" style={{ background: statusColor(s, statuses) }} />
               {s.name} <span className="task-status-count">{inStatus(s).length}</span>
             </button>
           ))}
         </div>
         <div className="task-phone-column">
           {column.map((t) => (
-            <TaskCard key={t.id} task={t} students={students} statuses={statuses} divisions={divisions} allTasks={allTasks} partsWaiting={partsFor(t)} canMove={canMoveTask(t)} showStatusSelect={phone} moveOptions={moveOptions} ownId={ownId} onRequestDone={onRequestDone} onApprove={onApprove} onReject={onReject} onMove={onMove} onOpen={onOpen} today={today} />
+            <TaskCard key={t.id} task={t} students={students} statuses={statuses} divisions={divisions} allTasks={allTasks} partsWaiting={partsFor(t)} canMove={canMoveTask(t)} showStatusSelect={phone} moveOptions={moveOptions} ownId={ownId} onRequestDone={onRequestDone} onApprove={onApprove} onReject={onReject} onMove={onMove} onOpen={onOpen} onTake={onTake} today={today} />
           ))}
           {column.length === 0 && <div className="muted task-phone-empty">{t('Nothing in {name}.', { name: active.name })}</div>}
           {onQuickAdd && <QuickAdd onAdd={(title) => onQuickAdd(title, active.id)} />}
@@ -329,7 +445,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
     <>
     {legend}
     {unassignZone}
-    <div className="task-columns" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', overflowX: 'auto', paddingBottom: 8 }}>
+    <div className="task-columns">
       {statuses.map((status) => {
         const column = sorted.filter((t) => statusOf(t, statuses).id === status.id)
         return (
@@ -348,21 +464,17 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
                   }
                 : undefined
             }
-            style={{
-              flex: '1 0 220px',
-              minWidth: 220,
-              padding: 8,
-              borderRadius: 10,
-              background: overStatus === status.id ? 'var(--accent-soft)' : 'var(--accent-faint)',
-            }}
+            style={{ '--status': statusColor(status, statuses) }}
+            data-over={overStatus === status.id || undefined}
           >
-            <div style={{ fontWeight: 600, marginBottom: 8 }}>
-              {status.name} <span className="muted">{column.length}</span>
+            <div className="task-column-head">
+              <span className="task-column-name">{status.name}</span>
+              <span className="task-column-count">{column.length}</span>
             </div>
             {column.map((t) => (
-              <TaskCard key={t.id} task={t} students={students} statuses={statuses} divisions={divisions} allTasks={allTasks} partsWaiting={partsFor(t)} canMove={canMoveTask(t)} showStatusSelect={phone} moveOptions={moveOptions} ownId={ownId} onRequestDone={onRequestDone} onApprove={onApprove} onReject={onReject} onMove={onMove} onOpen={onOpen} today={today} />
+              <TaskCard key={t.id} task={t} students={students} statuses={statuses} divisions={divisions} allTasks={allTasks} partsWaiting={partsFor(t)} canMove={canMoveTask(t)} showStatusSelect={phone} moveOptions={moveOptions} ownId={ownId} onRequestDone={onRequestDone} onApprove={onApprove} onReject={onReject} onMove={onMove} onOpen={onOpen} onTake={onTake} today={today} />
             ))}
-            {column.length === 0 && <div className="muted" style={{ fontSize: 13 }}>{t('Nothing here')}</div>}
+            {column.length === 0 && <div className="task-column-empty">{t('Nothing here')}</div>}
             {onQuickAdd && <QuickAdd onAdd={(title) => onQuickAdd(title, status.id)} />}
           </div>
         )

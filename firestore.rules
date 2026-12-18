@@ -174,8 +174,8 @@ service cloud.firestore {
       allow read: if hasStudentAccess(teamId);
     }
 
-    // Tasks: every verified student can read them (the My Tasks page asks
-    // only for the signed-in student's own), but only a task lead can write -
+    // Tasks: every verified student can read them (the Tasks page shows all,
+    // filtered to the student's own at first), but only a task lead can write -
     // the claimed `updatedBy` must be a student with taskLead set. Same
     // no-per-student-identity limit as everywhere else here: this checks the
     // claimed lead exists, not who is typing. Students can't delete tasks.
@@ -198,6 +198,22 @@ service cloud.firestore {
         && request.resource.data.updatedBy == resource.data.assigneeId
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['statusId', 'doneRequested', 'checklist', 'comments', 'history', 'blockedReason', 'updatedBy', 'updatedAt']);
+
+      // Taking a task: any student on the roster may make themself the
+      // assignee of a task nobody has. Letting go: an assignee may set their
+      // own task back to nobody. Nothing else about the task changes.
+      allow update: if hasStudentAccess(teamId)
+        && request.resource.data.updatedBy is string
+        && request.resource.data.updatedBy.size() > 0
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['assigneeId', 'history', 'updatedBy', 'updatedAt'])
+        && (
+          (resource.data.get('assigneeId', '') == ''
+            && request.resource.data.assigneeId == request.resource.data.updatedBy
+            && exists(/databases/$(database)/documents/teams/$(teamId)/students/$(request.resource.data.updatedBy)))
+          || (resource.data.get('assigneeId', '') == request.resource.data.updatedBy
+            && request.resource.data.assigneeId == '')
+        );
     }
 
     // Task requests: any verified student can propose a task (it starts
