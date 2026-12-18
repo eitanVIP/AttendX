@@ -186,4 +186,7 @@ export default {
   "This is your task": "המשימה הזו שלך",
   "{name} is on this task": "{name} אחראי/ת על המשימה",
   "Nobody has taken this task yet": "אף אחד עוד לא לקח את המשימה",
+  // NewTaskNotice.jsx
+  "New task for you: \"{title}\"": "משימה חדשה בשבילך: \"{title}\"",
+  "{n} new tasks for you": "{n} משימות חדשות בשבילך",
 }

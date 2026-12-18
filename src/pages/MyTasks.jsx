@@ -14,6 +14,7 @@ import BlockedPrompt from '../components/BlockedPrompt'
 import SendBackPrompt from '../components/SendBackPrompt'
 import { EMPTY_TASK, addTaskComment as rawAddTaskComment, becameDone, completionFields, decideTaskRequest as rawDecideTaskRequest, submitTaskRequest as rawSubmitTaskRequest, firstDoneStatus, isBlockedStatus, moveBlockedReason, moveTask as rawMoveTask, prerequisiteCandidates, scheduleBlockedReason, spawnNextOccurrence, statusOf, taskDateLabel, useTaskData, historyUnion, describeChange, useProductList, useSystemList, useTaskRequests, waitingOn, waitingParts, writeTask as rawWriteTask, isOldDone, duplicateOf, projectNames } from '../lib/tasks'
 import DueSoon from '../components/DueSoon'
+import { markTasksSeen } from '../lib/newTasks'
 import TaskDetailPanel from '../components/TaskDetailPanel'
 
 // A StudentLayout tab. Every student sees every task (their own at first -
@@ -290,6 +291,8 @@ export default function MyTasks() {
   // Any student can take a task nobody has, and let go of one of their own
   // (see the matching rule in firestore.rules).
   function takeTask(task, skipUndo = false) {
+    // Not "new" to them - they just took it (see NewTaskNotice).
+    markTasksSeen(verified.teamId, studentId, [task.id])
     writeTask(communityDb, verified.teamId, task.id, { assigneeId: studentId, history: historyUnion(student.fullName, 'Took this task') }, studentId)
     logStudentChange(verified.teamId, 'task', 'update', `Took task "${task.title}"`, student.fullName)
     if (!skipUndo) offerUndo(t('You took "{title}"', { title: taskTitle(task) }), () => letGo({ ...task, assigneeId: studentId }, true))
