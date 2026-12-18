@@ -16,7 +16,8 @@ import { EMPTY_TASK, addTaskComment as rawAddTaskComment, becameDone, completion
 import DueSoon from '../components/DueSoon'
 import TaskDetailPanel from '../components/TaskDetailPanel'
 
-// A StudentLayout tab. Students only watch their own tasks; a task lead
+// A StudentLayout tab. Every student sees every task (their own at first -
+// "My tasks"), and can take a task nobody has yet; a task lead
 // (taskLead on their roster doc, set by an admin on the Students page) sees
 // every task and can create, edit and move them. The database check behind
 // that is only "the claimed updater is a task lead" - there's no per-student
@@ -25,9 +26,11 @@ export default function MyTasks() {
   const { verified, studentId, student } = useStudentAuth()
   const isLead = !!student?.taskLead
   const { tasks: allTasks, statuses, loading } = useTaskData(communityDb, verified.teamId, null)
-  const tasks = useMemo(() => (isLead ? allTasks : allTasks.filter((t) => t.assigneeId === studentId)), [allTasks, isLead, studentId])
+  const tasks = allTasks
+  const myTasks = useMemo(() => allTasks.filter((t) => t.assigneeId === studentId), [allTasks, studentId])
   const [view, setView] = useState('board')
-  const [mineOnly, setMineOnly] = useState(false)
+  // A plain student opens on their own tasks; "All tasks" shows the team's.
+  const [mineOnly, setMineOnly] = useState(!isLead)
   const [formError, setFormError] = useState('')
   const [notice, setNotice] = useState('')
   // A write the database refuses (say a lead who was just made a plain
@@ -70,12 +73,12 @@ export default function MyTasks() {
   const shown = useMemo(
     () =>
       tasks
-        .filter((t) => !(isLead && mineOnly) || t.assigneeId === studentId)
+        .filter((t) => !mineOnly || t.assigneeId === studentId)
         .filter((t) => division === 'all' || (division === 'none' ? !t.division : t.division === division))
         .filter((t) => system === 'all' || (system === 'none' ? !t.systemId : t.systemId === system))
         .filter((t) => project === 'all' || (project === 'none' ? !t.project : t.project === project))
         .filter((t) => view === 'stats' || showOld || !isOldDone(t, statuses)),
-    [tasks, isLead, mineOnly, studentId, division, system, project, view, showOld, statuses]
+    [tasks, mineOnly, studentId, division, system, project, view, showOld, statuses]
   )
   const projectList = projectNames(tasks)
   const hiddenOld = tasks.filter((t) => isOldDone(t, statuses)).length
@@ -284,6 +287,20 @@ export default function MyTasks() {
     if (!skipUndo) offerUndo(t(assigneeId ? 'Assigned "{title}"' : 'Unassigned "{title}"', { title: task.title }), () => handleAssign({ ...task, assigneeId }, task.assigneeId || '', true))
   }
 
+  // Any student can take a task nobody has, and let go of one of their own
+  // (see the matching rule in firestore.rules).
+  function takeTask(task, skipUndo = false) {
+    writeTask(communityDb, verified.teamId, task.id, { assigneeId: studentId, history: historyUnion(student.fullName, 'Took this task') }, studentId)
+    logStudentChange(verified.teamId, 'task', 'update', `Took task "${task.title}"`, student.fullName)
+    if (!skipUndo) offerUndo(t('You took "{title}"', { title: taskTitle(task) }), () => letGo({ ...task, assigneeId: studentId }, true))
+  }
+
+  function letGo(task, skipUndo = false) {
+    writeTask(communityDb, verified.teamId, task.id, { assigneeId: '', history: historyUnion(student.fullName, 'Let go of this task') }, studentId)
+    logStudentChange(verified.teamId, 'task', 'update', `Let go of task "${task.title}"`, student.fullName)
+    if (!skipUndo) offerUndo(t('You let go of "{title}"', { title: taskTitle(task) }), () => takeTask({ ...task, assigneeId: '' }, true))
+  }
+
   function handleSchedule(task, startDate, dueDate, skipUndo = false) {
     const reason = scheduleBlockedReason(task, startDate, dueDate, allTasks, statuses)
     if (reason) {
@@ -302,7 +319,7 @@ export default function MyTasks() {
   return (
     <div className="page">
       <div className="page-header">
-        <h2>{isLead ? t('Tasks') : t('My tasks')}</h2>
+        <h2>{t('Tasks')}</h2>
         <div className="page-header-actions">
           {isLead && (
             <button type="button" onClick={startNew}>
@@ -312,7 +329,7 @@ export default function MyTasks() {
         </div>
       </div>
 
-      <CompletionCelebration tasks={tasks} statuses={statuses} />
+      <CompletionCelebration tasks={isLead ? allTasks : myTasks} statuses={statuses} />
       <UndoBar undo={undo} onClose={() => setUndo(null)} />
       <SendBackPrompt task={sendBackTask} onClose={() => setSendBackTask(null)} onSubmit={(note) => sendBack(sendBackTask, note)} />
       <BlockedPrompt ask={blockedAsk} onClose={() => setBlockedAsk(null)} onSubmit={(why) => { handleMove(blockedAsk.task, blockedAsk.statusId, { reason: why }); setBlockedAsk(null) }} />
@@ -324,12 +341,14 @@ export default function MyTasks() {
       <DueSoon tasks={allTasks} statuses={statuses} studentId={studentId} />
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        {isLead && (
-          <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />
-            {t('Only mine')}
-          </label>
-        )}
+        <div className="seg-toggle" role="group" aria-label={t('Whose tasks')}>
+          <button type="button" className={mineOnly ? 'active' : ''} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>
+            {t('My tasks')} <span className="seg-count">{myTasks.length}</span>
+          </button>
+          <button type="button" className={!mineOnly ? 'active' : ''} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>
+            {t('All tasks')} <span className="seg-count">{allTasks.length}</span>
+          </button>
+        </div>
         {divisions.length > 0 && (
           <select value={division} onChange={(e) => setDivision(e.target.value)} aria-label={t('Filter by division')}>
             <option value="all">{t('All divisions')}</option>
@@ -378,8 +397,15 @@ export default function MyTasks() {
         <p style={{ color: 'var(--warn-text)' }}>{t('✋ {n} task(s) waiting for approval', { n: tasks.filter((x) => x.doneRequested && !statusOf(x, statuses).done).length })}</p>
       )}
 
-      {!isLead && tasks.length === 0 ? (
-        <p className="muted">{t('No tasks assigned to you.')}</p>
+      {mineOnly && myTasks.length === 0 ? (
+        <div className="empty-state">
+          <p>{t('No tasks assigned to you.')}</p>
+          {allTasks.length > 0 && (
+            <button type="button" className="secondary" onClick={() => setMineOnly(false)}>
+              {t('See all tasks and take one')}
+            </button>
+          )}
+        </div>
       ) : (
         <TaskBoard
           tasks={shown}
@@ -401,12 +427,17 @@ export default function MyTasks() {
           onOpen={isLead ? startEdit : (t) => setDetailId(t.id)}
           onSchedule={isLead ? handleSchedule : undefined}
           onAssign={isLead ? handleAssign : undefined}
+          onTake={takeTask}
         />
       )}
 
       {!isLead && detailId && allTasks.some((t) => t.id === detailId) && (
         <TaskDetailPanel
           open
+          mine={allTasks.find((t) => t.id === detailId).assigneeId === studentId}
+          assigneeName={verified.students.find((s) => s.id === allTasks.find((t) => t.id === detailId).assigneeId)?.fullName || ''}
+          onTake={() => takeTask(allTasks.find((t) => t.id === detailId))}
+          onLetGo={() => letGo(allTasks.find((t) => t.id === detailId))}
           onClose={() => setDetailId(null)}
           task={allTasks.find((t) => t.id === detailId)}
           statuses={statuses}

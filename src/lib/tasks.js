@@ -4,9 +4,9 @@ import { addDoc, arrayUnion, collection, deleteDoc, doc, onSnapshot, query, setD
 import { useEffect, useState } from 'react'
 import { todayISO } from './calc/dates'
 import { computeToBuy, normalizeProduct } from './calc/products'
-import { DEFAULT_TASK_STATUSES, addDays, daysBetween, dueSoon, statusOf, taskStatuses, toUTC, useTaskData } from './taskData'
+import { DEFAULT_TASK_STATUSES, addDays, daysBetween, dueSoon, statusColor, statusOf, taskStatuses, toUTC, useTaskData } from './taskData'
 
-export { DEFAULT_TASK_STATUSES, addDays, daysBetween, dueSoon, statusOf, taskStatuses, useTaskData }
+export { DEFAULT_TASK_STATUSES, addDays, daysBetween, dueSoon, statusColor, statusOf, taskStatuses, useTaskData }
 
 // Tasks live at teams/{teamId}/tasks. Admins and task leads (students with
 // `taskLead` on their roster doc) write them; every other student only reads

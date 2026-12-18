@@ -4,12 +4,14 @@ import TaskHistory from './TaskHistory'
 import { linkLabel, taskDateLabel, taskLinks } from '../lib/tasks'
 import { dateLocale, t } from '../lib/i18n'
 import { dataLabel, taskTitle } from '../lib/dataLabels'
+import { avatarColor, initials } from '../lib/avatar'
 
-// What an assignee who isn't a task lead sees when they open their own task:
-// read-only details, plus the things they may do - move it between the
-// unfinished statuses, tick the checklist, comment, and ask for it to be
-// marked done (a lead or admin approves that).
-export default function TaskDetailPanel({ open, onClose, task, statuses, currentStatusId, onMove, onToggleItem, onAddComment, onRequestDone }) {
+// What a student who isn't a task lead sees when they open a task. On their
+// own (`mine`): read-only details, plus the things they may do - move it
+// between the unfinished statuses, tick the checklist, comment, ask for it to
+// be marked done (a lead or admin approves that) or let go of it. On anyone
+// else's: the details only, and a way to take it if nobody has it.
+export default function TaskDetailPanel({ open, onClose, task, statuses, currentStatusId, onMove, onToggleItem, onAddComment, onRequestDone, mine = true, assigneeName = '', onTake, onLetGo }) {
   const [comment, setComment] = useState('')
   if (!task) return null
   const options = statuses.filter((s) => !s.done)
@@ -38,7 +40,17 @@ export default function TaskDetailPanel({ open, onClose, task, statuses, current
           ))}
         </p>
       )}
-      {!finished && (
+      <p className="task-owner-line">
+        {task.assigneeId ? (
+          <>
+            <span className="avatar-chip" aria-hidden="true" style={{ background: avatarColor(assigneeName) }}>{initials(assigneeName)}</span>
+            {mine ? t('This is your task') : t('{name} is on this task', { name: assigneeName || t('(removed student)') })}
+          </>
+        ) : (
+          <span className="muted">{t('Nobody has taken this task yet')}</span>
+        )}
+      </p>
+      {mine && !finished && (
         <label>
           {t('Status')}
           <select value={currentStatusId} onChange={(e) => onMove(e.target.value)}>
@@ -57,7 +69,7 @@ export default function TaskDetailPanel({ open, onClose, task, statuses, current
           </div>
           {checklist.map((item) => (
             <label key={item.id} style={{ display: 'flex', flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              <input type="checkbox" style={{ width: 'auto' }} checked={item.done} onChange={() => onToggleItem(item.id)} />
+              <input type="checkbox" style={{ width: 'auto' }} checked={item.done} disabled={!mine} onChange={() => onToggleItem(item.id)} />
               <span style={{ textDecoration: item.done ? 'line-through' : 'none' }}>{item.text}</span>
             </label>
           ))}
@@ -75,16 +87,21 @@ export default function TaskDetailPanel({ open, onClose, task, statuses, current
             </div>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
+        {mine && <div style={{ display: 'flex', gap: 6 }}>
           <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t('Write a comment')} style={{ flex: 1 }} />
           <button type="button" className="secondary" onClick={post}>
             {t('Post')}
           </button>
-        </div>
+        </div>}
       </div>
       <TaskHistory history={task.history || []} />
       <div className="form-actions">
-        {!finished &&
+        {!task.assigneeId && !finished && onTake && (
+          <button type="button" onClick={onTake}>
+            {t('✋ Take this task')}
+          </button>
+        )}
+        {mine && !finished &&
           (task.doneRequested ? (
             <button type="button" className="secondary" onClick={() => onRequestDone(false)}>
               {t('Cancel finish request')}
@@ -94,11 +111,16 @@ export default function TaskDetailPanel({ open, onClose, task, statuses, current
               {t('Request done')}
             </button>
           ))}
+        {mine && !finished && !task.doneRequested && onLetGo && (
+          <button type="button" className="secondary" onClick={onLetGo}>
+            {t('Let go of this task')}
+          </button>
+        )}
         <button type="button" className="secondary" onClick={onClose}>
           {t('Close')}
         </button>
       </div>
-      {task.doneRequested && !finished && <p className="muted">{t('Waiting for a task lead or admin to approve this as done.')}</p>}
+      {mine && task.doneRequested && !finished && <p className="muted">{t('Waiting for a task lead or admin to approve this as done.')}</p>}
     </FormPanel>
   )
 }
