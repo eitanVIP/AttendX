@@ -31,6 +31,7 @@ const PurchaseLog = lazyPage(() => import('./pages/PurchaseLog'))
 const Systems = lazyPage(() => import('./pages/Systems'))
 const Tasks = lazyPage(() => import('./pages/Tasks'))
 const Competition = lazyPage(() => import('./pages/Competition'))
+const Batteries = lazyPage(() => import('./pages/Batteries'))
 const Settings = lazyPage(() => import('./pages/settings/Settings'))
 const SystemLog = lazyPage(() => import('./pages/SystemLog'))
 const StudentLogin = lazyPage(() => import('./pages/StudentLogin'))
@@ -106,6 +107,7 @@ export default function App() {
                 <Route path="/sessions" element={<Sessions />} />
                 <Route path="/tasks" element={<Tasks />} />
                 <Route path="/competition" element={<Competition />} />
+                <Route path="/batteries" element={<Batteries />} />
                 <Route path="/inventory" element={<Inventory />} />
                 <Route path="/borrowing" element={<Borrowing />} />
                 <Route path="/orders" element={<Orders />} />

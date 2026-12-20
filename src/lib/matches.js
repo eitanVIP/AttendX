@@ -78,6 +78,7 @@ export function emptyMatch(ourTeam = '', date = '') {
     red: [String(ourTeam), '', ''],
     blue: ['', '', ''],
     battery: '',
+    batteryId: '',
     result: { red: '', blue: '' },
     performance: { rating: 0, notes: '', points: '' },
     checks: { mechanical: [], electrical: [], software: [] },
@@ -191,11 +192,6 @@ export function splitMatches(matches) {
   const upcoming = matches.filter((m) => !matchPlayed(m)).sort((a, b) => key(a).localeCompare(key(b)))
   const played = matches.filter(matchPlayed).sort((a, b) => key(b).localeCompare(key(a)))
   return { upcoming, played }
-}
-
-// Names of the batteries used so far (for the suggestions in the battery box).
-export function usedBatteries(matches) {
-  return [...new Set(matches.map((m) => String(m.battery || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
 }
 
 // The events the matches are from, the most recent one first, with how many
