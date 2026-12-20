@@ -71,7 +71,7 @@ export const ADMIN_GUIDE = [
       {
         heading: 'Finding your way around',
         body: [
-          'The top bar has: Dashboard, Students, Attendance, Tasks, Competition, Progress (Trainings, Certifications and Community hours), Parts (Inventory, Orders, Borrowing and Systems), Settings and Guide.',
+          'The top bar has: Dashboard, Students, Attendance, Tasks, Competition, Batteries, Progress (Trainings, Certifications and Community hours), Parts (Inventory, Orders, Borrowing and Systems), Settings and Guide.',
           'Most pages are a table or a set of cards with the add button at the top. Each row ends with a few small symbols for what you can do with it - see "What the symbols mean" below.',
         ],
         keywords: 'menu navigation top bar pages tabs',
@@ -426,6 +426,17 @@ export const ADMIN_GUIDE = [
           '"Back to the built-in lists" puts the original items back. The Competition tab is for admins only for now - students do not see it.',
         ],
         keywords: 'edit checklists items add remove reset built-in',
+      },
+      {
+        heading: 'Tracking the batteries',
+        steps: [
+          'Open the Batteries tab: one card per battery. Press the dashed "+" card to add one, with the label written on it (like B7) and its season (like 2026). The same number can be used again every season; the newest season is open and older seasons fold away below it.',
+          'Test the battery with the CTRE Battery Beak, then press the "+" on its card and copy what the Beak shows: V0 (voltage with no load), V2 (voltage under load 2) and the internal resistance, typed in ohms exactly as the Beak shows it (0.010 is 10 mΩ). V1 and Charge are optional. The Beak works the resistance out itself, so there is no need to measure the current.',
+          'The colour of the card says what the battery is for: green is ready for competition (up to 15 mΩ), yellow for practice (over 15 and up to 20 mΩ), red for isolated testing only (over 20 mΩ). The ring shows its last resistance and the line below it the last readings.',
+          'Tap the number of a battery to see all its readings, edit it, retire it or delete it. A retired battery keeps its readings and moves to "Retired". Test a battery that is fully charged and has rested for a while, so the numbers can be compared from one test to the next.',
+        ],
+        tips: ['The Batteries tab is for admins only for now - students do not see it.'],
+        keywords: 'battery batteries voltage current amps internal resistance milliohm tester log reading health retire',
       },
     ],
   },

@@ -11,7 +11,7 @@ import useSyncStatus from '../lib/useSyncStatus'
 import { useEvents, useMatchChecklists, useMatches, useTbaKey } from '../lib/firestore-hooks'
 import { deleteMatch, importTbaMatches, restoreFromTrash } from '../lib/actions'
 import { explainTbaError, loadTbaSchedule, planTbaImport } from '../lib/tba'
-import { batteryStats, checklistReport, checklistState, matchCsv, matchSeasons, matchesInSeason, matchOutcome, OTHER_SEASON, newMatchDefaults, ourScores, seasonSummary, splitMatches, usedBatteries, warningLines } from '../lib/matches'
+import { batteryStats, checklistReport, checklistState, matchCsv, matchSeasons, matchesInSeason, matchOutcome, OTHER_SEASON, newMatchDefaults, ourScores, seasonSummary, splitMatches, warningLines } from '../lib/matches'
 import { downloadCSV } from '../lib/csv'
 import { formatDate, todayISO } from '../lib/calc'
 import { MATCH_SECTIONS, SECTION_LABELS } from '../lib/matches'
@@ -101,7 +101,6 @@ export default function Competition() {
   const filterEvent = seasons.some((s) => s.year === filterYear && s.events.some((e) => e.event === pick.event)) ? pick.event : ''
   const shown = useMemo(() => matchesInSeason(matches, filterYear, filterEvent), [matches, filterYear, filterEvent])
   const { upcoming, played } = useMemo(() => splitMatches(shown), [shown])
-  const batteries = useMemo(() => usedBatteries(matches), [matches])
   const summary = useMemo(() => seasonSummary(shown), [shown])
   const batteryRows = useMemo(() => batteryStats(shown), [shown])
 
@@ -414,7 +413,7 @@ export default function Competition() {
       )}
 
       <TbaImportPanel key={`tba-${tba.key}`} open={tba.open} onClose={() => setTba((p) => ({ ...p, open: false }))} matches={matches} savedKey={tbaKey} />
-      <MatchPanel key={panel.key} open={panel.open} onClose={closePanel} match={panel.match} defaults={panel.defaults} events={events} templates={templates} batteries={batteries} matches={matches} />
+      <MatchPanel key={panel.key} open={panel.open} onClose={closePanel} match={panel.match} defaults={panel.defaults} events={events} templates={templates} matches={matches} />
     </div>
   )
 }

@@ -16,6 +16,7 @@ const links = [
   { to: '/sessions', label: 'Attendance' },
   { to: '/tasks', label: 'Tasks' },
   { to: '/competition', label: 'Competition' },
+  { to: '/batteries', label: 'Batteries' },
   {
     label: 'Parts',
     children: [

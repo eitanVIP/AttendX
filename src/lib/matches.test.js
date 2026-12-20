@@ -27,7 +27,6 @@ import {
   splitMatches,
   suggestLabel,
   switchAlliance,
-  usedBatteries,
   batteryStats,
 } from './matches'
 
@@ -156,10 +155,6 @@ describe('lists', () => {
     const { upcoming, played } = splitMatches([a, b, c, d])
     expect(upcoming.map((m) => m.id)).toEqual(['b', 'a'])
     expect(played.map((m) => m.id)).toEqual(['d', 'c'])
-  })
-
-  it('suggests the batteries used before, once each', () => {
-    expect(usedBatteries([{ battery: 'B2' }, { battery: 'B10' }, { battery: ' B2 ' }, { battery: '' }, {}])).toEqual(['B2', 'B10'])
   })
 
   it('fills in a stored match that is missing fields', () => {
