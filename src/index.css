@@ -4117,6 +4117,248 @@ ul.tba-list li {
   }
 }
 
+/* Batteries (pages/Batteries.jsx): one card per battery, no words - the colour
+   says it: green = competition ready, yellow = practice ready, red = testing only. */
+.bat-season {
+  margin: 12px 0 0;
+}
+
+.bat-season-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+summary.bat-season-name {
+  cursor: pointer;
+}
+
+.bat-rack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 8px 0 18px;
+}
+
+.bat-card {
+  --bat-color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--bat-color);
+  border-radius: 10px;
+}
+
+.bat-card.bat-competition,
+.bat-ring.bat-competition,
+.bat-dot.bat-competition {
+  --bat-color: #22c55e;
+}
+
+.bat-card.bat-practice,
+.bat-ring.bat-practice,
+.bat-dot.bat-practice {
+  --bat-color: #eab308;
+}
+
+.bat-card.bat-testing,
+.bat-ring.bat-testing,
+.bat-dot.bat-testing {
+  --bat-color: var(--danger);
+}
+
+.bat-card.bat-retired {
+  opacity: 0.55;
+}
+
+button.bat-card-name {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  color: var(--text-h);
+  border: none;
+  border-radius: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bat-ring {
+  --bat-color: var(--muted);
+  position: relative;
+  width: 100px;
+  height: 100px;
+}
+
+.bat-ring svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bat-ring-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 9;
+}
+
+.bat-ring-fill {
+  fill: none;
+  stroke: var(--bat-color);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.bat-ring-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--text-h);
+}
+
+.bat-ring-text strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bat-ring-text span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.bat-volts {
+  display: flex;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bat-graph {
+  width: 100%;
+  overflow: visible;
+}
+
+.bat-graph polyline {
+  fill: none;
+  stroke: var(--text-h);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.bat-graph line {
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.55;
+}
+
+.bat-limit-practice {
+  stroke: #eab308;
+}
+
+.bat-limit-testing {
+  stroke: var(--danger);
+}
+
+.bat-graph-empty {
+  border-bottom: 1px dashed var(--border);
+}
+
+button.bat-log {
+  width: 100%;
+  padding: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+button.bat-card.bat-add {
+  justify-content: center;
+  min-height: 150px;
+  background: transparent;
+  color: var(--muted);
+  border: 2px dashed var(--border);
+  font-size: 34px;
+  font-weight: 400;
+}
+
+.bat-dot {
+  --bat-color: var(--muted);
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bat-color);
+  flex: none;
+}
+
+.bat-dot-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bat-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bat-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.bat-inputs label {
+  display: grid;
+  gap: 2px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.bat-inputs input {
+  width: 100%;
+  font-size: 26px;
+  font-weight: 700;
+  text-align: center;
+  padding: 10px 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bat-extra {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.bat-extra label {
+  display: grid;
+  gap: 2px;
+}
+
+@media (max-width: 520px) {
+  .bat-rack {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .bat-inputs input {
+    font-size: 22px;
+  }
+}
+
 /* ---- Tasks: a Monday / Todoist look --------------------------------------
    Coloured status columns and groups (statusColor in lib/taskData.js sets
    --status), cards with a flag, a date chip, a checklist bar and the

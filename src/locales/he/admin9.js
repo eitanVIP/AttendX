@@ -43,7 +43,6 @@ export default {
   'Keep checking': 'להמשיך לבדוק',
   '✓ Approved and saved.': '✓ אושר ונשמר.',
   'Battery used': 'הסוללה שהייתה בשימוש',
-  '(number or name)': '(מספר או שם)',
   'Final score from The Blue Alliance: red {red}, blue {blue}.': 'הניקוד הסופי מ-The Blue Alliance: אדום {red}, כחול {blue}.',
   'Not played yet - the final score arrives from The Blue Alliance by itself.': 'עדיין לא שוחק - הניקוד הסופי מגיע מ-The Blue Alliance לבד.',
   'We won': 'ניצחנו',

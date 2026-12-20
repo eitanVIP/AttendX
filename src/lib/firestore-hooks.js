@@ -3,6 +3,7 @@ import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/fir
 import { db } from '../firebase'
 import { migrateSessionAttendance } from './actions/sessions'
 import { attendanceRecords } from './attendanceRecords'
+import { bySeasonThenLabel } from './batteries'
 import { checklistTemplates, normalizeMatch } from './matches'
 import { NO_PLANS, countedRecords, skippedWeekStarts, studentPlanAttendance, summarizeAttendance } from './calc/attendance'
 import { DEFAULT_LOAN } from './calc/inventory'
@@ -292,6 +293,16 @@ export function useSystems(teamId) {
 const normalizeLoans = (list) => list.map((l) => ({ ...DEFAULT_LOAN, ...l })).sort(newestBy('lentOn'))
 export function useLoans(teamId) {
   return useCollection(teamId ? ['teams', teamId, 'loans'] : null, { select: normalizeLoans })
+}
+
+// Batteries and their logged readings (see Batteries.jsx). Admin only: the
+// rules give students nothing under these two collections.
+const sortBatteries = (list) => list.slice().sort((a, b) => bySeasonThenLabel(a, b))
+export function useBatteries(teamId) {
+  return useCollection(teamId ? ['teams', teamId, 'batteries'] : null, { select: sortBatteries })
+}
+export function useBatteryReadings(teamId) {
+  return useCollection(teamId ? ['teams', teamId, 'batteryReadings'] : null)
 }
 
 // Re-renders on a fixed cadence - for countdowns that should tick.

@@ -3,6 +3,8 @@ import FormPanel from './FormPanel'
 import TeamNumberInput from './TeamNumberInput'
 import { useAuth } from '../context/AuthContext'
 import { addMatch, updateMatch } from '../lib/actions'
+import { useBatteries } from '../lib/firestore-hooks'
+import { batteryName } from '../lib/batteries'
 import {
   SECTION_LABELS,
   approvalWarningCount,
@@ -24,7 +26,7 @@ import { t } from '../lib/i18n'
 // with a warning while they are not complete, the OK button that records an
 // approval - with what was left unticked - the battery, and afterwards the
 // result and how we did. `match` is a stored match, or null for a new one.
-export default function MatchPanel({ open, onClose, match, defaults, events, templates, batteries, matches }) {
+export default function MatchPanel({ open, onClose, match, defaults, events, templates, matches }) {
   const { team, user } = useAuth()
   const ourTeam = String(team?.id || '')
   const [form, setForm] = useState(() => (match ? normalizeMatch(match) : defaults || emptyMatch(ourTeam, '')))
@@ -51,6 +53,16 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
   // edits in a row never overwrite each other.
   const set = (changes) => setForm((current) => ({ ...current, ...(typeof changes === 'function' ? changes(current) : changes) }))
 
+  // The battery is picked from the Batteries tab. A match saved before that
+  // (a name typed by hand) keeps its name and shows it as an extra choice.
+  const { data: teamBatteries } = useBatteries(team?.id)
+  const batteryChoices = teamBatteries.filter((b) => !b.retired || b.id === form.batteryId)
+  const pickedBattery = teamBatteries.find((b) => b.id === form.batteryId)
+  const typedBattery = !pickedBattery && form.battery.trim() ? form.battery.trim() : ''
+  const pickBattery = (value) => {
+    const chosen = teamBatteries.find((b) => b.id === value)
+    set(chosen ? { batteryId: chosen.id, battery: batteryName(chosen, true) } : value === '' ? { batteryId: '', battery: '' } : {})
+  }
   const setTeam = (color, index, value) => set((c) => ({ [color]: c[color].map((n, i) => (i === index ? value : n)) }))
   const toggleCheck = (section, itemId) =>
     set((c) => {
@@ -67,6 +79,7 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
     red: state.red.map((n) => n.trim()),
     blue: state.blue.map((n) => n.trim()),
     battery: state.battery.trim(),
+    batteryId: state.batteryId || '',
     result: { red: state.result.red === '' ? '' : Number(state.result.red), blue: state.result.blue === '' ? '' : Number(state.result.blue) },
     performance: {
       rating: Number(state.performance.rating) || 0,
@@ -260,13 +273,16 @@ export default function MatchPanel({ open, onClose, match, defaults, events, tem
 
       <div className="form-grid" style={{ marginTop: 12 }}>
         <label className="span-2">
-          {t('Battery used')} <span className="muted">{t('(number or name)')}</span>
-          <input value={form.battery} list="match-batteries" onChange={(e) => set({ battery: e.target.value })} />
-          <datalist id="match-batteries">
-            {batteries.map((b) => (
-              <option key={b} value={b} />
+          {t('Battery used')}
+          <select value={pickedBattery ? pickedBattery.id : typedBattery ? 'typed' : ''} onChange={(e) => pickBattery(e.target.value)}>
+            <option value="">-</option>
+            {typedBattery && <option value="typed">{typedBattery}</option>}
+            {batteryChoices.map((b) => (
+              <option key={b.id} value={b.id}>
+                {batteryName(b, true)}
+              </option>
             ))}
-          </datalist>
+          </select>
         </label>
       </div>
       {sameBattery && (
