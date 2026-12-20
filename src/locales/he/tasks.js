@@ -175,4 +175,18 @@ export default {
   "Add a step and press Enter": "הוסיפו צעד ולחצו Enter",
   "Waits for (can't start until these are finished)": "ממתינה להשלמת (לא יכולה להתחיל עד שאלה יסתיימו)",
   "Duplicate": "שכפול",
+  // Seeing every task and taking one (MyTasks.jsx, TaskBoard.jsx, TaskDetailPanel.jsx).
+  "Whose tasks": "של מי המשימות",
+  "All tasks": "כל המשימות",
+  "See all tasks and take one": "הצגת כל המשימות ולקיחת משימה",
+  "You took \"{title}\"": "לקחת את \"{title}\"",
+  "You let go of \"{title}\"": "שחררת את \"{title}\"",
+  "✋ Take this task": "✋ אני לוקח/ת את המשימה",
+  "Let go of this task": "שחרור המשימה",
+  "This is your task": "המשימה הזו שלך",
+  "{name} is on this task": "{name} אחראי/ת על המשימה",
+  "Nobody has taken this task yet": "אף אחד עוד לא לקח את המשימה",
+  // NewTaskNotice.jsx
+  "New task for you: \"{title}\"": "משימה חדשה בשבילך: \"{title}\"",
+  "{n} new tasks for you": "{n} משימות חדשות בשבילך",
 }

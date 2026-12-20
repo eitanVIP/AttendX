@@ -4357,4 +4357,448 @@ button.bat-card.bat-add {
   .bat-inputs input {
     font-size: 22px;
   }
+
+/* ---- Tasks: a Monday / Todoist look --------------------------------------
+   Coloured status columns and groups (statusColor in lib/taskData.js sets
+   --status), cards with a flag, a date chip, a checklist bar and the
+   assignee's round badge (TaskBoard.jsx). */
+.task-columns {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.task-column {
+  flex: 1 0 240px;
+  min-width: 240px;
+  padding: 0 8px 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--status) 6%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--status) 18%, var(--border));
+  border-top: 4px solid var(--status);
+  transition: background 0.15s;
+}
+.task-column[data-over] {
+  background: color-mix(in srgb, var(--status) 16%, var(--bg));
+}
+.task-column-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 4px 8px;
+}
+.task-column-name {
+  font-weight: 700;
+  color: var(--text-h);
+  font-size: 14px;
+}
+.task-column-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+  background: var(--status, var(--muted));
+}
+.task-column-empty {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  padding: 14px 6px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.task-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s;
+}
+.task-card:hover {
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.1);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+.task-card-mine {
+  border-inline-start: 3px solid var(--accent);
+}
+.task-card-done .task-card-title .link-btn,
+.task-card-done .task-card-title strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.task-card-title {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.task-card-title .link-btn,
+.task-card-title strong {
+  text-align: start;
+  font-weight: 600;
+  padding: 0;
+  color: var(--text-h);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.task-card-title .link-btn:hover {
+  color: var(--accent);
+}
+.task-flag {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.task-flag-high {
+  color: #dc2626;
+}
+.task-flag-low {
+  color: #3b82f6;
+}
+.task-card-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 6px;
+}
+.task-alert {
+  font-size: 12px;
+  color: var(--danger);
+  background: var(--danger-faint);
+  border-radius: 6px;
+  padding: 3px 7px;
+}
+.task-alert-warn {
+  color: var(--warn-text);
+  background: var(--warn-bg);
+}
+.task-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.task-progress-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.task-progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #16a34a;
+}
+.task-card-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.task-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.task-meta-icon {
+  font-size: 12px;
+  color: var(--muted);
+}
+.task-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--muted) 10%, transparent);
+  white-space: nowrap;
+}
+.task-due-today {
+  color: #c2410c;
+  background: color-mix(in srgb, #f97316 14%, transparent);
+}
+.task-due-late {
+  color: var(--danger);
+  background: var(--danger-faint);
+  font-weight: 600;
+}
+.task-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--tag) 75%, var(--text-h));
+  background: color-mix(in srgb, var(--tag) 15%, transparent);
+  white-space: nowrap;
+}
+.task-tag::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tag);
+}
+.task-avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: white;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 2px var(--card-bg);
+}
+.task-avatar-empty {
+  background: transparent;
+  border: 1.5px dashed var(--muted);
+  box-shadow: none;
+}
+.task-card-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.task-card-actions button {
+  font-size: 12px;
+  padding: 4px 10px;
+}
+.task-take-btn {
+  background: transparent;
+  color: var(--accent);
+  border: 1.5px dashed var(--accent);
+  font-weight: 600;
+}
+.task-take-btn:hover {
+  background: var(--accent-soft);
+}
+.task-take-inline {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  padding: 3px 8px;
+}
+.task-status-select {
+  margin-top: 8px;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+  color: white;
+  background-color: var(--status);
+  border-color: var(--status);
+}
+
+/* List view: rows grouped by status, each group headed in its colour. */
+.task-list th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.task-list td {
+  vertical-align: middle;
+}
+.task-group-row td {
+  padding-top: 16px;
+  border-bottom: 2px solid var(--status);
+}
+.task-group-name {
+  font-weight: 700;
+  color: var(--status);
+  font-size: 15px;
+}
+.task-row-title {
+  border-inline-start: 4px solid var(--status);
+}
+.task-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.task-status-pill {
+  display: inline-block;
+  min-width: 110px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: white;
+  background-color: var(--status);
+  border: 1px solid var(--status);
+  border-radius: 6px;
+  padding: 4px 10px;
+  width: auto;
+}
+select.task-status-pill option {
+  color: var(--text);
+  background: var(--card-bg);
+}
+.task-priority {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.task-priority-high {
+  color: #b91c1c;
+  background: color-mix(in srgb, #dc2626 13%, transparent);
+}
+.task-priority-normal {
+  color: var(--muted);
+}
+.task-priority-low {
+  color: #1d4ed8;
+  background: color-mix(in srgb, #3b82f6 12%, transparent);
+}
+
+/* View buttons and "My tasks / All tasks" as segmented controls. */
+.seg-toggle {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+}
+.seg-toggle > button {
+  background: transparent;
+  color: var(--text);
+  border: none;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.seg-toggle > button.active {
+  background: var(--card-bg);
+  color: var(--text-h);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+.seg-count {
+  margin-inline-start: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.task-views > button {
+  border-radius: 8px;
+}
+.task-views > button.secondary {
+  border-color: transparent;
+  background: transparent;
+}
+.task-views > button.secondary:hover {
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+}
+
+.task-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 28px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+}
+.empty-state button {
+  width: auto;
+}
+
+.task-owner-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.avatar-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .task-column {
+    padding: 0 8px 8px;
+  }
+  .seg-toggle {
+    flex: 1 1 100%;
+  }
+  .seg-toggle > button {
+    flex: 1 1 0;
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+  .task-group-row td {
+    border-bottom: none;
+    border-inline-start: 4px solid var(--status);
+    padding: 10px 10px 4px;
+  }
+  .task-row-title {
+    border-inline-start: none;
+  }
+}
+
+/* "New task for you" at the top of a student page (NewTaskNotice.jsx). */
+.new-task-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--card-bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
+}
+.new-task-bar-icon {
+  font-size: 18px;
+}
+.new-task-bar-text {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--text-h);
+}
+.new-task-bar button {
+  flex: none;
+  width: auto;
+}
+.new-task-bar .link-btn {
+  font-size: 20px;
+  line-height: 1;
+  padding: 0 4px;
 }

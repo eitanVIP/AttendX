@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  statusColor,
   DEFAULT_TASK_STATUSES,
   addDays,
   becameDone,
@@ -461,5 +462,17 @@ describe('This week - sorting open tasks into a plan', () => {
       [today, ['started']],
       ['2026-06-12', ['soon']],
     ])
+  })
+})
+
+describe('statusColor', () => {
+  const list = [{ id: 'todo' }, { id: 'doing' }, { id: 'stuck', blocked: true }, { id: 'review' }, { id: 'done', done: true }]
+  it('colours statuses the way Monday does', () => {
+    expect(statusColor(list[0], list)).toBe('#9ca3af')
+    expect(statusColor(list[1], list)).toBe('#f59e0b')
+    expect(statusColor(list[2], list)).toBe('#dc2626')
+    expect(statusColor(list[3], list)).toBe('#8b5cf6')
+    expect(statusColor(list[4], list)).toBe('#16a34a')
+    expect(statusColor(undefined, list)).toBe('#9ca3af')
   })
 })

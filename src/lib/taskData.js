@@ -19,6 +19,20 @@ export function taskStatuses(settings) {
   return Array.isArray(list) && list.length > 0 ? list : DEFAULT_TASK_STATUSES.map((s) => ({ ...s, name: t(s.name) }))
 }
 
+// The colour of a status on the board and in the list, like Monday's status
+// labels: grey for the first ("not started"), green for a finished one, red
+// for a blocked one, and the in-between ones orange, purple, blue in turn.
+const MIDDLE_COLORS = ['#f59e0b', '#8b5cf6', '#0ea5e9', '#ec4899']
+export function statusColor(status, statuses) {
+  if (!status) return '#9ca3af'
+  if (status.done) return '#16a34a'
+  if (status.blocked) return '#dc2626'
+  const index = statuses.findIndex((s) => s.id === status.id)
+  if (index <= 0) return '#9ca3af'
+  const middle = statuses.slice(1, index).filter((s) => !s.done && !s.blocked).length
+  return MIDDLE_COLORS[middle % MIDDLE_COLORS.length]
+}
+
 // A task whose status was deleted (or is unset) shows in the first column.
 export function statusOf(task, statuses) {
   return statuses.find((s) => s.id === task.statusId) || statuses[0]

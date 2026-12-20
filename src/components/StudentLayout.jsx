@@ -8,6 +8,7 @@ import { COMMIT, versionLabel } from '../lib/appVersion'
 import { communityDb } from '../firebase'
 import { dueSoon, useTaskData } from '../lib/taskData'
 import { todayISO } from '../lib/calc/dates'
+import NewTaskNotice from './NewTaskNotice'
 
 const links = [
   { to: '/log-hours', label: 'Community Hours' },
@@ -33,7 +34,7 @@ export default function StudentLayout() {
 
   // A badge on the Tasks tab: this student's own unfinished tasks that are
   // overdue or due within 3 days. Only their own tasks are read.
-  const { tasks: ownTasks, statuses: taskStatuses } = useTaskData(communityDb, studentId ? verified?.teamId : null, studentId)
+  const { tasks: ownTasks, statuses: taskStatuses, loading: tasksLoading } = useTaskData(communityDb, studentId ? verified?.teamId : null, studentId)
   const dueTasks = studentId ? dueSoon(ownTasks, taskStatuses, studentId, todayISO(), 3) : []
   const anyOverdue = dueTasks.some((t) => (t.dueDate || t.startDate) < todayISO())
   const badge = (to) =>
@@ -146,6 +147,7 @@ export default function StudentLayout() {
       </div>
 
       <main className="app-main">
+        {studentId && verified?.teamId && <NewTaskNotice teamId={verified.teamId} studentId={studentId} tasks={ownTasks} statuses={taskStatuses} loading={tasksLoading} />}
         <Outlet />
       </main>
     </div>
