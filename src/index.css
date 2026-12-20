@@ -4357,6 +4357,7 @@ button.bat-card.bat-add {
   .bat-inputs input {
     font-size: 22px;
   }
+}
 
 /* ---- Tasks: a Monday / Todoist look --------------------------------------
    Coloured status columns and groups (statusColor in lib/taskData.js sets
