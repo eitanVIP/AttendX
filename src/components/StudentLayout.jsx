@@ -15,6 +15,7 @@ const links = [
   { to: '/request-order', label: 'Request Order' },
   { to: '/my-systems', label: 'My Systems' },
   { to: '/my-tasks', label: 'Tasks' },
+  { to: '/my-batteries', label: 'Batteries' },
   { to: '/my-profile', label: 'My Profile' },
   { to: '/streaks', label: 'Streaks' },
   { to: '/help', label: 'Guide' },

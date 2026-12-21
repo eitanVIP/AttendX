@@ -72,7 +72,7 @@ export const dateLocale = () => (current === 'he' ? 'he-IL' : 'en')
 // page can be added to the app first and listed when it is ready.
 const TRANSLATED_PATHS = [
   // Student side
-  '/student-login', '/log-hours', '/request-order', '/my-systems', '/my-tasks', '/help', '/my-profile', '/streaks',
+  '/student-login', '/log-hours', '/request-order', '/my-systems', '/my-tasks', '/my-batteries', '/help', '/my-profile', '/streaks',
   // Admin side
   '/', '/login', '/teams', '/students', '/trainings', '/certifications', '/community', '/sessions', '/tasks', '/competition', '/batteries', '/inventory', '/borrowing', '/orders', '/systems', '/guide', '/settings', '/quota-exceeded',
 ]
