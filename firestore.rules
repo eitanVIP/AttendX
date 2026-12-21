@@ -239,6 +239,31 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedBy', 'decidedAt', 'declineReason']);
     }
 
+
+    // The Batteries tab for students: they can read every battery and reading
+    // and ADD a battery or a reading - never edit or delete one (those stay
+    // with admins through the catch-all above). Same limit as the rest of the
+    // student access: the team's student code is the only real boundary, there
+    // is no per-student identity to check a write against, so this only checks
+    // the shape of what is added. A battery always starts in use, and a reading
+    // must point at a battery that exists.
+    match /teams/{teamId}/batteries/{batteryId} {
+      allow read: if hasStudentAccess(teamId);
+      allow create: if hasStudentAccess(teamId)
+        && request.resource.data.keys().hasOnly(['label', 'season', 'notes', 'retired', 'createdAt'])
+        && request.resource.data.label is string
+        && request.resource.data.label.size() > 0
+        && request.resource.data.label.size() <= 40
+        && request.resource.data.retired == false;
+    }
+    match /teams/{teamId}/batteryReadings/{readingId} {
+      allow read: if hasStudentAccess(teamId);
+      allow create: if hasStudentAccess(teamId)
+        && request.resource.data.keys().hasOnly(['batteryId', 'date', 'v0', 'v1', 'v2', 'resistance', 'charge', 'at', 'by'])
+        && request.resource.data.batteryId is string
+        && request.resource.data.batteryId.size() > 0
+        && exists(/databases/$(database)/documents/teams/$(teamId)/batteries/$(request.resource.data.batteryId));
+    }
     // The system log (see logChange in actions.js): admins write to it
     // through the catch-all above, but a student's own actions (logging
     // hours, requesting a product, managing a system - see logStudentChange
