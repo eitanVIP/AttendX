@@ -435,7 +435,7 @@ export const ADMIN_GUIDE = [
           'The colour of the card says what the battery is for: green is ready for competition (up to 15 mΩ), yellow for practice (over 15 and up to 20 mΩ), red for isolated testing only (over 20 mΩ). The ring shows its last resistance and the line below it the last readings.',
           'Tap the number of a battery to see all its readings, edit it, retire it or delete it. A retired battery keeps its readings and moves to "Retired". Test a battery that is fully charged and has rested for a while, so the numbers can be compared from one test to the next.',
         ],
-        tips: ['The Batteries tab is for admins only for now - students do not see it.'],
+        tips: ['Students see the same tab in their own menu: they can add batteries and readings, but only admins can edit, retire or delete.'],
         keywords: 'battery batteries voltage current amps internal resistance milliohm tester log reading health retire',
       },
     ],
@@ -736,6 +736,23 @@ export const STUDENT_GUIDE = [
         heading: 'My Systems',
         body: ['Plan the parts your robot system uses. The page shows live availability that accounts for what everyone else has claimed. Use {pencil} to change a system and {trash} to delete one.'],
         keywords: 'systems parts claim availability',
+      },
+    ],
+  },
+  {
+    id: 'batteries',
+    title: 'Batteries',
+    intro: 'Which battery is ready for what.',
+    topics: [
+      {
+        heading: 'Logging a battery test',
+        steps: [
+          'Open Batteries: one card per battery. The colour says what it is for: green is ready for competition, yellow for practice, red for isolated testing only.',
+          'Test the battery with the CTRE Battery Beak, then press the "+" on its card and copy what the Beak shows: V0, V2 and the resistance in ohms exactly as shown (0.010 is 10 mΩ). V1 and Charge are optional.',
+          'A battery that is not on the page yet? Press the dashed "+" card, type the label written on it (like B7) and its season (like 2026).',
+        ],
+        tips: ['You can add batteries and readings but not change or delete them. If something was logged wrong, tell a mentor.'],
+        keywords: 'battery batteries beak resistance voltage test competition practice',
       },
     ],
   },
