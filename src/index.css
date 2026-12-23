@@ -164,6 +164,16 @@ a {
   align-self: flex-start;
 }
 
+.moved-link {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
 .brand-logo-link {
   display: inline-flex;
   flex-shrink: 0;

@@ -74,3 +74,28 @@ jobs:
         env:
           FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
         run: npx --yes firebase-tools@15.34.0 deploy --only hosting,firestore --project "$FIREBASE_PROJECT_ID" --non-interactive
+
+  # The team's own Firebase project (attendx-3211). Needs no repository secrets:
+  # its settings are in .env.team, and the two names below are not keys. Google
+  # only accepts them from this repository's main branch.
+  deploy-team:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build:team
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/391516406910/locations/global/workloadIdentityPools/github/providers/attendx
+          service_account: github-deploy@attendx-3211.iam.gserviceaccount.com
+
+      - name: Deploy hosting, Firestore rules and indexes
+        run: npx --yes firebase-tools@15.34.0 deploy --only hosting,firestore --project attendx-3211 --non-interactive

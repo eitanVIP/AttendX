@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import Moved from './pages/Moved.jsx'
 import { loadLang, savedLang } from './lib/i18n'
 import { reloadForNewVersion } from './lib/lazyPage'
 
@@ -29,14 +30,17 @@ window.addEventListener('vite:preloadError', (event) => {
   if (reloadForNewVersion()) event.preventDefault()
 })
 
+// Set only in the old site's build once the team has switched to the new one.
+const movedTo = import.meta.env.VITE_MOVED_TO
+
 // The saved language's dictionary first (a no-op for English), so the first
 // screen already shows in it. If it can't load, the app opens in English.
-loadLang(savedLang())
+loadLang(movedTo ? 'he' : savedLang())
   .catch(() => {})
   .finally(() => {
     createRoot(document.getElementById('root')).render(
       <StrictMode>
-        <App />
+        {movedTo ? <Moved url={movedTo} /> : <App />}
       </StrictMode>,
     )
   })
