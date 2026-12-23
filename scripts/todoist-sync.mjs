@@ -10,11 +10,21 @@ import { initializeApp, cert } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { docId, planSync } from './lib/todoist-plan.mjs'
 import { parseIcs } from './lib/ics.mjs'
+import { liveRead } from './lib/live-read.mjs'
 
 const dryRun = process.argv.includes('--dry-run')
 const config = JSON.parse(readFileSync(new URL('./data/sync.json', import.meta.url), 'utf8'))
 initializeApp({ credential: cert(JSON.parse(readFileSync(config.serviceAccountFile, 'utf8'))) })
 const team = getFirestore().doc(`teams/${config.teamId}`)
+
+// What the sync needs from AttendX, kept up to date instead of read every round.
+const live = {
+  tasks: liveRead(team.collection('tasks').where('source', '==', 'todoist')),
+  students: liveRead(team.collection('students')),
+  statuses: liveRead(team.collection('settings').doc('tasks')),
+  products: liveRead(team.collection('settings').doc('products')),
+  seasonPlan: liveRead(team.collection('settings').doc('seasonPlan')),
+}
 
 async function api(path, options = {}) {
   const res = await fetch(`https://api.todoist.com/api/v1${path}`, {
@@ -53,6 +63,11 @@ async function list(path) {
   return all
 }
 
+// Finished tasks stay in AttendX, and more pile up all season. They only need a
+// look now and then, in case one was deleted in Todoist.
+const RECHECK_DONE_MS = 60 * 60000
+const doneChecked = new Map() // todoistId -> when
+
 // Only documents that differ are written, to stay within Firestore's free quota.
 let lastNoted = 0
 async function syncTasks() {
@@ -61,10 +76,10 @@ async function syncTasks() {
     list(`/tasks?project_id=${project}`),
     list(`/sections?project_id=${project}`),
     list(`/projects/${project}/collaborators`),
-    team.collection('tasks').where('source', '==', 'todoist').get(),
-    team.collection('students').get(),
-    team.collection('settings').doc('tasks').get(),
-    team.collection('settings').doc('products').get(),
+    live.tasks.read(),
+    live.students.read(),
+    live.statuses.read(),
+    live.products.read(),
   ])
   const statuses = statusSnap.data()?.statuses?.length ? statusSnap.data().statuses : [{ id: 'todo' }, { id: 'doing' }, { id: 'done', done: true }]
   const docs = taskSnap.docs.map((d) => ({ id: d.id, ...d.data(), updateTime: d.updateTime }))
@@ -72,7 +87,10 @@ async function syncTasks() {
   const open = new Set(tasks.map((t) => docId(t.id)))
   const gone = {}
   for (const doc of docs.filter((d) => !open.has(d.id))) {
+    const settled = doc.sync?.done && statuses.find((s) => s.id === doc.statusId)?.done
+    if (settled && Date.now() - (doneChecked.get(doc.todoistId) || 0) < RECHECK_DONE_MS) continue
     const task = await api(`/tasks/${doc.todoistId}`)
+    doneChecked.set(doc.todoistId, Date.now())
     if (!task || task.is_deleted || task.project_id !== project) gone[doc.todoistId] = 'deleted'
     else if (task.checked) gone[doc.todoistId] = 'done'
   }
@@ -122,10 +140,9 @@ async function syncCalendar() {
   const events = parseIcs(await res.text()).filter((e) => e.end >= config.seasonStart && e.start <= config.seasonEnd)
   if (dryRun) return console.log(events)
   noteStatus({ events })
-  const ref = team.collection('settings').doc('seasonPlan')
-  const before = (await ref.get()).data()?.events
+  const before = (await live.seasonPlan.read()).data()?.events
   const same = before?.length === events.length && events.every((e, i) => e.title === before[i].title && e.start === before[i].start && e.end === before[i].end)
-  if (!same) await ref.set({ events })
+  if (!same) await team.collection('settings').doc('seasonPlan').set({ events })
 }
 
 async function round() {
@@ -139,7 +156,10 @@ async function round() {
 }
 
 await round()
-if (!dryRun) {
+if (dryRun) {
+  // Otherwise the open connections keep the program running.
+  for (const source of Object.values(live)) source.close()
+} else {
   const again = () => setTimeout(async () => { await round(); again() }, (config.everyMinutes || 3) * 60000)
   again()
 }
