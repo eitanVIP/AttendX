@@ -120,29 +120,47 @@ a {
   flex-shrink: 0;
 }
 
-/* The wordmark is black-on-transparent art, so it's painted as a mask
-   filled with --accent instead of being drawn directly - that's what lets
-   it take the team's colour, and it stays visible in dark mode without the
-   invert filter it used to need. */
+/* The logo is black-on-transparent art, painted as a mask. The symbol at its
+   left end takes the team's colour and the word takes the heading colour, so
+   the word is dark on light and light on dark whatever colour a team picks.
+   19.3% falls in the gap between the two. */
 .brand-logo,
 .auth-logo {
   display: block;
-  aspect-ratio: 677 / 369;
-  background-color: var(--accent);
-  -webkit-mask: url('/logo.png') no-repeat center / contain;
-  mask: url('/logo.png') no-repeat center / contain;
+  --logo-mark: var(--accent);
+  aspect-ratio: 611 / 100;
+  background: linear-gradient(to right, var(--logo-mark) 19.3%, var(--text-h) 19.3%);
+  -webkit-mask: url('/logo.svg') no-repeat center / contain;
+  mask: url('/logo.svg') no-repeat center / contain;
+}
+
+/* Lifted a little in dark mode so a dark team colour still shows. */
+@media (prefers-color-scheme: dark) {
+  .brand-logo,
+  .auth-logo {
+    --logo-mark: color-mix(in srgb, var(--accent) 65%, white);
+  }
 }
 
 .brand-logo {
-  height: 36px;
-  /* The wordmark is a thin image, so there's no font-weight to raise - these
-     tiny same-colour shadows thicken its strokes the way bold would. */
-  filter: drop-shadow(0.6px 0 0 var(--accent)) drop-shadow(-0.6px 0 0 var(--accent))
-    drop-shadow(0 0.6px 0 var(--accent)) drop-shadow(0 -0.6px 0 var(--accent));
+  height: 24px;
+}
+
+/* Not enough room for the whole wordmark next to the team name and the nav:
+   show only the symbol at its left end. */
+@media (max-width: 1100px) {
+  .app-header .brand-logo {
+    aspect-ratio: 108 / 100;
+    background: var(--logo-mark);
+    -webkit-mask-position: left center;
+    mask-position: left center;
+    -webkit-mask-size: auto 100%;
+    mask-size: auto 100%;
+  }
 }
 
 .auth-logo {
-  height: 40px;
+  height: 36px;
   align-self: flex-start;
 }
 
