@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:team": "vite build --mode team",
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
