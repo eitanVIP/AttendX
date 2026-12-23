@@ -61,6 +61,8 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+          # The team moved: this old address only shows a page with a link to the new one.
+          VITE_MOVED_TO: https://attendx-3211.web.app
 
       # Workload Identity Federation: Google trusts this repository's GitHub
       # token directly, so no service-account key is created or stored. It
