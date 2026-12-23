@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { communityDb } from '../firebase'
 import { useStudentAuth } from '../context/StudentAuthContext'
 import TaskBoard from '../components/TaskBoard'
+import SyncNote from '../components/SyncNote'
+import { useSeasonPlan, useSyncedAt } from '../lib/useSeasonPlan'
 import TaskViewTabs from '../components/TaskViewTabs'
 import TaskFormPanel from '../components/TaskFormPanel'
 import { logStudentChange } from '../lib/communityLog'
@@ -14,6 +16,8 @@ import BlockedPrompt from '../components/BlockedPrompt'
 import SendBackPrompt from '../components/SendBackPrompt'
 import { EMPTY_TASK, addTaskComment as rawAddTaskComment, becameDone, completionFields, decideTaskRequest as rawDecideTaskRequest, submitTaskRequest as rawSubmitTaskRequest, firstDoneStatus, isBlockedStatus, moveBlockedReason, moveTask as rawMoveTask, prerequisiteCandidates, scheduleBlockedReason, spawnNextOccurrence, statusOf, taskDateLabel, useTaskData, historyUnion, describeChange, useProductList, useSystemList, useTaskRequests, waitingOn, waitingParts, writeTask as rawWriteTask, isOldDone, duplicateOf, projectNames } from '../lib/tasks'
 import DueSoon from '../components/DueSoon'
+import { startStatusId, studentTasks } from '../lib/studentTasks'
+import { normalizeStudent } from '../lib/calc'
 import { markTasksSeen } from '../lib/newTasks'
 import TaskDetailPanel from '../components/TaskDetailPanel'
 
@@ -27,9 +31,15 @@ export default function MyTasks() {
   const { verified, studentId, student } = useStudentAuth()
   const isLead = !!student?.taskLead
   const { tasks: allTasks, statuses, loading } = useTaskData(communityDb, verified.teamId, null)
-  const tasks = allTasks
+  // A plain student sees their own tasks and the unclaimed ones in their divisions.
+  const myDivisions = student ? normalizeStudent(student).divisions : []
+  const tasks = isLead ? allTasks : studentTasks(allTasks, studentId, myDivisions, statuses)
   const myTasks = useMemo(() => allTasks.filter((t) => t.assigneeId === studentId), [allTasks, studentId])
-  const [view, setView] = useState('board')
+  const season = useSeasonPlan(communityDb, verified.teamId)
+  const syncedAt = useSyncedAt(communityDb, verified.teamId)
+  // A task lead opens on the season's Gantt; a plain student on the board, where their tasks are.
+  const [pickedView, setView] = useState(null)
+  const view = pickedView || (isLead && season?.length ? 'season' : 'board')
   // A plain student opens on their own tasks; "All tasks" shows the team's.
   const [mineOnly, setMineOnly] = useState(!isLead)
   const [formError, setFormError] = useState('')
@@ -206,9 +216,16 @@ export default function MyTasks() {
     logStudentChange(verified.teamId, 'task', 'update', `Declined task request "${request.title}"`, student.fullName)
   }
 
+  // Starting on a task moves it out of "to do" by itself - unless it is still
+  // waiting on another task or a part.
+  function startFields(task) {
+    const statusId = startStatusId(task, statuses)
+    return statusId && !moveBlockedReason(task, statusId, allTasks, statuses, partsFor(task)) ? { statusId } : {}
+  }
+
   // The assignee asks for a task to be marked done; a lead or admin approves.
   function requestDone(task, wanted) {
-    writeTask(communityDb, verified.teamId, task.id, { doneRequested: wanted, history: historyUnion(student.fullName, wanted ? 'Asked for this to be marked done' : 'Withdrew the finish request') }, studentId)
+    writeTask(communityDb, verified.teamId, task.id, { ...(wanted ? startFields(task) : {}), doneRequested: wanted, history: historyUnion(student.fullName, wanted ? 'Asked for this to be marked done' : 'Withdrew the finish request') }, studentId)
     logStudentChange(verified.teamId, 'task', 'update', `${wanted ? 'Asked to finish' : 'Withdrew the finish request for'} task "${task.title}"`, student.fullName)
   }
 
@@ -294,14 +311,21 @@ export default function MyTasks() {
     // Not "new" to them - they just took it (see NewTaskNotice).
     markTasksSeen(verified.teamId, studentId, [task.id])
     writeTask(communityDb, verified.teamId, task.id, { assigneeId: studentId, history: historyUnion(student.fullName, 'Took this task') }, studentId)
+    // A write of its own: the rules let taking a task change nothing but who has it.
+    const started = startFields(task)
+    if (started.statusId) writeTask(communityDb, verified.teamId, task.id, started, studentId)
     logStudentChange(verified.teamId, 'task', 'update', `Took task "${task.title}"`, student.fullName)
-    if (!skipUndo) offerUndo(t('You took "{title}"', { title: taskTitle(task) }), () => letGo({ ...task, assigneeId: studentId }, true))
+    if (!skipUndo) offerUndo(t('You took "{title}"', { title: taskTitle(task) }), () => letGo({ ...task, ...started, assigneeId: studentId }, true))
   }
 
   function letGo(task, skipUndo = false) {
+    // Back to "to do" for whoever takes it next (first, while it is still theirs).
+    if (task.doneRequested || statusOf(task, statuses).id !== statuses[0].id) {
+      writeTask(communityDb, verified.teamId, task.id, { statusId: statuses[0].id, doneRequested: false, blockedReason: '' }, studentId)
+    }
     writeTask(communityDb, verified.teamId, task.id, { assigneeId: '', history: historyUnion(student.fullName, 'Let go of this task') }, studentId)
     logStudentChange(verified.teamId, 'task', 'update', `Let go of task "${task.title}"`, student.fullName)
-    if (!skipUndo) offerUndo(t('You let go of "{title}"', { title: taskTitle(task) }), () => takeTask({ ...task, assigneeId: '' }, true))
+    if (!skipUndo) offerUndo(t('You let go of "{title}"', { title: taskTitle(task) }), () => takeTask({ ...task, assigneeId: '', statusId: statuses[0].id }, true))
   }
 
   function handleSchedule(task, startDate, dueDate, skipUndo = false) {
@@ -317,7 +341,7 @@ export default function MyTasks() {
     if (!skipUndo) offerUndo(t('Rescheduled "{title}"', { title: task.title }), () => handleSchedule({ ...task, startDate, dueDate }, task.startDate || '', task.dueDate || '', true))
   }
 
-  if (loading) return <div className="page-loading">{t('Loading tasks…')}</div>
+  if (loading || season === undefined) return <div className="page-loading">{t('Loading tasks…')}</div>
 
   return (
     <div className="page">
@@ -332,6 +356,7 @@ export default function MyTasks() {
         </div>
       </div>
 
+      <SyncNote at={syncedAt} />
       <CompletionCelebration tasks={isLead ? allTasks : myTasks} statuses={statuses} />
       <UndoBar undo={undo} onClose={() => setUndo(null)} />
       <SendBackPrompt task={sendBackTask} onClose={() => setSendBackTask(null)} onSubmit={(note) => sendBack(sendBackTask, note)} />
@@ -349,7 +374,7 @@ export default function MyTasks() {
             {t('My tasks')} <span className="seg-count">{myTasks.length}</span>
           </button>
           <button type="button" className={!mineOnly ? 'active' : ''} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>
-            {t('All tasks')} <span className="seg-count">{allTasks.length}</span>
+            {isLead ? t('All tasks') : t('Mine and open')} <span className="seg-count">{tasks.length}</span>
           </button>
         </div>
         {divisions.length > 0 && (
@@ -400,12 +425,12 @@ export default function MyTasks() {
         <p style={{ color: 'var(--warn-text)' }}>{t('✋ {n} task(s) waiting for approval', { n: tasks.filter((x) => x.doneRequested && !statusOf(x, statuses).done).length })}</p>
       )}
 
-      {mineOnly && myTasks.length === 0 ? (
+      {mineOnly && myTasks.length === 0 && view !== 'season' ? (
         <div className="empty-state">
           <p>{t('No tasks assigned to you.')}</p>
-          {allTasks.length > 0 && (
+          {tasks.length > 0 && (
             <button type="button" className="secondary" onClick={() => setMineOnly(false)}>
-              {t('See all tasks and take one')}
+              {t('See open tasks and take one')}
             </button>
           )}
         </div>
@@ -418,6 +443,7 @@ export default function MyTasks() {
           divisions={divisions}
           weekStartsOn={verified.weekStartsOn ?? 0}
           view={view}
+          season={season}
           canMove={isLead}
           ownId={studentId}
           onRequestDone={requestDone}

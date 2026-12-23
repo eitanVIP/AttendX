@@ -541,7 +541,8 @@ export function needsYou(tasks, statuses, today) {
   const blocked = rest.filter((t) => statusOf(t, statuses)?.blocked)
   const rest2 = rest.filter((t) => !statusOf(t, statuses)?.blocked)
   const overdue = rest2.filter((t) => isOverdue(t, statuses, today)).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-  const unassigned = rest2.filter((t) => !t.assigneeId && !isOverdue(t, statuses, today))
+  // A Todoist task with a lead is that lead's to hand out.
+  const unassigned = rest2.filter((t) => !t.assigneeId && !t.leadName && !isOverdue(t, statuses, today))
   return { approvals, blocked, overdue, unassigned }
 }
 

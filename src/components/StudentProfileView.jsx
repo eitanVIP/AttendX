@@ -312,6 +312,10 @@ export default function StudentProfileView({
             { key: 'notes', header: t('Notes'), cellClassName: 'muted', cell: (r) => r.session.notes || '—' },
           ]}
           rows={history}
+          // An attendance record's id is the student's id (one doc per
+          // student under each session), so on this one-student page every
+          // row would share it - key by session instead.
+          getRowId={(r) => `${r.sessionId}:${r.id}`}
           emptyMessage={t('No attendance recorded yet.')}
         />
       )}

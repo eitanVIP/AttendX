@@ -75,6 +75,8 @@ communityAuth.setPersistence(inMemoryPersistence)
 
 if (useEmulator) {
   connectFirestoreEmulator(db, EMULATOR_HOST, EMULATOR_PORT)
-  connectFirestoreEmulator(communityDb, EMULATOR_HOST, EMULATOR_PORT)
+  // By its other name: a browser allows six connections per address, so with one
+  // address an admin tab and a student tab side by side starve each other.
+  connectFirestoreEmulator(communityDb, 'localhost', EMULATOR_PORT)
   console.info(`[firebase] Using the local Firestore emulator at ${EMULATOR_HOST}:${EMULATOR_PORT} (project ${EMULATOR_PROJECT_ID})`)
 }
