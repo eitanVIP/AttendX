@@ -1,0 +1,11 @@
+{
+  "teamId": "3211",
+  "serviceAccountFile": "C:/path/to/firebase-service-account.json",
+  "todoistToken": "from Todoist: Settings > Integrations > Developer",
+  "todoistProjectId": "6jFH8gVjwM6WrGxV",
+  "divisionBySection": { "אלקטרוניקה": "בקרה", "תוכנה": "בקרה", "ייצור": "מכאניקה", "שרטוט": "מכאניקה" },
+  "calendarIcsUrl": "Google Calendar > calendar settings > Secret address in iCal format",
+  "seasonStart": "2027-01-01",
+  "seasonEnd": "2027-04-30",
+  "everyMinutes": 3
+}

@@ -4,10 +4,12 @@ import TaskStats from './TaskStats'
 import TaskWorkload from './TaskWorkload'
 import TaskProjects from './TaskProjects'
 import TaskTimeline from './TaskTimeline'
+import SeasonGantt from './SeasonGantt'
 import TaskWeek from './TaskWeek'
 import usePhone from '../lib/usePhone'
 import { TASK_PRIORITIES, checklistProgress, divisionColor, isOverdue, repeatLabel, sortTasks, sortTasksByDate, statusColor, statusOf, taskDateLabel, waitingOn } from '../lib/tasks'
 import { avatarColor, initials } from '../lib/avatar'
+import { startStatusId } from '../lib/studentTasks'
 import { todayISO } from '../lib/calc'
 import { t } from '../lib/i18n'
 import { dataLabel, taskTitle } from '../lib/dataLabels'
@@ -96,6 +98,16 @@ function DueChip({ task, overdue, today }) {
   )
 }
 
+// A Todoist subtask's name often means little without the task it belongs to.
+function PartOf({ task }) {
+  if (!task.parentTitle) return null
+  return (
+    <div className="muted" style={{ fontSize: 12 }}>
+      {t('Part of: {title}', { title: task.parentTitle })}
+    </div>
+  )
+}
+
 function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting = [], canMove, showStatusSelect, moveOptions, ownId, onRequestDone, onApprove, onReject, onMove, onOpen, onTake, today }) {
   const assignee = students.find((s) => s.id === task.assigneeId)
   const assigneeName = assignee ? assignee.fullName : task.assigneeId ? t('(removed student)') : ''
@@ -105,6 +117,7 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
   const { done: stepsDone, total: steps } = checklistProgress(task)
   const comments = (task.comments || []).length
   const mine = !!ownId && task.assigneeId === ownId
+  const startId = mine && !task.doneRequested ? startStatusId(task, statuses) : ''
   // A card shows the title, who and when, and only the things that need a
   // look (waiting, blocked, awaiting approval). The rest - description, links,
   // project, system, comments - is one click away in the task itself.
@@ -125,6 +138,7 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
           <strong>{taskTitle(task)}</strong>
         )}
       </div>
+      <PartOf task={task} />
 
       {(waiting.length > 0 || partsWaiting.length > 0 || (task.blockedReason && status.blocked) || task.doneRequested) && (
         <div className="task-card-alerts">
@@ -156,6 +170,11 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
           {task.division && (
             <span className="task-tag" style={{ '--tag': divisionColor(task.division, divisions) }}>
               {dataLabel(task.division)}
+            </span>
+          )}
+          {task.leadName && (
+            <span className="task-meta-icon" title={t('Responsible')}>
+              👤 {task.leadName}
             </span>
           )}
           {task.repeat && (
@@ -199,7 +218,12 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
       )}
       {mine && !onApprove && !status.done && (
         <div className="task-card-actions">
-          <button type="button" className={task.doneRequested ? 'secondary' : ''} onClick={() => onRequestDone(task, !task.doneRequested)}>
+          {startId && (
+            <button type="button" onClick={() => onMove(task, startId)}>
+              {t('Start working')}
+            </button>
+          )}
+          <button type="button" className={task.doneRequested || startId ? 'secondary' : ''} onClick={() => onRequestDone(task, !task.doneRequested)}>
             {task.doneRequested ? t('Cancel finish request') : t('Request done')}
           </button>
         </div>
@@ -218,7 +242,7 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
 // One column per status (drag a card to another to change its status, or use
 // the select on it) or a plain list. `canMove` is who may change a status;
 // `onOpen` is set only for people who may edit the task's details.
-export default function TaskBoard({ tasks, allTasks = tasks, statuses, students, divisions = [], weekStartsOn = 0, view, canMove, onMove, onOpen, onSchedule, onAssign, ownId, onRequestDone, onApprove, onReject, onQuickAdd, onTake, partsFor = () => [] }) {
+export default function TaskBoard({ tasks, allTasks = tasks, statuses, students, divisions = [], weekStartsOn = 0, view, canMove, onMove, onOpen, onSchedule, onAssign, ownId, onRequestDone, onApprove, onReject, onQuickAdd, onTake, season, partsFor = () => [] }) {
   const [overStatus, setOverStatus] = useState(null)
   const [overUnassign, setOverUnassign] = useState(false)
   const phone = usePhone()
@@ -276,6 +300,8 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
       {t('Unassigned - drop a task here to take its assignee off')}
     </div>
   )
+
+  if (view === 'season') return <SeasonGantt events={season || []} />
 
   if (view === 'timeline') return <TaskTimeline tasks={tasks} allTasks={allTasks} statuses={statuses} students={students} divisions={divisions} onOpen={onOpen} />
 
@@ -338,6 +364,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
                     ) : (
                       taskTitle(task)
                     )}
+                    <PartOf task={task} />
                     <div className="muted" style={{ fontSize: 12 }}>
                       <TaskExtras task={task} />
                     </div>

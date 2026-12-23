@@ -31,6 +31,8 @@ function taskCalendarArgs(task, assigneeName) {
 // false when nobody has connected Google Calendar in this session (nothing
 // was synced, so the task stays marked as stale), true otherwise.
 async function syncTaskCalendar(teamId, task, assigneeName) {
+  // Todoist's tasks are not copied to the calendar - it already has the plan.
+  if (task.source === 'todoist') return true
   if (!(await ensureGoogleCalendarToken())) return false
   const ref = doc(db, 'teams', teamId, 'tasks', task.id)
   const ok = await syncDocCalendarEvent(ref, taskCalendarArgs(task, assigneeName))
@@ -120,7 +122,7 @@ export function updateTaskStatuses(teamId, statuses) {
 // Tasks whose calendar entry is out of date (changed by a task lead, or made
 // while nobody was connected) - what the Tasks page asks to catch up on.
 export function staleCalendarTasks(tasks) {
-  return tasks.filter((t) => (t.startDate || t.dueDate || t.googleCalendarEventId) && taskCalendarKey(t) !== t.calendarSynced)
+  return tasks.filter((t) => t.source !== 'todoist' && (t.startDate || t.dueDate || t.googleCalendarEventId) && taskCalendarKey(t) !== t.calendarSynced)
 }
 
 // One at a time, like syncAllDatesToCalendar (Google rate-limits bursts).

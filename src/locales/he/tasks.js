@@ -1,5 +1,26 @@
 // Tasks: the board, the task form and the task views (shared by students and admins).
 export default {
+  "Gantt": "גאנט",
+  "Competitions and deadlines": "תחרויות ודדליינים",
+  "Playing field": "מגרש",
+  "Start working": "התחלתי לעבוד",
+  "Robot A": "רובוט א",
+  "Robot B": "רובוט ב",
+  "Competition robot": "רובוט תחרות",
+  "Improvements": "שיפורים",
+  "General": "כללי",
+  "Now:": "עכשיו:",
+  "Next:": "הבא:",
+  "today!": "היום!",
+  "tomorrow": "מחר",
+  "in {n} days": "בעוד {n} ימים",
+  "No season plan yet. It comes from the team calendar.": "עדיין אין תוכנית עונה. היא מגיעה מהיומן של הקבוצה.",
+  "Part of: {title}": "חלק מ: {title}",
+  "Updated from Todoist {when}": "עודכן מ-Todoist {when}",
+  "⚠ This may be out of date - last updated from Todoist {when}": "⚠ ייתכן שהמידע לא עדכני - עודכן לאחרונה מ-Todoist {when}",
+  "Responsible": "אחראי",
+  "Mine and open": "שלי ופנויות",
+  "See open tasks and take one": "למשימות הפנויות",
 
   // My tasks page
   "That change was not saved. If you were just removed as a task lead, sign out and back in.": "השינוי לא נשמר. אם הרגע הוסרתם מתפקיד מוביל משימות, התנתקו והתחברו מחדש.",
