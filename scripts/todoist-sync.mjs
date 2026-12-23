@@ -5,7 +5,7 @@
 //   node scripts/todoist-sync.mjs             # sync every 3 minutes
 //
 // Settings go in scripts/data/sync.json (not in git - see sync.example.json).
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { initializeApp, cert } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { docId, planSync } from './lib/todoist-plan.mjs'
@@ -24,6 +24,19 @@ async function api(path, options = {}) {
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`Todoist ${res.status} on ${path}`)
   return res.status === 204 ? {} : res.json()
+}
+
+// Read by the WhatsApp bot on this computer: when the sync last worked, and the
+// season's events. Not in git.
+const statusFile = new URL('./data/sync-status.json', import.meta.url)
+function noteStatus(fields) {
+  let before = {}
+  try {
+    before = JSON.parse(readFileSync(statusFile, 'utf8'))
+  } catch {
+    // first run
+  }
+  writeFileSync(statusFile, JSON.stringify({ ...before, ...fields }, null, 2))
 }
 
 // Every page of a list.
@@ -98,6 +111,7 @@ async function syncTasks() {
     await team.collection('settings').doc('todoistSync').set({ at: new Date().toISOString() })
     lastNoted = Date.now()
   }
+  noteStatus({ at: new Date().toISOString() })
   console.log(`${new Date().toLocaleTimeString()} tasks: ${plan.writes.length} saved, ${plan.deletes.length} removed, ${plan.todoist.length} sent to Todoist`)
 }
 
@@ -107,6 +121,7 @@ async function syncCalendar() {
   if (!res.ok) throw new Error(`Calendar ${res.status}`)
   const events = parseIcs(await res.text()).filter((e) => e.end >= config.seasonStart && e.start <= config.seasonEnd)
   if (dryRun) return console.log(events)
+  noteStatus({ events })
   const ref = team.collection('settings').doc('seasonPlan')
   const before = (await ref.get()).data()?.events
   const same = before?.length === events.length && events.every((e, i) => e.title === before[i].title && e.start === before[i].start && e.end === before[i].end)
