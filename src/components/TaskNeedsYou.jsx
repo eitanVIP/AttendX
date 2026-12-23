@@ -49,7 +49,7 @@ export default function TaskNeedsYou({ tasks, statuses, students, requests, toda
   const { approvals, blocked, overdue, unassigned } = needsYou(tasks, statuses, today)
   const pending = requests.filter((r) => r.status === 'pending')
   const total = approvals.length + blocked.length + overdue.length + unassigned.length + pending.length
-  const who = (tx) => students.find((s) => s.id === tx.assigneeId)?.fullName || (tx.assigneeId ? t('(removed student)') : t('Unassigned'))
+  const who = (tx) => students.find((s) => s.id === tx.assigneeId)?.fullName || (tx.assigneeId ? t('(removed student)') : tx.leadName || t('Unassigned'))
   if (total === 0) {
     return (
       <div className="card" style={{ padding: 12, marginBottom: 12 }}>

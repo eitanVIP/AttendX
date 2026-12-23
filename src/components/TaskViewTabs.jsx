@@ -5,6 +5,7 @@ import { t } from '../lib/i18n'
 // `isLead` is false for a student without task-lead rights, who has no Stats
 // or Workload.
 const MAIN = [
+  ['season', 'Gantt'],
   ['board', 'Board'],
   ['list', 'List'],
   ['calendar', 'Calendar'],

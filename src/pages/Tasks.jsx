@@ -3,6 +3,8 @@ import { useAuth } from '../context/AuthContext'
 import { db } from '../firebase'
 import FormPanel from '../components/FormPanel'
 import TaskBoard from '../components/TaskBoard'
+import SyncNote from '../components/SyncNote'
+import { useSeasonPlan, useSyncedAt } from '../lib/useSeasonPlan'
 import TaskFormPanel from '../components/TaskFormPanel'
 import TaskViewTabs from '../components/TaskViewTabs'
 import { useProducts, useStudents, useSystems } from '../lib/firestore-hooks'
@@ -25,7 +27,11 @@ export default function Tasks() {
   const { team } = useAuth()
   const { tasks, statuses, loading } = useTaskData(db, team?.id, null)
   const { data: students } = useStudents(team)
-  const [view, setView] = useState('board')
+  const season = useSeasonPlan(db, team?.id)
+  const syncedAt = useSyncedAt(db, team?.id)
+  // Opens on the Gantt, or on the board while the team has no season plan.
+  const [pickedView, setView] = useState(null)
+  const view = pickedView || (season?.length ? 'season' : 'board')
   const [assignee, setAssignee] = useState('all')
   const [division, setDivision] = useState('all')
   const divisions = team?.divisions || []
@@ -329,7 +335,7 @@ export default function Tasks() {
     setShowStatuses(false)
   }
 
-  if (loading) return <div className="page-loading">{t('Loading tasks…')}</div>
+  if (loading || season === undefined) return <div className="page-loading">{t('Loading tasks…')}</div>
 
   return (
     <div className="page">
@@ -348,6 +354,7 @@ export default function Tasks() {
       {notice && <p className="form-error">{notice}</p>}
       {info && <p style={{ color: 'var(--ok-text)' }}>{info}</p>}
 
+      <SyncNote at={syncedAt} />
       <TaskNeedsYou
         tasks={tasks}
         statuses={statuses}
@@ -433,7 +440,7 @@ export default function Tasks() {
       <SendBackPrompt task={sendBackTask} onClose={() => setSendBackTask(null)} onSubmit={(note) => sendBack(sendBackTask, note)} />
       <BlockedPrompt ask={blockedAsk} onClose={() => setBlockedAsk(null)} onSubmit={(why) => { handleMove(blockedAsk.task, blockedAsk.statusId, { reason: why }); setBlockedAsk(null) }} />
 
-      <TaskBoard tasks={shown} allTasks={tasks} statuses={statuses} students={students} divisions={divisions} weekStartsOn={team?.weekStartsOn ?? 0} view={view} canMove onMove={handleMove} onOpen={startEdit} onSchedule={handleSchedule} onAssign={handleAssign} onApprove={approveDone} onReject={rejectDone} onQuickAdd={quickAdd} partsFor={partsFor} systems={systems} />
+      <TaskBoard tasks={shown} allTasks={tasks} statuses={statuses} students={students} divisions={divisions} weekStartsOn={team?.weekStartsOn ?? 0} view={view} season={season} canMove onMove={handleMove} onOpen={startEdit} onSchedule={handleSchedule} onAssign={handleAssign} onApprove={approveDone} onReject={rejectDone} onQuickAdd={quickAdd} partsFor={partsFor} systems={systems} />
 
       <TaskFormPanel
         open={showForm}

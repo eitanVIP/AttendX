@@ -27,6 +27,8 @@ export default function TaskDetailPanel({ open, onClose, task, statuses, current
   return (
     <FormPanel open={open} onClose={onClose} onSubmit={(e) => e.preventDefault()}>
       <h3>{taskTitle(task)}</h3>
+      {task.parentTitle && <p className="muted">{t('Part of: {title}', { title: task.parentTitle })}</p>}
+      {task.leadName && <p className="muted">👤 {t('Responsible')}: {task.leadName}</p>}
       {task.description && <p style={{ whiteSpace: 'pre-wrap' }}>{task.description}</p>}
       <p className="muted" style={{ marginTop: 0 }}>
         {[taskDateLabel(task), dataLabel(task.division)].filter(Boolean).join(' - ')}

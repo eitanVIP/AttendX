@@ -65,7 +65,7 @@ export default defineConfig({
   // main (see .github/workflows/ci.yml and deploy.yml).
   test: {
     environment: 'node',
-    include: ['src/**/*.test.js'],
+    include: ['src/**/*.test.js', 'scripts/**/*.test.js'],
     // A fixed zone so date maths behaves the same on every machine and on CI.
     env: { TZ: 'Asia/Jerusalem' },
   },
