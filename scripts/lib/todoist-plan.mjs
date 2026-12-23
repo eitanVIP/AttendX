@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util'
+
 // Decides what has to change so Todoist and AttendX agree. Pure (no network),
 // so the rules can be tested - scripts/todoist-sync.mjs does the reading and
 // writing.
@@ -82,7 +84,7 @@ export function planSync({ tasks, sections, people, docs, students, statuses, di
       statusId,
       sync: { studentId: assigneeId, waiting, done: closing },
     }
-    const changed = !doc || Object.entries(data).some(([k, v]) => JSON.stringify(doc[k]) !== JSON.stringify(v))
+    const changed = !doc || Object.entries(data).some(([k, v]) => !isDeepStrictEqual(doc[k], v))
     if (changed) writes.push({ id, isNew: !doc, data })
   }
 

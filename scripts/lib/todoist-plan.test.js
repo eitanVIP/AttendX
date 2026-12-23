@@ -18,6 +18,9 @@ describe('planSync', () => {
   it('does nothing when both sides agree', () => {
     expect(run([], {})).toEqual({ writes: [], deletes: [], todoist: [] })
   })
+  it('does nothing when Firestore returns the same fields in another order', () => {
+    expect(run([], { sync: { done: false, waiting: false, studentId: '' } })).toEqual({ writes: [], deletes: [], todoist: [] })
+  })
   it('sends a claim made in AttendX to Todoist, keeping other labels', () => {
     expect(run(['urgent'], { assigneeId: 's1' }).todoist).toEqual([{ type: 'labels', taskId: '9', labels: ['urgent', 'Dana Levi'] }])
   })
