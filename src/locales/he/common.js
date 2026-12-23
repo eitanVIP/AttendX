@@ -60,4 +60,10 @@ export default {
   "Collapse row": "כיווץ שורה",
   "Expand row": "הרחבת שורה",
   "Nothing here yet.": "אין כאן כלום עדיין.",
+  "AttendX has moved": "AttendX עבר לכתובת חדשה",
+  "The team now uses a new address. All the information is already there.": "הקבוצה משתמשת עכשיו בכתובת חדשה. כל המידע כבר נמצא שם.",
+  "I'm a student": "כניסת תלמידים",
+  "I'm an admin": "כניסת אדמינים",
+  "Students sign in with the same team number and code. Admins create a new account there and join with the same admin code.": "תלמידים נכנסים עם אותו מספר קבוצה ואותו קוד. אדמינים יוצרים שם חשבון חדש ומצטרפים עם אותו קוד אדמין.",
+  "If AttendX is on your home screen, remove it and add it again from the new address.": "אם AttendX מופיע במסך הבית, הסירו אותו והוסיפו אותו שוב מהכתובת החדשה.",
 }

@@ -152,4 +152,4 @@ npm run test:watch  # re-run while you edit
 npm run check     # lint + tests + production build, the same as CI
 ```
 
-Every change goes into `dev` first, through a pull request. CI (`.github/workflows/ci.yml`) runs lint, the tests and a build on every pull request and every push to `dev`. `main` only ever receives `dev`, and the deploy workflow runs the same checks first, so a failing test stops the release instead of reaching the live site. When you fix a bug, add a test that fails without the fix.
+Every change goes into `dev` first, through a pull request. CI (`.github/workflows/ci.yml`) runs lint, the tests and a build on every pull request and every push to `dev`. `main` only ever receives `dev`, and the deploy workflow runs the same checks first, so a failing test stops the release instead of reaching the live site. A release publishes to two Firebase projects: the original one (from the repository secrets) and the team's own, attendx-3211 (from `.env.team`). When you fix a bug, add a test that fails without the fix.
