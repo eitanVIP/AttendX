@@ -6,7 +6,7 @@ import { collection, doc, getDocFromServer, getDocsFromServer } from 'firebase/f
 // starts using a collection that isn't listed here.
 export const TEAM_COLLECTIONS = [
   'students', 'sessions', 'trainings', 'events', 'matches', 'products', 'purchases', 'orderRequests', 'systems',
-  'tasks', 'taskRequests', 'loans', 'batteries', 'batteryReadings', 'communityLogs', 'settings', 'private',
+  'tasks', 'taskRequests', 'loans', 'batteries', 'batteryReadings', 'communityLogs', 'siteAccounts', 'settings', 'private',
   'trash', 'errors', 'log',
 ]
 

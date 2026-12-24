@@ -194,6 +194,12 @@ export function useTrainings(teamId) {
   return useCollection(teamId ? ['teams', teamId, 'trainings'] : null, { select: sortTrainings })
 }
 
+// Accounts on the team's website, copied in by scripts/lib/playground-sync.mjs.
+// Empty for a team that doesn't use it. Admins only (names of students).
+export function useSiteAccounts(teamId) {
+  return useCollection(teamId ? ['teams', teamId, 'siteAccounts'] : null)
+}
+
 // Sessions created before attendance moved onto the session doc (no
 // `attendanceMigrated` flag) are migrated here, the first time any admin page
 // loads them: see migrateSessionAttendance. `loading` stays true until each

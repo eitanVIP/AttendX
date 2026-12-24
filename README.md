@@ -56,6 +56,9 @@ robot" - and let the app work out who qualifies. A certification can only
 require trainings its holders would actually see, and existing requirements
 are never silently dropped when scopes change.
 
+### Training ground on the team website
+A team whose website has a training ground can bring its progress in. Each world becomes a certification that needs its missions and a practical check a mentor approves on the website. `scripts/todoist-sync.mjs` copies it one way, with a read-only key, once `scripts/data/sync.json` has a `playground` part (see `sync.example.json`). A mentor matches each website account to a student in Settings; until then nothing of that account is copied. Check it first with `node scripts/todoist-sync.mjs --playground --dry-run`, which writes nothing.
+
 ### Community hours
 Set a required hours target and the types of community work your team does.
 Students log their own hours from a dedicated page, and each entry feeds their

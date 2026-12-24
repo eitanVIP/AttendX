@@ -4,6 +4,11 @@
 //   node scripts/todoist-sync.mjs --dry-run   # show what would change
 //   node scripts/todoist-sync.mjs             # sync every 3 minutes
 //
+// With a `playground` part in the settings it also copies the progress students
+// make in the training ground on the team's website (see lib/playground-sync.mjs):
+//
+//   node scripts/todoist-sync.mjs --playground --dry-run   # only that, and only show it
+//
 // Settings go in scripts/data/sync.json (not in git - see sync.example.json).
 import { readFileSync, writeFileSync } from 'node:fs'
 import { initializeApp, cert } from 'firebase-admin/app'
@@ -11,8 +16,10 @@ import { getFirestore } from 'firebase-admin/firestore'
 import { docId, planSync } from './lib/todoist-plan.mjs'
 import { parseIcs } from './lib/ics.mjs'
 import { liveRead } from './lib/live-read.mjs'
+import { playgroundSync } from './lib/playground-sync.mjs'
 
 const dryRun = process.argv.includes('--dry-run')
+const playgroundOnly = process.argv.includes('--playground')
 const config = JSON.parse(readFileSync(new URL('./data/sync.json', import.meta.url), 'utf8'))
 initializeApp({ credential: cert(JSON.parse(readFileSync(config.serviceAccountFile, 'utf8'))) })
 const team = getFirestore().doc(`teams/${config.teamId}`)
@@ -145,8 +152,14 @@ async function syncCalendar() {
   if (!same) await team.collection('settings').doc('seasonPlan').set({ events })
 }
 
+const playground = config.playground && playgroundSync({ team, students: live.students, settings: config.playground, dryRun })
+if (playgroundOnly && !playground) throw new Error('Add a "playground" part to sync.json first (see sync.example.json)')
+async function syncPlayground() {
+  await playground?.run()
+}
+
 async function round() {
-  for (const step of [syncTasks, syncCalendar]) {
+  for (const step of playgroundOnly ? [syncPlayground] : [syncTasks, syncCalendar, syncPlayground]) {
     try {
       await step()
     } catch (err) {
@@ -159,6 +172,7 @@ await round()
 if (dryRun) {
   // Otherwise the open connections keep the program running.
   for (const source of Object.values(live)) source.close()
+  playground?.close()
 } else {
   const again = () => setTimeout(async () => { await round(); again() }, (config.everyMinutes || 3) * 60000)
   again()

@@ -20,6 +20,7 @@ import { addTraining, deleteTraining, reorderDocs, setTrainingCompletion, update
 import { rememberForm, withLastValues } from '../lib/formMemory'
 import { t } from '../lib/i18n'
 import { dataLabel, localName } from '../lib/dataLabels'
+import { isFromPlayground } from '../lib/playground'
 import IconButton, { PencilIcon, TrashIcon } from '../components/IconButton'
 
 // Same breakpoint DataTable's own stickyBudget uses (and index.css's
@@ -482,6 +483,8 @@ function TrainingGroupTable({
               type="checkbox"
               className="training-check"
               checked={!!checked}
+              disabled={isFromPlayground(training)}
+              title={isFromPlayground(training) ? t('Comes from the training ground on the website') : undefined}
               onChange={(e) => setTrainingCompletion(teamId, training, s, e.target.checked, streakResetDays, allTrainings)}
             />
           )
