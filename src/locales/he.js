@@ -16,5 +16,6 @@ import admin8 from './he/admin8'
 import admin9 from './he/admin9'
 import admin10 from './he/admin10'
 import admin11 from './he/admin11'
+import admin12 from './he/admin12'
 
-export default { ...common, ...student, ...tasks, ...admin1, ...admin2, ...admin3, ...admin4, ...admin5, ...admin6, ...admin7, ...admin8, ...admin9, ...admin10, ...admin11 }
+export default { ...common, ...student, ...tasks, ...admin1, ...admin2, ...admin3, ...admin4, ...admin5, ...admin6, ...admin7, ...admin8, ...admin9, ...admin10, ...admin11, ...admin12 }

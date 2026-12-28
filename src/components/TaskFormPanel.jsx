@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import FormPanel from './FormPanel'
 import TaskHistory from './TaskHistory'
+import AssigneeOptions from './AssigneeOptions'
 import DateField from './DateField'
 import { REPEATS, TASK_PRIORITIES, isWebLink } from '../lib/tasks'
+import { ownerFields, ownerValue } from '../lib/mentors'
 import { dateLocale, t } from '../lib/i18n'
 import { dataLabel, taskTitle } from '../lib/dataLabels'
 import IconButton, { TrashIcon } from './IconButton'
 
 // Create / edit a task - used by the admin Tasks page and by task leads on
 // My Tasks. `onDelete` is passed only where deleting is allowed (admins).
-export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, students, statuses, divisions = [], candidates = [], error, editing, onDelete, comments = [], onAddComment, blockedIds = [], products = [], systems = [], projects = [], onDuplicate, history = [] }) {
+export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, students, mentors = [], statuses, divisions = [], candidates = [], error, editing, onDelete, comments = [], onAddComment, blockedIds = [], products = [], systems = [], projects = [], onDuplicate, history = [] }) {
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value })
   const [newItem, setNewItem] = useState('')
   const [partSearch, setPartSearch] = useState('')
@@ -68,13 +70,9 @@ export default function TaskFormPanel({ open, onClose, onSubmit, form, setForm, 
         </label>
         <label>
           {t('Assignee')}
-          <select value={form.assigneeId} onChange={set('assigneeId')}>
+          <select value={ownerValue(form)} onChange={(e) => setForm({ ...form, ...ownerFields(e.target.value) })}>
             <option value="">{t('Unassigned')}</option>
-            {students.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.fullName}
-              </option>
-            ))}
+            <AssigneeOptions students={students} mentors={mentors} current={ownerValue(form)} />
           </select>
         </label>
         <label>

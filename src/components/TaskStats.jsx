@@ -1,5 +1,6 @@
 import { divisionColor, taskStats } from '../lib/tasks'
 import { t } from '../lib/i18n'
+import { mentorName } from '../lib/mentors'
 import { dataLabel } from '../lib/dataLabels'
 
 const Stat = ({ label, value }) => (
@@ -9,14 +10,53 @@ const Stat = ({ label, value }) => (
   </div>
 )
 
+// One row per person: how much they have open, overdue and finished.
+function PeopleTable({ heading, rows, empty }) {
+  return (
+    <div className="card" style={{ overflowX: 'auto', marginBottom: 16 }}>
+      <table className="phone-cards" style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <thead>
+          <tr style={{ textAlign: 'start' }}>
+            <th>{heading}</th>
+            <th>{t('Open')}</th>
+            <th>{t('Overdue')}</th>
+            <th>{t('Finished (30 days)')}</th>
+            <th>{t('Finished (all)')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              <td>{r.name}</td>
+              <td data-label={t('Open')}>{r.open}</td>
+              <td data-label={t('Overdue')} style={r.overdue ? { color: 'var(--danger)' } : undefined}>{r.overdue}</td>
+              <td data-label={t('Finished (30 days)')}>{r.recent}</td>
+              <td data-label={t('Finished (all)')}>{r.done}</td>
+            </tr>
+          ))}
+          {rows.length === 0 && (
+            <tr>
+              <td colSpan={5} className="muted">{empty}</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 // The Stats view of the task board: how much is open, overdue and getting
-// finished, split by week, division and student.
-export default function TaskStats({ tasks, statuses, students, divisions }) {
+// finished, split by week, division and student. Mentors' tasks are left out of all of that
+// and have a table of their own.
+export default function TaskStats({ tasks, statuses, students, mentors = [], divisions }) {
   const stats = taskStats(tasks, statuses)
   const max = Math.max(1, ...stats.weekly.map((w) => w.count))
-  const studentRows = Object.entries(stats.byStudent)
-    .map(([id, v]) => ({ id, name: students.find((s) => s.id === id)?.fullName || '(removed student)', ...v }))
-    .sort((a, b) => b.recent - a.recent || b.open - a.open)
+  const peopleRows = (people, nameOf) =>
+    Object.entries(people)
+      .map(([id, v]) => ({ id, name: nameOf(id), ...v }))
+      .sort((a, b) => b.recent - a.recent || b.open - a.open)
+  const studentRows = peopleRows(stats.byStudent, (id) => students.find((s) => s.id === id)?.fullName || t('(removed student)'))
+  const mentorRows = peopleRows(stats.byMentor, (id) => mentorName(id, mentors))
   const divisionRows = Object.entries(stats.byDivision).sort((a, b) => b[1].open + b[1].done - (a[1].open + a[1].done))
   return (
     <div>
@@ -75,35 +115,14 @@ export default function TaskStats({ tasks, statuses, students, divisions }) {
       </div>
 
       <h3>{t('By student')}</h3>
-      <div className="card phone-cards-wrap" style={{ overflowX: 'auto' }}>
-        <table className="phone-cards" style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr style={{ textAlign: 'start' }}>
-              <th>{t('Student')}</th>
-              <th>{t('Open')}</th>
-              <th>{t('Overdue')}</th>
-              <th>{t('Finished (30 days)')}</th>
-              <th>{t('Finished (all)')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {studentRows.map((r) => (
-              <tr key={r.id}>
-                <td>{r.name}</td>
-                <td data-label="Open">{r.open}</td>
-                <td data-label="Overdue" style={r.overdue ? { color: 'var(--danger)' } : undefined}>{r.overdue}</td>
-                <td data-label="Finished (30 days)">{r.recent}</td>
-                <td data-label="Finished (all)">{r.done}</td>
-              </tr>
-            ))}
-            {studentRows.length === 0 && (
-              <tr>
-                <td colSpan={5} className="muted">{t('No assigned tasks.')}</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <PeopleTable heading={t('Student')} rows={studentRows} empty={t('No assigned tasks.')} />
+      {mentorRows.length > 0 && (
+        <>
+          <h3>{t('Mentors')}</h3>
+          <p className="muted">{t('Not counted in the numbers above.')}</p>
+          <PeopleTable heading={t('Mentor')} rows={mentorRows} />
+        </>
+      )}
     </div>
   )
 }

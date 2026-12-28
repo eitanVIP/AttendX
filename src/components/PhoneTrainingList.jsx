@@ -4,6 +4,7 @@ import { formatDate, trainingAppliesToStudent } from '../lib/calc'
 import { setTrainingCompletion } from '../lib/actions'
 import { t } from '../lib/i18n'
 import { localName } from '../lib/dataLabels'
+import { isFromPlayground } from '../lib/playground'
 import IconButton, { PencilIcon, TrashIcon } from './IconButton'
 
 // The Trainings page on a phone (Trainings.jsx swaps this in for the
@@ -188,6 +189,7 @@ function StudentChecklist({ training, students, teamId, allTrainings, streakRese
 
   return (
     <div className="tcard-students">
+      {isFromPlayground(training) && <p className="muted">{t('Comes from the training ground on the website')}</p>}
       <div className="tcard-tools">
         {applicable.length > 8 && (
           <input type="search" placeholder={t('Search students…')} value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -202,6 +204,7 @@ function StudentChecklist({ training, students, teamId, allTrainings, streakRese
           <input
             type="checkbox"
             checked={done(s)}
+            disabled={isFromPlayground(training)}
             onChange={(e) => setTrainingCompletion(teamId, training, s, e.target.checked, streakResetDays, allTrainings)}
           />
           <span>{s.fullName}</span>

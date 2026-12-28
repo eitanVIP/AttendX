@@ -12,7 +12,7 @@ const STORAGE_KEY = 'attendx.attentionWho'
 // The task lists can be narrowed to one person (or to unassigned tasks); the
 // choice is remembered in this browser only. Student requests are not tasks
 // yet, so the filter leaves them alone.
-export default function TaskAttention({ tasks, statuses, requests, students = [] }) {
+export default function TaskAttention({ tasks, statuses, requests, students = [], mentors = [] }) {
   const today = todayISO()
   const [saved, setSaved] = useState(() => {
     try {
@@ -22,7 +22,7 @@ export default function TaskAttention({ tasks, statuses, requests, students = []
     }
   })
   const allOpen = tasks.filter((tx) => !statusOf(tx, statuses).done)
-  const { people, hasUnassigned } = assigneeOptions(allOpen, students)
+  const { people, hasUnassigned } = assigneeOptions(allOpen, students, mentors)
   // A remembered person who no longer has open tasks falls back to everyone.
   const who = saved === 'none' ? (hasUnassigned ? 'none' : 'all') : people.some((p) => p.id === saved) ? saved : 'all'
   function pick(value) {

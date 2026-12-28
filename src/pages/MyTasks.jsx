@@ -15,6 +15,7 @@ import { MyTaskRequests, RequestTaskPanel, TaskRequestList } from '../components
 import BlockedPrompt from '../components/BlockedPrompt'
 import SendBackPrompt from '../components/SendBackPrompt'
 import { EMPTY_TASK, addTaskComment as rawAddTaskComment, becameDone, completionFields, decideTaskRequest as rawDecideTaskRequest, submitTaskRequest as rawSubmitTaskRequest, firstDoneStatus, isBlockedStatus, moveBlockedReason, moveTask as rawMoveTask, prerequisiteCandidates, scheduleBlockedReason, spawnNextOccurrence, statusOf, taskDateLabel, useTaskData, historyUnion, describeChange, useProductList, useSystemList, useTaskRequests, waitingOn, waitingParts, writeTask as rawWriteTask, isOldDone, duplicateOf, projectNames } from '../lib/tasks'
+import { ownerFields, ownerName, ownerValue } from '../lib/mentors'
 import DueSoon from '../components/DueSoon'
 import { startStatusId, studentTasks } from '../lib/studentTasks'
 import { normalizeStudent } from '../lib/calc'
@@ -30,7 +31,7 @@ import TaskDetailPanel from '../components/TaskDetailPanel'
 export default function MyTasks() {
   const { verified, studentId, student } = useStudentAuth()
   const isLead = !!student?.taskLead
-  const { tasks: allTasks, statuses, loading } = useTaskData(communityDb, verified.teamId, null)
+  const { tasks: allTasks, statuses, mentors, loading } = useTaskData(communityDb, verified.teamId, null)
   // A plain student sees their own tasks and the unclaimed ones in their divisions.
   const myDivisions = student ? normalizeStudent(student).divisions : []
   const tasks = isLead ? allTasks : studentTasks(allTasks, studentId, myDivisions, statuses)
@@ -109,6 +110,7 @@ export default function MyTasks() {
       titleEn: task.titleEn || '',
       description: task.description || '',
       assigneeId: task.assigneeId || '',
+      mentorId: task.mentorId || '',
       startDate: task.startDate || '',
       dueDate: task.dueDate || '',
       priority: task.priority || 'normal',
@@ -155,7 +157,7 @@ export default function MyTasks() {
     }
     if (statuses.find((s) => s.id === task.statusId)?.done) task.doneRequested = false
     Object.assign(task, completionFields(editing, task.statusId, statuses))
-    const change = editing ? describeChange(editing, task, { statuses, students: verified.students }) : ''
+    const change = editing ? describeChange(editing, task, { statuses, students: verified.students, mentors }) : ''
     writeTask(communityDb, verified.teamId, editing?.id ?? null, change ? { ...task, history: historyUnion(student.fullName, change) } : task, studentId)
     if (!editing && acceptingRequest) {
       decideTaskRequest(communityDb, verified.teamId, acceptingRequest.id, 'accepted', studentId)
@@ -299,10 +301,12 @@ export default function MyTasks() {
     }
   }
 
-  function handleAssign(task, assigneeId, skipUndo = false) {
-    writeTask(communityDb, verified.teamId, task.id, { assigneeId, history: historyUnion(student.fullName, 'Assignee: ' + (verified.students.find((s) => s.id === task.assigneeId)?.fullName || 'nobody') + ' → ' + (verified.students.find((s) => s.id === assigneeId)?.fullName || 'nobody')) }, studentId)
+  // `owner` is a student, a mentor or '' (see ownerValue in lib/mentors.js).
+  function handleAssign(task, owner, skipUndo = false) {
+    const fields = ownerFields(owner)
+    writeTask(communityDb, verified.teamId, task.id, { ...fields, history: historyUnion(student.fullName, describeChange(task, fields, { statuses, students: verified.students, mentors })) }, studentId)
     logStudentChange(verified.teamId, 'task', 'update', `Unassigned task "${task.title}"`, student.fullName)
-    if (!skipUndo) offerUndo(t(assigneeId ? 'Assigned "{title}"' : 'Unassigned "{title}"', { title: task.title }), () => handleAssign({ ...task, assigneeId }, task.assigneeId || '', true))
+    if (!skipUndo) offerUndo(t(owner ? 'Assigned "{title}"' : 'Unassigned "{title}"', { title: task.title }), () => handleAssign({ ...task, ...fields }, ownerValue(task), true))
   }
 
   // Any student can take a task nobody has, and let go of one of their own
@@ -440,6 +444,7 @@ export default function MyTasks() {
           allTasks={allTasks}
           statuses={statuses}
           students={verified.students}
+          mentors={mentors}
           divisions={divisions}
           weekStartsOn={verified.weekStartsOn ?? 0}
           view={view}
@@ -464,7 +469,7 @@ export default function MyTasks() {
         <TaskDetailPanel
           open
           mine={allTasks.find((t) => t.id === detailId).assigneeId === studentId}
-          assigneeName={verified.students.find((s) => s.id === allTasks.find((t) => t.id === detailId).assigneeId)?.fullName || ''}
+          assigneeName={ownerName(allTasks.find((t) => t.id === detailId), verified.students, mentors)}
           onTake={() => takeTask(allTasks.find((t) => t.id === detailId))}
           onLetGo={() => letGo(allTasks.find((t) => t.id === detailId))}
           onClose={() => setDetailId(null)}
@@ -489,6 +494,7 @@ export default function MyTasks() {
           form={form}
           setForm={setForm}
           students={verified.students}
+          mentors={mentors}
           statuses={statuses}
           divisions={divisions}
           candidates={prerequisiteCandidates(editing?.id, allTasks)}

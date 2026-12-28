@@ -7,5 +7,9 @@
   "calendarIcsUrl": "Google Calendar > calendar settings > Secret address in iCal format",
   "seasonStart": "2027-01-01",
   "seasonEnd": "2027-04-30",
-  "everyMinutes": 3
+  "everyMinutes": 3,
+  "playground": {
+    "serviceAccountFile": "C:/path/to/website-read-only-key.json",
+    "divisionByWorld": { "elec": "בקרה", "prog": "בקרה", "motor": "מכאניקה", "mech": "מכאניקה", "fdm": "מכאניקה" }
+  }
 }

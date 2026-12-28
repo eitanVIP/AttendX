@@ -1523,6 +1523,27 @@ body:has(dialog.modal[open]) {
   margin-top: 0;
 }
 
+.site-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.site-account-name {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.site-account select {
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: 40px;
+}
+
 @media (max-width: 800px) {
   .settings-columns {
     columns: 1;

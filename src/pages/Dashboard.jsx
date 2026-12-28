@@ -286,7 +286,7 @@ export default function Dashboard() {
   }, [spending, categories])
 
   // Tasks feed the Needs attention panel and the Tasks streak tab.
-  const { tasks: streakTasks, statuses: streakStatuses } = useTaskData(db, team?.id, null)
+  const { tasks: streakTasks, statuses: streakStatuses, mentors } = useTaskData(db, team?.id, null)
   const taskRequests = useTaskRequests(db, team?.id, null)
   const taskStreaks = useMemo(
     () => taskStreaksByStudent(streakTasks, streakStatuses, team?.streakResetDays || DEFAULT_STREAK_RESET_DAYS),
@@ -310,7 +310,7 @@ export default function Dashboard() {
       </div>
 
       <NoDivisionsNotice team={team} />
-      <TaskAttention tasks={streakTasks} statuses={streakStatuses} requests={taskRequests} students={students} />
+      <TaskAttention tasks={streakTasks} statuses={streakStatuses} requests={taskRequests} students={students} mentors={mentors} />
 
       <EventCountdowns events={events} />
 

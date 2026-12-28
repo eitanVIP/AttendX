@@ -194,6 +194,12 @@ export function useTrainings(teamId) {
   return useCollection(teamId ? ['teams', teamId, 'trainings'] : null, { select: sortTrainings })
 }
 
+// Accounts on the team's website, copied in by scripts/lib/playground-sync.mjs.
+// Empty for a team that doesn't use it. Admins only (names of students).
+export function useSiteAccounts(teamId) {
+  return useCollection(teamId ? ['teams', teamId, 'siteAccounts'] : null)
+}
+
 // Sessions created before attendance moved onto the session doc (no
 // `attendanceMigrated` flag) are migrated here, the first time any admin page
 // loads them: see migrateSessionAttendance. `loading` stays true until each
@@ -321,6 +327,12 @@ export function useCommunitySettings(teamId) {
   const { data, loading } = useDocument(teamId ? ['teams', teamId, 'settings', 'community'] : null)
   const settings = useMemo(() => (data ? { ...DEFAULT_COMMUNITY_SETTINGS, ...data } : DEFAULT_COMMUNITY_SETTINGS), [data])
   return { settings, loading }
+}
+
+const NO_MENTORS = []
+export function useMentors(teamId) {
+  const { data, loading } = useDocument(teamId ? ['teams', teamId, 'settings', 'mentors'] : null)
+  return { mentors: data?.mentors || NO_MENTORS, loading }
 }
 
 // The Competition tab (see lib/matches.js): the team's matches, newest date

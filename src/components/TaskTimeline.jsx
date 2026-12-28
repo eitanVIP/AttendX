@@ -1,6 +1,7 @@
 import { t } from '../lib/i18n'
 import { taskTitle } from '../lib/dataLabels'
 import { addDays, daysBetween, divisionColor, formatDMY, isOverdue, sortTasksByDate, statusOf, waitingOn } from '../lib/tasks'
+import { ownerName } from '../lib/mentors'
 import { todayISO } from '../lib/calc'
 import usePhone from '../lib/usePhone'
 
@@ -17,7 +18,7 @@ function span(task) {
 
 // Gantt-style view: one row per dated task with a bar across its days, a line
 // for today, and an arrow from each prerequisite's end to the task waiting on it.
-export default function TaskTimeline({ tasks, allTasks = tasks, statuses, students, divisions, onOpen }) {
+export default function TaskTimeline({ tasks, allTasks = tasks, statuses, students, mentors = [], divisions, onOpen }) {
   const today = todayISO()
   const labelW = usePhone() ? 110 : LABEL_W
   const dated = sortTasksByDate(tasks.filter((t) => span(t)))
@@ -80,14 +81,14 @@ export default function TaskTimeline({ tasks, allTasks = tasks, statuses, studen
               const [s, e] = span(t)
               const done = statusOf(t, statuses).done
               const color = divisionColor(t.division, divisions)
-              const assignee = students.find((st) => st.id === t.assigneeId)
+              const owner = ownerName(t, students, mentors)
               return (
                 <button
                   key={t.id}
                   type="button"
                   onClick={onOpen ? () => onOpen(t) : undefined}
                   disabled={!onOpen}
-                  title={`${taskTitle(t)}${assignee ? ` - ${assignee.fullName}` : ''} (${formatDMY(s)}${e !== s ? ` → ${formatDMY(e)}` : ''})`}
+                  title={`${taskTitle(t)}${owner ? ` - ${owner}` : ''} (${formatDMY(s)}${e !== s ? ` → ${formatDMY(e)}` : ''})`}
                   style={{
                     position: 'absolute',
                     top: rowOf[t.id] * ROW_H + 4,
@@ -108,7 +109,7 @@ export default function TaskTimeline({ tasks, allTasks = tasks, statuses, studen
                     cursor: onOpen ? 'pointer' : 'default',
                   }}
                 >
-                  {assignee ? assignee.fullName : ''}
+                  {owner}
                 </button>
               )
             })}
