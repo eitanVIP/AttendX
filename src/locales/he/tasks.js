@@ -16,6 +16,7 @@ export default {
   "in {n} days": "בעוד {n} ימים",
   "No season plan yet. It comes from the team calendar.": "עדיין אין תוכנית עונה. היא מגיעה מהיומן של הקבוצה.",
   "Part of: {title}": "חלק מ: {title}",
+  "Subtasks ({n})": "תתי-משימות ({n})",
   "Updated from Todoist {when}": "עודכן מ-Todoist {when}",
   "⚠ This may be out of date - last updated from Todoist {when}": "⚠ ייתכן שהמידע לא עדכני - עודכן לאחרונה מ-Todoist {when}",
   "Responsible": "אחראי",

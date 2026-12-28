@@ -42,6 +42,32 @@ export function sortTasks(tasks) {
   )
 }
 
+// Todoist subtasks put under the task they belong to: { task, subtasks } each,
+// in the order of `tasks`. A subtask stands on its own when that task isn't in
+// `tasks`, or is finished while the subtask isn't (it would be overlooked).
+export function nestTasks(tasks, statuses) {
+  const byTodoistId = new Map(tasks.filter((t) => t.todoistId).map((t) => [t.todoistId, t]))
+  const isDone = (t) => !!statusOf(t, statuses)?.done
+  const parentOf = (t) => {
+    const parent = t.parentTodoistId ? byTodoistId.get(t.parentTodoistId) : null
+    return parent && !(isDone(parent) && !isDone(t)) ? parent : null
+  }
+  const nodes = new Map(tasks.map((task) => [task, { task, subtasks: [] }]))
+  const roots = []
+  for (const task of tasks) {
+    const seen = new Set([task])
+    let up = parentOf(task)
+    while (up && !seen.has(up)) {
+      seen.add(up)
+      up = parentOf(up)
+    }
+    // `up` is only left when the tasks go round in a circle.
+    const parent = up ? null : parentOf(task)
+    ;(parent ? nodes.get(parent).subtasks : roots).push(nodes.get(task))
+  }
+  return roots
+}
+
 // A task's division (one of the team's divisions - Mechanical, Electrical...)
 // is shown as a colour, taken from the division's place in the team's list so
 // it stays the same everywhere. No division = grey.
