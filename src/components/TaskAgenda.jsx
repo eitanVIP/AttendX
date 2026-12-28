@@ -1,4 +1,5 @@
 import { divisionColor, statusOf, taskDateLabel, waitingOn } from '../lib/tasks'
+import { ownerName } from '../lib/mentors'
 import { dateLocale, t } from '../lib/i18n'
 import { taskTitle } from '../lib/dataLabels'
 
@@ -19,7 +20,7 @@ function dayHeading(isoDate) {
 // The calendar on a phone (TaskCalendar swaps this in below 640px - the month
 // grid is unchanged on a computer): the month's tasks listed under the day each
 // one starts, plus the tasks with no date. Tap one to open it.
-export default function TaskAgenda({ tasks, cursor, today, allTasks, statuses, students, divisions, onOpen }) {
+export default function TaskAgenda({ tasks, cursor, today, allTasks, statuses, students, mentors, divisions, onOpen }) {
   const monthStart = iso(new Date(cursor.getFullYear(), cursor.getMonth(), 1))
   const monthEnd = iso(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0))
 
@@ -36,7 +37,6 @@ export default function TaskAgenda({ tasks, cursor, today, allTasks, statuses, s
 
   const row = (task) => {
     const range = taskRange(task)
-    const assignee = students.find((s) => s.id === task.assigneeId)
     const done = statusOf(task, statuses).done
     const waiting = waitingOn(task, allTasks, statuses).length > 0
     const runningToday = range && range[0] <= today && today <= range[1]
@@ -54,7 +54,7 @@ export default function TaskAgenda({ tasks, cursor, today, allTasks, statuses, s
           {taskTitle(task)}
         </span>
         <span className="agenda-meta">
-          {[assignee ? assignee.fullName : t('Unassigned'), taskDateLabel(task), task.division].filter(Boolean).join(' · ')}
+          {[ownerName(task, students, mentors) || t('Unassigned'), taskDateLabel(task), task.division].filter(Boolean).join(' · ')}
           {runningToday && !done && <span className="agenda-today"> · {t('running today')}</span>}
         </span>
       </button>

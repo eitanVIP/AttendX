@@ -1,9 +1,11 @@
+import { isTaken } from './mentors'
+
 // What a student who isn't a task lead sees: their own tasks, and the ones
 // nobody has taken yet in their own divisions. This only hides the rest on
 // screen - student access is one shared team code (see firestore.rules).
 export function isOpenFor(task, divisions, statuses) {
   const done = !!statuses.find((s) => s.id === task.statusId)?.done
-  return !task.assigneeId && !done && !!task.division && divisions.includes(task.division)
+  return !isTaken(task) && !done && !!task.division && divisions.includes(task.division)
 }
 
 // The status a task moves to when a student starts on it: the first one after

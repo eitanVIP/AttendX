@@ -4,6 +4,7 @@ import { addDoc, arrayUnion, collection, deleteDoc, doc, onSnapshot, query, setD
 import { useEffect, useState } from 'react'
 import { todayISO } from './calc/dates'
 import { computeToBuy, normalizeProduct } from './calc/products'
+import { isMentorTask, isTaken, mentorValue, ownerName, ownerValue } from './mentors'
 import { DEFAULT_TASK_STATUSES, addDays, daysBetween, dueSoon, statusColor, statusOf, taskStatuses, toUTC, useTaskData } from './taskData'
 
 export { DEFAULT_TASK_STATUSES, addDays, daysBetween, dueSoon, statusColor, statusOf, taskStatuses, useTaskData }
@@ -14,6 +15,7 @@ export { DEFAULT_TASK_STATUSES, addDays, daysBetween, dueSoon, statusColor, stat
 // the student `communityDb`.
 //
 // A task: { title, description, assigneeId (a student id, '' = nobody),
+// mentorId (a mentor has it instead of a student, see mentors.js),
 // startDate and dueDate ('YYYY-MM-DD' or '' - together a range), division
 // (a team division name or ''), blockedBy (ids of tasks that must be
 // finished before this one can leave the first status), priority, statusId, createdAt, updatedAt,
@@ -28,7 +30,7 @@ export const TASK_PRIORITIES = [
   { id: 'low', name: 'Low' },
 ]
 
-export const EMPTY_TASK = { title: '', titleEn: '', description: '', assigneeId: '', startDate: '', dueDate: '', priority: 'normal', statusId: '', division: '', blockedBy: [], checklist: [], repeat: '', blockedReason: '', partIds: [], systemId: '', links: [], project: '' }
+export const EMPTY_TASK = { title: '', titleEn: '', description: '', assigneeId: '', mentorId: '', startDate: '', dueDate: '', priority: 'normal', statusId: '', division: '', blockedBy: [], checklist: [], repeat: '', blockedReason: '', partIds: [], systemId: '', links: [], project: '' }
 
 const PRIORITY_RANK = { high: 0, normal: 1, low: 2 }
 
@@ -214,6 +216,7 @@ export function nextOccurrence(task, today = todayISO()) {
     title: task.title,
     description: task.description || '',
     assigneeId: task.assigneeId || '',
+    mentorId: task.mentorId || '',
     priority: task.priority || 'normal',
     division: task.division || '',
     repeat: task.repeat,
@@ -373,6 +376,7 @@ export function duplicateOf(task, firstStatusId) {
     titleEn: task.titleEn ? `${task.titleEn} (copy)` : '',
     description: task.description || '',
     assigneeId: task.assigneeId || '',
+    mentorId: task.mentorId || '',
     startDate: task.startDate || '',
     dueDate: task.dueDate || '',
     priority: task.priority || 'normal',
@@ -445,8 +449,9 @@ export function workloadRows(tasks, statuses, students, today = todayISO(), span
 // Numbers for the Stats view. `weeks` rolling 7-day windows ending now
 // (oldest first) count the tasks finished in each; "days to finish" averages,
 // over tasks with a recorded completion time, the days from their start date
-// (or creation) to being finished.
-export function taskStats(tasks, statuses, now = Date.now(), weeks = 8) {
+// (or creation) to being finished. Mentors' tasks count only in `byMentor`.
+export function taskStats(allTasks, statuses, now = Date.now(), weeks = 8) {
+  const tasks = allTasks.filter((t) => !isMentorTask(t))
   const dayMs = 86400000
   const today = new Date(now).toISOString().slice(0, 10)
   const doneAt = (t) => Date.parse(t.completedAt || t.updatedAt)
@@ -473,16 +478,20 @@ export function taskStats(tasks, statuses, now = Date.now(), weeks = 8) {
 
   const byDivision = {}
   const byStudent = {}
+  const byMentor = {}
+  const countFor = (people, id, t) => {
+    const isDone = !!statusOf(t, statuses).done
+    const s = (people[id] ??= { open: 0, done: 0, recent: 0, overdue: 0 })
+    s[isDone ? 'done' : 'open']++
+    if (isDone && now - doneAt(t) <= 30 * dayMs) s.recent++
+    if (isOverdue(t, statuses, today)) s.overdue++
+  }
+  for (const t of allTasks) if (isMentorTask(t)) countFor(byMentor, t.mentorId, t)
   for (const t of tasks) {
     const isDone = !!statusOf(t, statuses).done
     const div = (byDivision[t.division || ''] ??= { open: 0, done: 0 })
     div[isDone ? 'done' : 'open']++
-    if (t.assigneeId) {
-      const s = (byStudent[t.assigneeId] ??= { open: 0, done: 0, recent: 0, overdue: 0 })
-      s[isDone ? 'done' : 'open']++
-      if (isDone && now - doneAt(t) <= 30 * dayMs) s.recent++
-      if (isOverdue(t, statuses, today)) s.overdue++
-    }
+    if (t.assigneeId) countFor(byStudent, t.assigneeId, t)
   }
   return {
     open: open.length,
@@ -493,6 +502,7 @@ export function taskStats(tasks, statuses, now = Date.now(), weeks = 8) {
     weekly,
     byDivision,
     byStudent,
+    byMentor,
   }
 }
 
@@ -542,24 +552,26 @@ export function needsYou(tasks, statuses, today) {
   const rest2 = rest.filter((t) => !statusOf(t, statuses)?.blocked)
   const overdue = rest2.filter((t) => isOverdue(t, statuses, today)).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
   // A Todoist task with a lead is that lead's to hand out.
-  const unassigned = rest2.filter((t) => !t.assigneeId && !t.leadName && !isOverdue(t, statuses, today))
+  const unassigned = rest2.filter((t) => !isTaken(t) && !t.leadName && !isOverdue(t, statuses, today))
   return { approvals, blocked, overdue, unassigned }
 }
 
 // The Dashboard's "Needs attention" card can be narrowed to one person's tasks.
-// `who` is 'all' (everyone), 'none' (not assigned to anyone) or a student id.
+// `who` is 'all' (everyone), 'none' (not assigned to anyone) or a
+// person (see ownerValue in mentors.js).
 export function filterTasksByAssignee(tasks, who) {
   if (!who || who === 'all') return tasks
-  return tasks.filter((t) => (who === 'none' ? !t.assigneeId : t.assigneeId === who))
+  return tasks.filter((t) => (who === 'none' ? !isTaken(t) : ownerValue(t) === who))
 }
 
-// Who the filter can pick: the students that have at least one of `tasks`,
+// Who the filter can pick: the students and mentors that have at least one of `tasks`,
 // by name, plus whether any are unassigned.
-export function assigneeOptions(tasks, students) {
-  const ids = new Set(tasks.map((t) => t.assigneeId).filter(Boolean))
+export function assigneeOptions(tasks, students, mentors = []) {
+  const ids = new Set(tasks.map(ownerValue).filter(Boolean))
+  const everyone = [...students, ...mentors.map((m) => ({ id: mentorValue(m.id), fullName: m.name }))]
   return {
-    people: students.filter((s) => ids.has(s.id)).sort((a, b) => (a.fullName || '').localeCompare(b.fullName || '')),
-    hasUnassigned: tasks.some((t) => !t.assigneeId),
+    people: everyone.filter((s) => ids.has(s.id)).sort((a, b) => (a.fullName || '').localeCompare(b.fullName || '')),
+    hasUnassigned: tasks.some((t) => !isTaken(t)),
   }
 }
 
@@ -569,17 +581,17 @@ export const historyUnion = (by, text) => arrayUnion({ at: new Date().toISOStrin
 
 // What an edit changed, e.g. "Status: To do → Doing; Assignee: nobody → Sam".
 // Only fields present in `next` are compared (updates are often partial).
-export function describeChange(previous, next, { statuses, students }) {
+export function describeChange(previous, next, { statuses, students, mentors = [] }) {
   const parts = []
   const has = (k) => k in next
-  const name = (id) => students.find((s) => s.id === id)?.fullName || (id ? '(removed student)' : 'nobody')
+  const name = (task) => ownerName(task, students, mentors) || 'nobody'
+  const after = { ...previous, ...next }
   if (has('title') && next.title !== previous.title) parts.push(`Title: "${previous.title}" → "${next.title}"`)
   if (has('statusId') && next.statusId !== statusOf(previous, statuses).id) {
     parts.push(`Status: ${statusOf(previous, statuses).name} → ${statuses.find((s) => s.id === next.statusId)?.name || next.statusId}`)
   }
-  if (has('assigneeId') && (next.assigneeId || '') !== (previous.assigneeId || '')) parts.push(`Assignee: ${name(previous.assigneeId)} → ${name(next.assigneeId)}`)
+  if (ownerValue(after) !== ownerValue(previous)) parts.push(`Assignee: ${name(previous)} → ${name(after)}`)
   if ((has('startDate') && (next.startDate || '') !== (previous.startDate || '')) || (has('dueDate') && (next.dueDate || '') !== (previous.dueDate || ''))) {
-    const after = { startDate: has('startDate') ? next.startDate : previous.startDate, dueDate: has('dueDate') ? next.dueDate : previous.dueDate }
     parts.push(`Dates: ${taskDateLabel(previous) || 'none'} → ${taskDateLabel(after) || 'none'}`)
   }
   for (const [key, label] of [['priority', 'Priority'], ['division', 'Division'], ['project', 'Project']]) {

@@ -1,6 +1,7 @@
 import { doc, updateDoc } from 'firebase/firestore'
 import { auth, db } from '../../firebase'
 import { deleteCalendarEvent, ensureGoogleCalendarToken } from '../googleCalendar'
+import { ownerName, ownerValue } from '../mentors'
 import { EMPTY_TASK, addTaskComment, decideTaskRequest as writeTaskRequestDecision, describeChange, historyUnion, moveTask, saveTaskStatuses, spawnNextOccurrence, writeTask } from '../tasks'
 import { syncDocCalendarEvent } from './calendar'
 import { logChange } from './core'
@@ -14,7 +15,7 @@ import { trashAndDelete } from './trash'
 // here, in an admin's browser, so `calendarSynced` remembers which version of
 // the task the calendar last got - syncStaleTaskCalendars catches up whatever
 // a task lead changed since.
-const taskCalendarKey = (task) => [task.title, task.startDate || '', task.dueDate || '', task.assigneeId || '', task.division || ''].join('|')
+const taskCalendarKey = (task) => [task.title, task.startDate || '', task.dueDate || '', ownerValue(task), task.division || ''].join('|')
 
 function taskCalendarArgs(task, assigneeName) {
   const date = task.startDate || task.dueDate || ''
@@ -70,7 +71,7 @@ export async function createPendingTasks(teamId, entries, { statusId, division }
 // `previous` is the task as it was (it carries the linked calendar event).
 const adminName = () => auth.currentUser?.displayName || auth.currentUser?.email || 'Admin'
 
-// `ctx` ({ statuses, students }) lets the change be written into the task's
+// `ctx` ({ statuses, students, mentors }) lets the change be written into the task's
 // history ("Status: To do → Doing").
 export async function updateTask(teamId, previous, task, assigneeName, ctx) {
   const change = ctx ? describeChange(previous, task, ctx) : ''
@@ -82,11 +83,11 @@ export async function updateTask(teamId, previous, task, assigneeName, ctx) {
 }
 
 // A finished repeating task: create its next copy (see spawnNextOccurrence).
-export async function spawnRecurringTask(teamId, task, firstStatusId, students) {
+export async function spawnRecurringTask(teamId, task, firstStatusId, students, mentors) {
   const created = await spawnNextOccurrence(db, teamId, task, firstStatusId, auth.currentUser?.uid || '')
   if (!created) return null
   await logChange(teamId, 'task', 'create', `Added next "${task.title}" (repeating task)`)
-  await syncTaskCalendar(teamId, created, students.find((s) => s.id === created.assigneeId)?.fullName || '')
+  await syncTaskCalendar(teamId, created, ownerName(created, students, mentors))
   return created
 }
 
@@ -126,9 +127,9 @@ export function staleCalendarTasks(tasks) {
 }
 
 // One at a time, like syncAllDatesToCalendar (Google rate-limits bursts).
-export async function syncStaleTaskCalendars(teamId, tasks, students) {
+export async function syncStaleTaskCalendars(teamId, tasks, students, mentors) {
   for (const task of staleCalendarTasks(tasks)) {
-    const name = students.find((s) => s.id === task.assigneeId)?.fullName || ''
+    const name = ownerName(task, students, mentors)
     if (!(await syncTaskCalendar(teamId, task, name))) return
   }
 }
