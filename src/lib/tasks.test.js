@@ -20,6 +20,7 @@ import {
   isOverdue,
   isWebLink,
   moveBlockedReason,
+  nestTasks,
   nextOccurrence,
   parseDMY,
   prerequisiteCandidates,
@@ -474,5 +475,29 @@ describe('statusColor', () => {
     expect(statusColor(list[3], list)).toBe('#8b5cf6')
     expect(statusColor(list[4], list)).toBe('#16a34a')
     expect(statusColor(undefined, list)).toBe('#9ca3af')
+  })
+})
+
+describe('nestTasks', () => {
+  const statuses = [{ id: 'todo' }, { id: 'done', done: true }]
+  const task = (id, parentTodoistId = '', statusId = 'todo') => ({ id, todoistId: `t${id}`, parentTodoistId, statusId })
+  const shape = (nodes) => nodes.map((n) => (n.subtasks.length ? [n.task.id, shape(n.subtasks)] : n.task.id))
+  const nest = (...tasks) => shape(nestTasks(tasks, statuses))
+
+  it('puts subtasks under their task, at any depth and in any order', () => {
+    expect(nest(task('c', 'tb'), task('b', 'ta'), task('x'), task('a'))).toEqual(['x', ['a', [['b', ['c']]]]])
+  })
+  it('keeps a subtask whose task is not shown', () => {
+    expect(nest(task('b', 'ta'))).toEqual(['b'])
+  })
+  it('does not hide an open subtask under a finished task', () => {
+    expect(nest(task('a', '', 'done'), task('b', 'ta'), task('c', 'ta', 'done'))).toEqual([['a', ['c']], 'b'])
+  })
+  it('nests a finished subtask under its open task', () => {
+    expect(nest(task('a'), task('b', 'ta', 'done'))).toEqual([['a', ['b']]])
+  })
+  it('never loses a task, even in a circle or without a Todoist id', () => {
+    expect(nest(task('a', 'tb'), task('b', 'ta'))).toEqual(['a', 'b'])
+    expect(nest({ id: 'm', statusId: 'todo' }, { id: 'n', statusId: 'todo' })).toEqual(['m', 'n'])
   })
 })
