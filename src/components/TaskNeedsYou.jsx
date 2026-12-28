@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import AssigneeOptions from './AssigneeOptions'
 import { TaskRequestList } from './TaskRequests'
 import { needsYou, taskDateLabel } from '../lib/tasks'
+import { ownerName } from '../lib/mentors'
 import { t } from '../lib/i18n'
 import { taskTitle } from '../lib/dataLabels'
 
@@ -45,11 +47,11 @@ function Row({ task, detail, detailColor, onOpen, children }) {
 // The top of the admin Tasks page: only what needs a decision right now -
 // finish requests, student requests, blocked, overdue and unassigned tasks -
 // each with the button to deal with it. Everything else lives in the views below.
-export default function TaskNeedsYou({ tasks, statuses, students, requests, today, onOpen, onApprove, onReject, onAssign, onAcceptRequest, onDeclineRequest }) {
+export default function TaskNeedsYou({ tasks, statuses, students, mentors = [], requests, today, onOpen, onApprove, onReject, onAssign, onAcceptRequest, onDeclineRequest }) {
   const { approvals, blocked, overdue, unassigned } = needsYou(tasks, statuses, today)
   const pending = requests.filter((r) => r.status === 'pending')
   const total = approvals.length + blocked.length + overdue.length + unassigned.length + pending.length
-  const who = (tx) => students.find((s) => s.id === tx.assigneeId)?.fullName || (tx.assigneeId ? t('(removed student)') : tx.leadName || t('Unassigned'))
+  const who = (tx) => ownerName(tx, students, mentors) || tx.leadName || t('Unassigned')
   if (total === 0) {
     return (
       <div className="card" style={{ padding: 12, marginBottom: 12 }}>
@@ -102,11 +104,7 @@ export default function TaskNeedsYou({ tasks, statuses, students, requests, toda
             <Row key={tx.id} task={tx} detail={taskDateLabel(tx)} onOpen={onOpen}>
               <select value="" onChange={(e) => e.target.value && onAssign(tx, e.target.value)} aria-label={t('Assign {title}', { title: taskTitle(tx) })} style={{ fontSize: 12, padding: '3px 6px', width: 'auto' }}>
                 <option value="">{t('Assign to…')}</option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.fullName}
-                  </option>
-                ))}
+                <AssigneeOptions students={students} mentors={mentors} />
               </select>
             </Row>
           ))}

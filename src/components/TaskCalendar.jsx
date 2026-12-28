@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { addDays, daysBetween, divisionColor, sortTasks, statusOf, waitingOn } from '../lib/tasks'
+import { ownerName } from '../lib/mentors'
 import { todayISO } from '../lib/calc'
 import usePhone from '../lib/usePhone'
 import TaskAgenda from './TaskAgenda'
@@ -23,7 +24,7 @@ function taskRange(task) {
 // an undated one gets that day, a dated one moves keeping its length - and
 // the handle on its last day stretches it over more days. Dropping on the
 // "No date" strip clears the dates again.
-export default function TaskCalendar({ tasks, allTasks = tasks, statuses, students, divisions, weekStartsOn = 0, onOpen, onSchedule }) {
+export default function TaskCalendar({ tasks, allTasks = tasks, statuses, students, mentors = [], divisions, weekStartsOn = 0, onOpen, onSchedule }) {
   const [cursor, setCursor] = useState(() => {
     const d = new Date()
     return new Date(d.getFullYear(), d.getMonth(), 1)
@@ -73,14 +74,14 @@ export default function TaskCalendar({ tasks, allTasks = tasks, statuses, studen
     const first = day === range[0]
     const last = day === range[1]
     const waiting = waitingOn(task, allTasks, statuses).length > 0
-    const assignee = students.find((s) => s.id === task.assigneeId)
+    const owner = ownerName(task, students, mentors)
     const color = divisionColor(task.division, divisions)
     return (
       <div
         key={task.id}
         draggable={!!onSchedule}
         onDragStart={onSchedule ? (e) => startDrag(e, task, 'move', day) : undefined}
-        title={`${taskTitle(task)}${assignee ? ` - ${assignee.fullName}` : ''}${task.division ? ` (${dataLabel(task.division)})` : ''}`}
+        title={`${taskTitle(task)}${owner ? ` - ${owner}` : ''}${task.division ? ` (${dataLabel(task.division)})` : ''}`}
         style={{
           display: 'flex',
           alignItems: 'stretch',
@@ -159,7 +160,7 @@ export default function TaskCalendar({ tasks, allTasks = tasks, statuses, studen
       </div>
       {phone ? (
         // The month grid is too small to read on a phone: list the month's tasks by day instead.
-        <TaskAgenda tasks={sorted} cursor={cursor} today={today} allTasks={allTasks} statuses={statuses} students={students} divisions={divisions} onOpen={onOpen} />
+        <TaskAgenda tasks={sorted} cursor={cursor} today={today} allTasks={allTasks} statuses={statuses} students={students} mentors={mentors} divisions={divisions} onOpen={onOpen} />
       ) : (
       <>
       <div className="task-calendar-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 2, overflowX: 'auto' }}>
