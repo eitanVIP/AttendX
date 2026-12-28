@@ -157,6 +157,7 @@ export function planSync({ own = [], tasks, sections, people, docs, students, st
       ...(fromAttendx && { origin: 'attendx' }),
       ...fields,
       ...(startDate !== (doc?.startDate || '') && { startDate }),
+      parentTodoistId: task.parent_id || '',
       parentTitle,
       division,
       project: section || (fromAttendx && doc.project) || '',

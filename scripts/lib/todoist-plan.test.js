@@ -51,7 +51,7 @@ describe('planSync', () => {
   it('names the task a subtask belongs to, also after that task is finished', () => {
     const sub = { ...task, id: '10', content: 'Calibrate', parent_id: '9' }
     const doc = { ...planSync({ ...base, tasks: [task, sub] }).writes[1].data, id: 'td-10' }
-    expect(doc.parentTitle).toBe('Wire the board')
+    expect(doc).toMatchObject({ parentTitle: 'Wire the board', parentTodoistId: '9' })
     expect(planSync({ ...base, tasks: [sub], docs: [doc] }).writes).toEqual([])
   })
   it('marks completed tasks done and removes deleted ones', () => {

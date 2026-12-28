@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import TaskCalendar from './TaskCalendar'
 import TaskStats from './TaskStats'
 import TaskWorkload from './TaskWorkload'
@@ -8,7 +8,7 @@ import SeasonGantt from './SeasonGantt'
 import MentorTag from './MentorTag'
 import TaskWeek from './TaskWeek'
 import usePhone from '../lib/usePhone'
-import { TASK_PRIORITIES, checklistProgress, divisionColor, isOverdue, repeatLabel, sortTasks, sortTasksByDate, statusColor, statusOf, taskDateLabel, waitingOn } from '../lib/tasks'
+import { TASK_PRIORITIES, checklistProgress, divisionColor, isOverdue, nestTasks, repeatLabel, sortTasks, sortTasksByDate, statusColor, statusOf, taskDateLabel, waitingOn } from '../lib/tasks'
 import { avatarColor, initials } from '../lib/avatar'
 import { isMentorTask, isTaken, ownerName } from '../lib/mentors'
 import { startStatusId } from '../lib/studentTasks'
@@ -110,7 +110,19 @@ function PartOf({ task }) {
   )
 }
 
-function TaskCard({ task, students, mentors, statuses, divisions, allTasks, partsWaiting = [], canMove, showStatusSelect, moveOptions, ownId, onRequestDone, onApprove, onReject, onMove, onOpen, onTake, today }) {
+// Folds a task's subtasks away and back.
+function SubtaskToggle({ count, open, onToggle }) {
+  return (
+    <button type="button" className="link-btn task-subtasks-toggle" aria-expanded={open} onClick={onToggle}>
+      <span className="task-subtasks-arrow" aria-hidden="true">
+        ▾
+      </span>
+      {t('Subtasks ({n})', { n: count })}
+    </button>
+  )
+}
+
+function TaskCard({ task, nested = false, students, mentors, statuses, divisions, allTasks, partsWaiting = [], canMove, showStatusSelect, moveOptions, ownId, onRequestDone, onApprove, onReject, onMove, onOpen, onTake, today }) {
   const assigneeName = ownerName(task, students, mentors)
   const status = statusOf(task, statuses)
   const overdue = isOverdue(task, statuses, today)
@@ -139,7 +151,7 @@ function TaskCard({ task, students, mentors, statuses, divisions, allTasks, part
           <strong>{taskTitle(task)}</strong>
         )}
       </div>
-      <PartOf task={task} />
+      {!nested && <PartOf task={task} />}
 
       {(waiting.length > 0 || partsWaiting.length > 0 || (task.blockedReason && status.blocked) || task.doneRequested) && (
         <div className="task-card-alerts">
@@ -254,6 +266,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
   const [overUnassign, setOverUnassign] = useState(false)
   const phone = usePhone()
   const [phoneStatus, setPhoneStatus] = useState(null)
+  const [folded, setFolded] = useState([])
   const today = todayISO()
   const sorted = sortTasks(tasks)
   // Admins and task leads move any task anywhere. An assignee (ownId) moves
@@ -261,6 +274,25 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
   // they ask for approval instead.
   const canMoveTask = (t) => canMove || (!!ownId && t.assigneeId === ownId && !statusOf(t, statuses).done)
   const moveOptions = canMove ? statuses : statuses.filter((s) => !s.done)
+  const subtaskToggle = ({ task, subtasks }) => (
+    <SubtaskToggle count={subtasks.length} open={!folded.includes(task.id)} onToggle={() => setFolded((ids) => (ids.includes(task.id) ? ids.filter((id) => id !== task.id) : [...ids, task.id]))} />
+  )
+  // A column's cards, with subtasks in the same column under their main task.
+  const cardsOf = (column) => nestTasks(column, statuses).map((node) => cardTree(node, false))
+  function cardTree(node, nested) {
+    const { task, subtasks } = node
+    return (
+      <Fragment key={task.id}>
+        <TaskCard task={task} nested={nested} students={students} mentors={mentors} statuses={statuses} divisions={divisions} allTasks={allTasks} partsWaiting={partsFor(task)} canMove={canMoveTask(task)} showStatusSelect={phone} moveOptions={moveOptions} ownId={ownId} onRequestDone={onRequestDone} onApprove={onApprove} onReject={onReject} onMove={onMove} onOpen={onOpen} onTake={onTake} today={today} />
+        {subtasks.length > 0 && (
+          <div className="task-subtasks">
+            {subtaskToggle(node)}
+            {!folded.includes(task.id) && subtasks.map((sub) => cardTree(sub, true))}
+          </div>
+        )}
+      </Fragment>
+    )
+  }
 
   const legend = divisions.length > 0 && (
     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 10, fontSize: 13 }}>
@@ -331,6 +363,11 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
   }
 
   if (view === 'list') {
+    // Under their main task whatever their own status is; the main task's
+    // status decides the group.
+    const nodes = nestTasks(sortTasksByDate(tasks), statuses)
+    const withSubtasks = (node, depth = 0) => [{ node, depth }, ...node.subtasks.flatMap((sub) => withSubtasks(sub, depth + 1))]
+    const visible = (node, depth = 0) => [{ node, depth }, ...(folded.includes(node.task.id) ? [] : node.subtasks.flatMap((sub) => visible(sub, depth + 1)))]
     return (
       <>
       {legend}
@@ -348,21 +385,23 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
           </thead>
           <tbody>
             {statuses.flatMap((group) => {
-              const rows = sortTasksByDate(tasks).filter((x) => statusOf(x, statuses).id === group.id)
-              if (rows.length === 0) return []
+              const main = nodes.filter((n) => statusOf(n.task, statuses).id === group.id)
+              if (main.length === 0) return []
+              const rows = main.flatMap((n) => visible(n))
               const color = statusColor(group, statuses)
               return [
                 <tr key={'g-' + group.id} className="task-group-row" style={{ '--status': color }}>
                   <td colSpan={6}>
-                    <span className="task-group-name">{group.name}</span> <span className="task-column-count">{rows.length}</span>
+                    <span className="task-group-name">{group.name}</span> <span className="task-column-count">{main.flatMap((n) => withSubtasks(n)).length}</span>
                   </td>
                 </tr>,
-                ...rows.map((task) => {
+                ...rows.map(({ node, depth }) => {
+              const { task } = node
               const owner = ownerName(task, students, mentors)
               const overdue = isOverdue(task, statuses, today)
               const status = statusOf(task, statuses)
               return (
-                <tr key={task.id} className="task-row" style={{ '--status': color }}>
+                <tr key={task.id} className={depth ? 'task-row task-row-sub' : 'task-row'} style={{ '--status': color, '--depth': depth }}>
                   <td className="task-row-title">
                     {onOpen ? (
                       <button type="button" className="link-btn" style={{ padding: 0 }} onClick={() => onOpen(task)}>
@@ -371,7 +410,8 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
                     ) : (
                       taskTitle(task)
                     )}
-                    <PartOf task={task} />
+                    {depth === 0 && <PartOf task={task} />}
+                    {node.subtasks.length > 0 && <div>{subtaskToggle(node)}</div>}
                     <div className="muted" style={{ fontSize: 12 }}>
                       <TaskExtras task={task} />
                     </div>
@@ -466,9 +506,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
           ))}
         </div>
         <div className="task-phone-column">
-          {column.map((t) => (
-            <TaskCard key={t.id} task={t} students={students} mentors={mentors} statuses={statuses} divisions={divisions} allTasks={allTasks} partsWaiting={partsFor(t)} canMove={canMoveTask(t)} showStatusSelect={phone} moveOptions={moveOptions} ownId={ownId} onRequestDone={onRequestDone} onApprove={onApprove} onReject={onReject} onMove={onMove} onOpen={onOpen} onTake={onTake} today={today} />
-          ))}
+          {cardsOf(column)}
           {column.length === 0 && <div className="muted task-phone-empty">{t('Nothing in {name}.', { name: active.name })}</div>}
           {onQuickAdd && <QuickAdd onAdd={(title) => onQuickAdd(title, active.id)} />}
         </div>
@@ -506,9 +544,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
               <span className="task-column-name">{status.name}</span>
               <span className="task-column-count">{column.length}</span>
             </div>
-            {column.map((t) => (
-              <TaskCard key={t.id} task={t} students={students} mentors={mentors} statuses={statuses} divisions={divisions} allTasks={allTasks} partsWaiting={partsFor(t)} canMove={canMoveTask(t)} showStatusSelect={phone} moveOptions={moveOptions} ownId={ownId} onRequestDone={onRequestDone} onApprove={onApprove} onReject={onReject} onMove={onMove} onOpen={onOpen} onTake={onTake} today={today} />
-            ))}
+            {cardsOf(column)}
             {column.length === 0 && <div className="task-column-empty">{t('Nothing here')}</div>}
             {onQuickAdd && <QuickAdd onAdd={(title) => onQuickAdd(title, status.id)} />}
           </div>
