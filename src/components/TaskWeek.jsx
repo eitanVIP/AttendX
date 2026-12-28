@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import AssigneeOptions from './AssigneeOptions'
+import MentorTag from './MentorTag'
+import { isMentorTask, isTaken, ownerName } from '../lib/mentors'
 import { divisionColor, formatDMY, statusOf, taskDateLabel, weekPlan } from '../lib/tasks'
 import { todayISO } from '../lib/calc'
 import { dateLocale, t } from '../lib/i18n'
@@ -6,8 +9,8 @@ import { taskTitle } from '../lib/dataLabels'
 
 const dayHeading = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'short' })
 
-function Row({ task, students, statuses, divisions, onOpen, onAssign }) {
-  const assignee = students.find((s) => s.id === task.assigneeId)
+function Row({ task, students, mentors, statuses, divisions, onOpen, onAssign }) {
+  const owner = ownerName(task, students, mentors)
   const status = statusOf(task, statuses)
   const date = taskDateLabel(task)
   return (
@@ -22,22 +25,19 @@ function Row({ task, students, statuses, divisions, onOpen, onAssign }) {
         )}{' '}
         {task.priority === 'high' && <span style={{ color: 'var(--danger)', fontSize: 12 }}>High</span>}
         <div className="muted" style={{ fontSize: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {assignee ? <span>{assignee.fullName}</span> : task.assigneeId ? <span>{t('(removed student)')}</span> : <span style={{ color: 'var(--danger)' }}>{t('Unassigned')}</span>}
+          {owner ? <span>{owner}</span> : <span style={{ color: 'var(--danger)' }}>{t('Unassigned')}</span>}
+          {isMentorTask(task) && <MentorTag />}
           <span>{status.name}</span>
           {date && <span>{date}</span>}
           {task.doneRequested && <span style={{ color: 'var(--warn-text)' }}>✋ {t('Awaiting approval')}</span>}
           {task.blockedReason && status.blocked && <span style={{ color: 'var(--danger)' }}>⛔ {task.blockedReason}</span>}
         </div>
       </div>
-      {onAssign && !task.assigneeId && (
+      {onAssign && !isTaken(task) && (
         <div className="needs-row-actions">
           <select value="" onChange={(e) => e.target.value && onAssign(task, e.target.value)} aria-label={t('Assign {title}', { title: taskTitle(task) })} style={{ fontSize: 12, padding: '3px 6px', width: 'auto' }}>
             <option value="">{t('Assign to…')}</option>
-            {students.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.fullName}
-              </option>
-            ))}
+            <AssigneeOptions students={students} mentors={mentors} />
           </select>
         </div>
       )}
@@ -77,16 +77,16 @@ function Section({ title, count, color, tasks, collapsed = false, ...rowProps })
 // A planning list instead of a board: what is late, what is due each day this
 // week, then next week and the rest. "Only unassigned" narrows it to the
 // tasks nobody has picked up yet.
-export default function TaskWeek({ tasks, statuses, students, divisions = [], weekStartsOn = 0, onOpen, onAssign }) {
+export default function TaskWeek({ tasks, statuses, students, mentors = [], divisions = [], weekStartsOn = 0, onOpen, onAssign }) {
   const [onlyUnassigned, setOnlyUnassigned] = useState(false)
   const today = todayISO()
   const base = weekPlan(tasks, statuses, today, weekStartsOn)
-  const unassignedCount = [base.overdue, base.next, base.later, base.unscheduled, ...base.days.map((d) => d.tasks)].flat().filter((t) => !t.assigneeId).length
-  const keep = (list) => (onlyUnassigned ? list.filter((t) => !t.assigneeId) : list)
+  const unassignedCount = [base.overdue, base.next, base.later, base.unscheduled, ...base.days.map((d) => d.tasks)].flat().filter((t) => !isTaken(t)).length
+  const keep = (list) => (onlyUnassigned ? list.filter((t) => !isTaken(t)) : list)
   const plan = { ...base, overdue: keep(base.overdue), next: keep(base.next), later: keep(base.later), unscheduled: keep(base.unscheduled), days: base.days.map((d) => ({ ...d, tasks: keep(d.tasks) })).filter((d) => d.tasks.length > 0) }
   const thisWeek = plan.days.flatMap((d) => d.tasks)
   const nothing = plan.overdue.length + thisWeek.length + plan.next.length + plan.later.length + plan.unscheduled.length === 0
-  const rowProps = { students, statuses, divisions, onOpen, onAssign }
+  const rowProps = { students, mentors, statuses, divisions, onOpen, onAssign }
   return (
     <div className="card" style={{ padding: 12 }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>

@@ -61,13 +61,15 @@ export function dueSoon(tasks, statuses, studentId, today = todayISO(), days = 7
     .sort((a, b) => (a.dueDate || a.startDate).localeCompare(b.dueDate || b.startDate))
 }
 
-// Live tasks plus the status list. `onlyAssigneeId` limits the query to one
+// Live tasks plus the status list and the mentors tasks can be given to (see
+// mentors.js; not loaded with `onlyAssigneeId`). `onlyAssigneeId` limits the query to one
 // student's tasks (what a plain student sees), so they don't download the
 // whole team's.
 export function useTaskData(database, teamId, onlyAssigneeId) {
   const [tasks, setTasks] = useState([])
   const [settings, setSettings] = useState(null)
-  const [ready, setReady] = useState({ tasks: false, settings: false })
+  const [mentors, setMentors] = useState([])
+  const [ready, setReady] = useState({ tasks: false, settings: false, mentors: false })
 
   useEffect(() => {
     if (!teamId) return
@@ -90,11 +92,22 @@ export function useTaskData(database, teamId, onlyAssigneeId) {
       },
       () => mark('settings')
     )
+    const unsubMentors = onlyAssigneeId
+      ? null
+      : onSnapshot(
+          doc(database, 'teams', teamId, 'settings', 'mentors'),
+          (snap) => {
+            setMentors(snap.data()?.mentors || [])
+            mark('mentors')
+          },
+          () => mark('mentors')
+        )
     return () => {
       unsubTasks()
       unsubSettings()
+      unsubMentors?.()
     }
   }, [database, teamId, onlyAssigneeId])
 
-  return { tasks, statuses: taskStatuses(settings), loading: !(ready.tasks && ready.settings) }
+  return { tasks, statuses: taskStatuses(settings), mentors, loading: !(ready.tasks && ready.settings && (onlyAssigneeId || ready.mentors)) }
 }

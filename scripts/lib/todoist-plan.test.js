@@ -153,3 +153,18 @@ describe('tasks made in AttendX', () => {
     expect(plan.writes).toMatchObject([{ id: 'abc', data: { statusId: 'done' } }])
   })
 })
+
+describe("a mentor's task", () => {
+  const own = { id: 'abc', title: 'Sign the safety form', statusId: 'todo', assigneeId: '', mentorId: 'm1' }
+  it('is added to Todoist with nobody marked as doing it', () => {
+    const [created] = planSync({ ...base, tasks: [], own: [own] }).creates
+    expect(created.task.labels).toEqual([])
+    expect(created.data).not.toHaveProperty('mentorId')
+  })
+  it('keeps its mentor when Todoist changes something else', () => {
+    const doc = synced({ mentorId: 'm1' })
+    expect(planSync({ ...base, docs: [doc] })).toEqual(nothing)
+    const [{ data }] = planSync({ ...base, tasks: [{ ...task, content: 'New name' }], docs: [doc] }).writes
+    expect({ ...doc, ...data }).toMatchObject({ title: 'New name', mentorId: 'm1', assigneeId: '', leadName: 'Lead' })
+  })
+})

@@ -262,10 +262,11 @@ export const ADMIN_GUIDE = [
       {
         heading: 'Assignees, divisions and dates',
         body: [
-          'A task has one assignee. Its colour comes from its division. Dates show as dd/mm/yy.',
+          'A task has one assignee: a student or a mentor. Its colour comes from its division. Dates show as dd/mm/yy.',
+          'Mentors are only names, listed in Settings → Team → Mentors. A task given to a mentor is not offered to students and does not count in the student statistics; the Stats view shows mentors in a table of their own. An admin or task lead marks it done.',
           'Pick a start and due date to make a range (wiring the robot: 3 days). Tasks with dates appear in the Calendar, Timeline and workload views and sync to Google Calendar.',
         ],
-        keywords: 'assign student colour division date range',
+        keywords: 'assign student mentor colour division date range',
       },
       {
         heading: 'Waiting on other tasks',
@@ -547,7 +548,7 @@ export const ADMIN_GUIDE = [
       {
         heading: 'What lives in Settings',
         body: [
-          'Settings has four tabs. Team: Divisions, Team number, Attendance plans (with skipped weeks and week start), Codes, and the minimum attendance and streak reset days. Products: Budget, Product categories, Suppliers, Product types and Currencies. Schedule: Events and Community hours. Account & data: Your account, Google Calendar, Reported problems, Recently deleted, Backup and Offline export.',
+          'Settings has four tabs. Team: Divisions, Team number, Attendance plans (with skipped weeks and week start), Mentors, Codes, and the minimum attendance and streak reset days. Products: Budget, Product categories, Suppliers, Product types and Currencies. Schedule: Events and Community hours. Account & data: Your account, Google Calendar, Reported problems, Recently deleted, Backup and Offline export.',
         ],
         keywords: 'settings configure codes tabs',
       },

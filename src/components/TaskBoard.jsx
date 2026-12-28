@@ -5,10 +5,12 @@ import TaskWorkload from './TaskWorkload'
 import TaskProjects from './TaskProjects'
 import TaskTimeline from './TaskTimeline'
 import SeasonGantt from './SeasonGantt'
+import MentorTag from './MentorTag'
 import TaskWeek from './TaskWeek'
 import usePhone from '../lib/usePhone'
 import { TASK_PRIORITIES, checklistProgress, divisionColor, isOverdue, repeatLabel, sortTasks, sortTasksByDate, statusColor, statusOf, taskDateLabel, waitingOn } from '../lib/tasks'
 import { avatarColor, initials } from '../lib/avatar'
+import { isMentorTask, isTaken, ownerName } from '../lib/mentors'
 import { startStatusId } from '../lib/studentTasks'
 import { todayISO } from '../lib/calc'
 import { t } from '../lib/i18n'
@@ -108,9 +110,8 @@ function PartOf({ task }) {
   )
 }
 
-function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting = [], canMove, showStatusSelect, moveOptions, ownId, onRequestDone, onApprove, onReject, onMove, onOpen, onTake, today }) {
-  const assignee = students.find((s) => s.id === task.assigneeId)
-  const assigneeName = assignee ? assignee.fullName : task.assigneeId ? t('(removed student)') : ''
+function TaskCard({ task, students, mentors, statuses, divisions, allTasks, partsWaiting = [], canMove, showStatusSelect, moveOptions, ownId, onRequestDone, onApprove, onReject, onMove, onOpen, onTake, today }) {
+  const assigneeName = ownerName(task, students, mentors)
   const status = statusOf(task, statuses)
   const overdue = isOverdue(task, statuses, today)
   const waiting = waitingOn(task, allTasks, statuses)
@@ -172,6 +173,12 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
               {dataLabel(task.division)}
             </span>
           )}
+          {isMentorTask(task) && (
+            <>
+              <span className="task-meta-icon">{assigneeName}</span>
+              <MentorTag />
+            </>
+          )}
           {task.leadName && (
             <span className="task-meta-icon" title={t('Responsible')}>
               👤 {task.leadName}
@@ -228,7 +235,7 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
           </button>
         </div>
       )}
-      {onTake && !task.assigneeId && !status.done && (
+      {onTake && !isTaken(task) && !status.done && (
         <div className="task-card-actions">
           <button type="button" className="task-take-btn" onClick={() => onTake(task)}>
             {t('✋ Take this task')}
@@ -242,7 +249,7 @@ function TaskCard({ task, students, statuses, divisions, allTasks, partsWaiting 
 // One column per status (drag a card to another to change its status, or use
 // the select on it) or a plain list. `canMove` is who may change a status;
 // `onOpen` is set only for people who may edit the task's details.
-export default function TaskBoard({ tasks, allTasks = tasks, statuses, students, divisions = [], weekStartsOn = 0, view, canMove, onMove, onOpen, onSchedule, onAssign, ownId, onRequestDone, onApprove, onReject, onQuickAdd, onTake, season, partsFor = () => [] }) {
+export default function TaskBoard({ tasks, allTasks = tasks, statuses, students, mentors = [], divisions = [], weekStartsOn = 0, view, canMove, onMove, onOpen, onSchedule, onAssign, ownId, onRequestDone, onApprove, onReject, onQuickAdd, onTake, season, partsFor = () => [] }) {
   const [overStatus, setOverStatus] = useState(null)
   const [overUnassign, setOverUnassign] = useState(false)
   const phone = usePhone()
@@ -286,7 +293,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
           // a plain task id from a board card
         }
         const task = tasks.find((t) => t.id === id)
-        if (task && task.assigneeId) onAssign(task, '')
+        if (task && isTaken(task)) onAssign(task, '')
       }}
       style={{
         padding: '6px 10px',
@@ -303,22 +310,22 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
 
   if (view === 'season') return <SeasonGantt events={season || []} />
 
-  if (view === 'timeline') return <TaskTimeline tasks={tasks} allTasks={allTasks} statuses={statuses} students={students} divisions={divisions} onOpen={onOpen} />
+  if (view === 'timeline') return <TaskTimeline tasks={tasks} allTasks={allTasks} statuses={statuses} students={students} mentors={mentors} divisions={divisions} onOpen={onOpen} />
 
-  if (view === 'week') return <TaskWeek tasks={tasks} statuses={statuses} students={students} divisions={divisions} weekStartsOn={weekStartsOn} onOpen={onOpen} onAssign={onAssign} />
+  if (view === 'week') return <TaskWeek tasks={tasks} statuses={statuses} students={students} mentors={mentors} divisions={divisions} weekStartsOn={weekStartsOn} onOpen={onOpen} onAssign={onAssign} />
 
   if (view === 'projects') return <TaskProjects tasks={tasks} statuses={statuses} />
 
   if (view === 'workload') return <TaskWorkload tasks={tasks} statuses={statuses} students={students} />
 
-  if (view === 'stats') return <TaskStats tasks={tasks} statuses={statuses} students={students} divisions={divisions} />
+  if (view === 'stats') return <TaskStats tasks={tasks} statuses={statuses} students={students} mentors={mentors} divisions={divisions} />
 
   if (view === 'calendar') {
     return (
       <>
         {legend}
         {unassignZone}
-        <TaskCalendar tasks={tasks} allTasks={allTasks} statuses={statuses} students={students} divisions={divisions} weekStartsOn={weekStartsOn} onOpen={onOpen} onSchedule={onSchedule} />
+        <TaskCalendar tasks={tasks} allTasks={allTasks} statuses={statuses} students={students} mentors={mentors} divisions={divisions} weekStartsOn={weekStartsOn} onOpen={onOpen} onSchedule={onSchedule} />
       </>
     )
   }
@@ -351,7 +358,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
                   </td>
                 </tr>,
                 ...rows.map((task) => {
-              const assignee = students.find((s) => s.id === task.assigneeId)
+              const owner = ownerName(task, students, mentors)
               const overdue = isOverdue(task, statuses, today)
               const status = statusOf(task, statuses)
               return (
@@ -377,10 +384,11 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
                   </td>
                   <td data-label={t('Assignee')}>
                     <span className="task-owner">
-                      <Avatar name={assignee ? assignee.fullName : task.assigneeId ? t('(removed student)') : ''} size={24} />
-                      <span>{assignee ? assignee.fullName : task.assigneeId ? t('(removed student)') : ''}</span>
+                      <Avatar name={owner} size={24} />
+                      <span>{owner}</span>
+                      {isMentorTask(task) && <MentorTag />}
                     </span>
-                    {onTake && !task.assigneeId && !status.done && (
+                    {onTake && !isTaken(task) && !status.done && (
                       <button type="button" className="task-take-btn task-take-inline" onClick={() => onTake(task)}>
                         {t('✋ Take this task')}
                       </button>
@@ -459,7 +467,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
         </div>
         <div className="task-phone-column">
           {column.map((t) => (
-            <TaskCard key={t.id} task={t} students={students} statuses={statuses} divisions={divisions} allTasks={allTasks} partsWaiting={partsFor(t)} canMove={canMoveTask(t)} showStatusSelect={phone} moveOptions={moveOptions} ownId={ownId} onRequestDone={onRequestDone} onApprove={onApprove} onReject={onReject} onMove={onMove} onOpen={onOpen} onTake={onTake} today={today} />
+            <TaskCard key={t.id} task={t} students={students} mentors={mentors} statuses={statuses} divisions={divisions} allTasks={allTasks} partsWaiting={partsFor(t)} canMove={canMoveTask(t)} showStatusSelect={phone} moveOptions={moveOptions} ownId={ownId} onRequestDone={onRequestDone} onApprove={onApprove} onReject={onReject} onMove={onMove} onOpen={onOpen} onTake={onTake} today={today} />
           ))}
           {column.length === 0 && <div className="muted task-phone-empty">{t('Nothing in {name}.', { name: active.name })}</div>}
           {onQuickAdd && <QuickAdd onAdd={(title) => onQuickAdd(title, active.id)} />}
@@ -499,7 +507,7 @@ export default function TaskBoard({ tasks, allTasks = tasks, statuses, students,
               <span className="task-column-count">{column.length}</span>
             </div>
             {column.map((t) => (
-              <TaskCard key={t.id} task={t} students={students} statuses={statuses} divisions={divisions} allTasks={allTasks} partsWaiting={partsFor(t)} canMove={canMoveTask(t)} showStatusSelect={phone} moveOptions={moveOptions} ownId={ownId} onRequestDone={onRequestDone} onApprove={onApprove} onReject={onReject} onMove={onMove} onOpen={onOpen} onTake={onTake} today={today} />
+              <TaskCard key={t.id} task={t} students={students} mentors={mentors} statuses={statuses} divisions={divisions} allTasks={allTasks} partsWaiting={partsFor(t)} canMove={canMoveTask(t)} showStatusSelect={phone} moveOptions={moveOptions} ownId={ownId} onRequestDone={onRequestDone} onApprove={onApprove} onReject={onReject} onMove={onMove} onOpen={onOpen} onTake={onTake} today={today} />
             ))}
             {column.length === 0 && <div className="task-column-empty">{t('Nothing here')}</div>}
             {onQuickAdd && <QuickAdd onAdd={(title) => onQuickAdd(title, status.id)} />}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import FormPanel from './FormPanel'
 import TaskHistory from './TaskHistory'
 import { linkLabel, taskDateLabel, taskLinks } from '../lib/tasks'
+import { isTaken } from '../lib/mentors'
 import { dateLocale, t } from '../lib/i18n'
 import { dataLabel, taskTitle } from '../lib/dataLabels'
 import { avatarColor, initials } from '../lib/avatar'
@@ -43,7 +44,7 @@ export default function TaskDetailPanel({ open, onClose, task, statuses, current
         </p>
       )}
       <p className="task-owner-line">
-        {task.assigneeId ? (
+        {isTaken(task) ? (
           <>
             <span className="avatar-chip" aria-hidden="true" style={{ background: avatarColor(assigneeName) }}>{initials(assigneeName)}</span>
             {mine ? t('This is your task') : t('{name} is on this task', { name: assigneeName || t('(removed student)') })}
@@ -98,7 +99,7 @@ export default function TaskDetailPanel({ open, onClose, task, statuses, current
       </div>
       <TaskHistory history={task.history || []} />
       <div className="form-actions">
-        {!task.assigneeId && !finished && onTake && (
+        {!isTaken(task) && !finished && onTake && (
           <button type="button" onClick={onTake}>
             {t('✋ Take this task')}
           </button>

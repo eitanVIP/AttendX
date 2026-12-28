@@ -329,6 +329,12 @@ export function useCommunitySettings(teamId) {
   return { settings, loading }
 }
 
+const NO_MENTORS = []
+export function useMentors(teamId) {
+  const { data, loading } = useDocument(teamId ? ['teams', teamId, 'settings', 'mentors'] : null)
+  return { mentors: data?.mentors || NO_MENTORS, loading }
+}
+
 // The Competition tab (see lib/matches.js): the team's matches, newest date
 // first within each group by the page, and the three pre-match checklists
 // (the built-in ones until the team edits them).

@@ -9,6 +9,7 @@ import TaskFormPanel from '../components/TaskFormPanel'
 import TaskViewTabs from '../components/TaskViewTabs'
 import { useProducts, useStudents, useSystems } from '../lib/firestore-hooks'
 import { commentOnTask, createTask, decideTaskRequest, deleteTask, restoreFromTrash, setTaskStatus, spawnRecurringTask, staleCalendarTasks, syncStaleTaskCalendars, updateTask, updateTaskStatuses } from '../lib/actions'
+import AssigneeOptions from '../components/AssigneeOptions'
 import CompletionCelebration from '../components/CompletionCelebration'
 import UndoBar from '../components/UndoBar'
 import TaskNeedsYou from '../components/TaskNeedsYou'
@@ -16,6 +17,7 @@ import { todayISO } from '../lib/calc'
 import BlockedPrompt from '../components/BlockedPrompt'
 import SendBackPrompt from '../components/SendBackPrompt'
 import { EMPTY_TASK, becameDone, completionFields, firstDoneStatus, isBlockedStatus, moveBlockedReason, prerequisiteCandidates, scheduleBlockedReason, statusOf, taskDateLabel, useTaskData, useTaskRequests, waitingOn, waitingParts, isOldDone, duplicateOf, projectNames } from '../lib/tasks'
+import { isTaken, ownerFields, ownerName, ownerValue } from '../lib/mentors'
 import { t } from '../lib/i18n'
 import { dataLabel, taskTitle } from '../lib/dataLabels'
 import IconButton, { TrashIcon } from '../components/IconButton'
@@ -25,7 +27,7 @@ import IconButton, { TrashIcon } from '../components/IconButton'
 // leads (Students -> edit) can also create and move tasks from there.
 export default function Tasks() {
   const { team } = useAuth()
-  const { tasks, statuses, loading } = useTaskData(db, team?.id, null)
+  const { tasks, statuses, mentors, loading } = useTaskData(db, team?.id, null)
   const { data: students } = useStudents(team)
   const season = useSeasonPlan(db, team?.id)
   const syncedAt = useSyncedAt(db, team?.id)
@@ -79,14 +81,14 @@ export default function Tasks() {
   const staleKey = staleCalendarTasks(tasks).map((tx) => tx.id).join(',')
   useEffect(() => {
     if (loading || !staleKey || !team?.id) return
-    syncStaleTaskCalendars(team.id, tasks, students)
+    syncStaleTaskCalendars(team.id, tasks, students, mentors)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [staleKey, loading])
 
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase()
     return tasks
-      .filter((tx) => assignee === 'all' || (assignee === 'none' ? !tx.assigneeId : tx.assigneeId === assignee))
+      .filter((tx) => assignee === 'all' || (assignee === 'none' ? !isTaken(tx) : ownerValue(tx) === assignee))
       .filter((tx) => division === 'all' || (division === 'none' ? !tx.division : tx.division === division))
       .filter((tx) => system === 'all' || (system === 'none' ? !tx.systemId : tx.systemId === system))
       .filter((tx) => project === 'all' || (project === 'none' ? !tx.project : tx.project === project))
@@ -111,6 +113,7 @@ export default function Tasks() {
       titleEn: task.titleEn || '',
       description: task.description || '',
       assigneeId: task.assigneeId || '',
+      mentorId: task.mentorId || '',
       startDate: task.startDate || '',
       dueDate: task.dueDate || '',
       priority: task.priority || 'normal',
@@ -161,8 +164,8 @@ export default function Tasks() {
     }
     if (statuses.find((s) => s.id === task.statusId)?.done) task.doneRequested = false
     Object.assign(task, completionFields(editing, task.statusId, statuses))
-    const assigneeName = students.find((s) => s.id === task.assigneeId)?.fullName || ''
-    if (editing) updateTask(team.id, editing, task, assigneeName, { statuses, students })
+    const assigneeName = ownerName(task, students, mentors)
+    if (editing) updateTask(team.id, editing, task, assigneeName, { statuses, students, mentors })
     else createTask(team.id, task, assigneeName)
     if (!editing && acceptingRequest) {
       decideTaskRequest(team.id, acceptingRequest, 'accepted')
@@ -173,7 +176,7 @@ export default function Tasks() {
   }
 
   function handleDuplicate() {
-    createTask(team.id, duplicateOf(editing, statuses[0].id), students.find((s) => s.id === editing.assigneeId)?.fullName || '')
+    createTask(team.id, duplicateOf(editing, statuses[0].id), ownerName(editing, students, mentors))
     setShowForm(false)
     setInfo(t('Duplicated "{title}".', { title: editing.title }))
     setTimeout(() => setInfo(''), 6000)
@@ -200,10 +203,10 @@ export default function Tasks() {
       title,
       statusId,
       division: division !== 'all' && division !== 'none' ? division : '',
-      assigneeId: assignee !== 'all' && assignee !== 'none' ? assignee : '',
+      ...ownerFields(assignee !== 'all' && assignee !== 'none' ? assignee : ''),
       ...completionFields(null, statusId, statuses),
     }
-    createTask(team.id, task, students.find((s) => s.id === task.assigneeId)?.fullName || '')
+    createTask(team.id, task, ownerName(task, students, mentors))
   }
 
   // Accepting a request opens the new-task form filled in from it.
@@ -231,7 +234,7 @@ export default function Tasks() {
   }
 
   function sendBack(task, note) {
-    updateTask(team.id, task, { title: task.title, doneRequested: false }, students.find((s) => s.id === task.assigneeId)?.fullName || '', { statuses, students })
+    updateTask(team.id, task, { title: task.title, doneRequested: false }, ownerName(task, students, mentors), { statuses, students, mentors })
     if (note) commentOnTask(team.id, task.id, `Sent back: ${note}`)
     setSendBackTask(null)
   }
@@ -239,7 +242,7 @@ export default function Tasks() {
   // A finished repeating task makes its next copy.
   async function afterDone(task) {
     if (!task.repeat) return
-    const created = await spawnRecurringTask(team.id, task, statuses[0].id, students).catch(() => null)
+    const created = await spawnRecurringTask(team.id, task, statuses[0].id, students, mentors).catch(() => null)
     if (created) {
       setInfo(t('Next "{title}" created: {v2}', { title: task.title, v2: taskDateLabel(created) }))
       setTimeout(() => setInfo(''), 8000)
@@ -271,9 +274,11 @@ export default function Tasks() {
     }
   }
 
-  function handleAssign(task, assigneeId, skipUndo = false) {
-    updateTask(team.id, task, { title: task.title, assigneeId }, students.find((s) => s.id === assigneeId)?.fullName || '', { statuses, students })
-    if (!skipUndo) offerUndo(`${assigneeId ? "Assigned" : "Unassigned"} "${task.title}"`, () => handleAssign({ ...task, assigneeId }, task.assigneeId || '', true))
+  // `owner` is a student, a mentor or '' (see ownerValue in lib/mentors.js).
+  function handleAssign(task, owner, skipUndo = false) {
+    const fields = ownerFields(owner)
+    updateTask(team.id, task, { title: task.title, ...fields }, ownerName(fields, students, mentors), { statuses, students, mentors })
+    if (!skipUndo) offerUndo(`${owner ? "Assigned" : "Unassigned"} "${task.title}"`, () => handleAssign({ ...task, ...fields }, ownerValue(task), true))
   }
 
   // Dragging a task on the calendar (see TaskCalendar) just changes its dates.
@@ -285,8 +290,8 @@ export default function Tasks() {
       return
     }
     setNotice('')
-    const assigneeName = students.find((s) => s.id === task.assigneeId)?.fullName || ''
-    updateTask(team.id, task, { title: task.title, startDate, dueDate }, assigneeName, { statuses, students })
+    const assigneeName = ownerName(task, students, mentors)
+    updateTask(team.id, task, { title: task.title, startDate, dueDate }, assigneeName, { statuses, students, mentors })
     if (!skipUndo) offerUndo(`Rescheduled "${task.title}"`, () => handleSchedule({ ...task, startDate, dueDate }, task.startDate || '', task.dueDate || '', true))
   }
 
@@ -359,6 +364,7 @@ export default function Tasks() {
         tasks={tasks}
         statuses={statuses}
         students={students}
+        mentors={mentors}
         requests={requests}
         today={todayISO()}
         onOpen={startEdit}
@@ -385,11 +391,7 @@ export default function Tasks() {
         <select value={assignee} onChange={(e) => setAssignee(e.target.value)} aria-label={t('Filter by assignee')}>
           <option value="all">{t('Everyone')}</option>
           <option value="none">{t('Unassigned')}</option>
-          {students.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.fullName}
-            </option>
-          ))}
+          <AssigneeOptions students={students} mentors={mentors} current={assignee} />
         </select>
         {divisions.length > 0 && (
           <select value={division} onChange={(e) => setDivision(e.target.value)} aria-label={t('Filter by division')}>
@@ -440,7 +442,7 @@ export default function Tasks() {
       <SendBackPrompt task={sendBackTask} onClose={() => setSendBackTask(null)} onSubmit={(note) => sendBack(sendBackTask, note)} />
       <BlockedPrompt ask={blockedAsk} onClose={() => setBlockedAsk(null)} onSubmit={(why) => { handleMove(blockedAsk.task, blockedAsk.statusId, { reason: why }); setBlockedAsk(null) }} />
 
-      <TaskBoard tasks={shown} allTasks={tasks} statuses={statuses} students={students} divisions={divisions} weekStartsOn={team?.weekStartsOn ?? 0} view={view} season={season} canMove onMove={handleMove} onOpen={startEdit} onSchedule={handleSchedule} onAssign={handleAssign} onApprove={approveDone} onReject={rejectDone} onQuickAdd={quickAdd} partsFor={partsFor} systems={systems} />
+      <TaskBoard tasks={shown} allTasks={tasks} statuses={statuses} students={students} mentors={mentors} divisions={divisions} weekStartsOn={team?.weekStartsOn ?? 0} view={view} season={season} canMove onMove={handleMove} onOpen={startEdit} onSchedule={handleSchedule} onAssign={handleAssign} onApprove={approveDone} onReject={rejectDone} onQuickAdd={quickAdd} partsFor={partsFor} systems={systems} />
 
       <TaskFormPanel
         open={showForm}
@@ -452,6 +454,7 @@ export default function Tasks() {
         form={form}
         setForm={setForm}
         students={students}
+        mentors={mentors}
         statuses={statuses}
         divisions={divisions}
         candidates={prerequisiteCandidates(editing?.id, tasks)}

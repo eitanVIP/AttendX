@@ -5,6 +5,7 @@ import { lazyPage } from '../../lib/lazyPage'
 import TeamSection from './TeamSection'
 import AttendancePlansSection from './AttendancePlansSection'
 import CodesSection from './CodesSection'
+import MentorsSection from './MentorsSection'
 import SiteAccountsSection from './SiteAccountsSection'
 
 // The Team tab opens first, so it comes with the page; the others are loaded
@@ -85,6 +86,7 @@ export default function Settings() {
       <div className="settings-columns" hidden={tab !== 'team'}>
         <TeamSection team={team} />
         <AttendancePlansSection team={team} />
+        <MentorsSection team={team} />
         <CodesSection team={team} />
         <SiteAccountsSection team={team} />
       </div>
